@@ -17,9 +17,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+
+const hapticNotify = (type: Haptics.NotificationFeedbackType) => { if (Platform.OS !== "web") Haptics.notificationAsync(type); };
 
 const BOOKING_STATUS_COLORS: Record<string, string> = {
   pending: "#F59E0B",
@@ -50,7 +53,7 @@ export default function AdminScreen() {
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
       onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
         refetchBookings();
       },
       onError: () => Alert.alert("Error", "Could not update status"),
@@ -60,7 +63,7 @@ export default function AdminScreen() {
   const { mutate: updateComplaintStatus } = useUpdateComplaintStatus({
     mutation: {
       onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
         refetchComplaints();
       },
       onError: () => Alert.alert("Error", "Could not update status"),

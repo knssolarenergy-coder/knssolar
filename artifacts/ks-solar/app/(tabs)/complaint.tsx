@@ -13,9 +13,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+
+const hapticNotify = (type: Haptics.NotificationFeedbackType) => { if (Platform.OS !== "web") Haptics.notificationAsync(type); };
 
 const STATUS_COLORS: Record<string, string> = {
   open: "#F59E0B",
@@ -46,14 +49,14 @@ export default function ComplaintScreen() {
   const { mutate: submitComplaint, isPending } = useCreateComplaint({
     mutation: {
       onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
         setSubject("");
         setMessage("");
         setView("list");
         refetch();
       },
       onError: (err: any) => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        hapticNotify(Haptics.NotificationFeedbackType.Error);
         Alert.alert("Error", err?.message ?? "Could not submit complaint");
       },
     },

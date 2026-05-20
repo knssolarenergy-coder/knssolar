@@ -12,9 +12,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+
+const hapticSelection = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
+const hapticNotify = (type: Haptics.NotificationFeedbackType) => { if (Platform.OS !== "web") Haptics.notificationAsync(type); };
 
 const PANEL_TYPES = [
   { value: "residential" as const, label: "Residential", icon: "home" as const },
@@ -70,11 +74,11 @@ export default function BookingScreen() {
   const { mutate: createBooking, isPending } = useCreateBooking({
     mutation: {
       onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
         setSubmitted(true);
       },
       onError: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        hapticNotify(Haptics.NotificationFeedbackType.Error);
         Alert.alert("Error", "Could not submit booking. Please try again.");
       },
     },
@@ -103,7 +107,7 @@ export default function BookingScreen() {
 
   function handleSubmit() {
     if (!validate()) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      hapticNotify(Haptics.NotificationFeedbackType.Warning);
       return;
     }
     createBooking({
@@ -246,7 +250,7 @@ export default function BookingScreen() {
                 ]}
                 onPress={() => {
                   setForm((f) => ({ ...f, panelType: pt.value }));
-                  Haptics.selectionAsync();
+                  hapticSelection();
                 }}
               >
                 <Feather
@@ -294,7 +298,7 @@ export default function BookingScreen() {
                 ]}
                 onPress={() => {
                   setForm((f) => ({ ...f, preferredTime: ts.value }));
-                  Haptics.selectionAsync();
+                  hapticSelection();
                 }}
               >
                 <Feather
