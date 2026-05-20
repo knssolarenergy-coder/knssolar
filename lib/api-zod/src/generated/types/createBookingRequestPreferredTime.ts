@@ -6,9 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Preferred time slot
- */
 export type CreateBookingRequestPreferredTime = typeof CreateBookingRequestPreferredTime[keyof typeof CreateBookingRequestPreferredTime];
 
 

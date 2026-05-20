@@ -6,9 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Type of panels (residential, commercial)
- */
 export type CreateBookingRequestPanelType = typeof CreateBookingRequestPanelType[keyof typeof CreateBookingRequestPanelType];
 
 

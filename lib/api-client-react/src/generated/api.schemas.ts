@@ -9,9 +9,37 @@ export interface HealthStatus {
   status: string;
 }
 
-/**
- * Type of panels (residential, commercial)
- */
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  phone: string;
+  /** @minLength 6 */
+  password: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  isAdmin: boolean;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserProfile;
+}
+
+export interface UpdateStatusRequest {
+  status: string;
+}
+
 export type CreateBookingRequestPanelType = typeof CreateBookingRequestPanelType[keyof typeof CreateBookingRequestPanelType];
 
 
@@ -20,9 +48,6 @@ export const CreateBookingRequestPanelType = {
   commercial: 'commercial',
 } as const;
 
-/**
- * Preferred time slot
- */
 export type CreateBookingRequestPreferredTime = typeof CreateBookingRequestPreferredTime[keyof typeof CreateBookingRequestPreferredTime];
 
 
@@ -33,26 +58,15 @@ export const CreateBookingRequestPreferredTime = {
 } as const;
 
 export interface CreateBookingRequest {
-  /** Full name of the customer */
   customerName: string;
-  /** Customer phone number */
   phone: string;
-  /** Installation address */
   address: string;
-  /** City */
   city: string;
-  /**
-     * Number of solar panels
-     * @minimum 1
-     */
+  /** @minimum 1 */
   panelCount: number;
-  /** Type of panels (residential, commercial) */
   panelType: CreateBookingRequestPanelType;
-  /** Preferred washing date (YYYY-MM-DD) */
   preferredDate: string;
-  /** Preferred time slot */
   preferredTime: CreateBookingRequestPreferredTime;
-  /** Additional notes or special instructions */
   notes?: string;
 }
 
@@ -85,6 +99,7 @@ export const BookingStatus = {
 
 export interface Booking {
   id: string;
+  userId: string;
   customerName: string;
   phone: string;
   address: string;
@@ -104,5 +119,31 @@ export interface BookingStats {
   confirmed: number;
   completed: number;
   thisMonth: number;
+}
+
+export interface CreateComplaintRequest {
+  subject: string;
+  message: string;
+  bookingId?: string;
+}
+
+export type ComplaintStatus = typeof ComplaintStatus[keyof typeof ComplaintStatus];
+
+
+export const ComplaintStatus = {
+  open: 'open',
+  in_review: 'in_review',
+  resolved: 'resolved',
+  closed: 'closed',
+} as const;
+
+export interface Complaint {
+  id: string;
+  userId: string;
+  bookingId?: string;
+  subject: string;
+  message: string;
+  status: ComplaintStatus;
+  createdAt: string;
 }
 

@@ -1,42 +1,35 @@
-import { BlurView } from "expo-blur";
-import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Tabs } from "expo-router";
-import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
-import { SymbolView } from "expo-symbols";
+import { Redirect, Tabs } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
-
+import { ActivityIndicator, Platform, View, useColorScheme } from "react-native";
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
-function NativeTabLayout() {
-  return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Home</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="inverter">
-        <Icon sf={{ default: "waveform", selected: "waveform" }} />
-        <Label>Inverter</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="booking">
-        <Icon sf={{ default: "drop", selected: "drop.fill" }} />
-        <Label>Book Wash</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="bookings">
-        <Icon sf={{ default: "list.bullet.rectangle", selected: "list.bullet.rectangle.fill" }} />
-        <Label>My Orders</Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
+function AuthGuard({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color="#E8700A" />
+      </View>
+    );
+  }
+
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
+  return <>{children}</>;
 }
 
-function ClassicTabLayout() {
+function TabIcon({ name, color }: { name: React.ComponentProps<typeof Feather>["name"]; color: string }) {
+  return <Feather name={name} size={22} color={color} />;
+}
+
+function TabsInner() {
   const colors = useColors();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const isIOS = Platform.OS === "ios";
+  const { user } = useAuth();
   const isWeb = Platform.OS === "web";
 
   return (
@@ -46,76 +39,56 @@ function ClassicTabLayout() {
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
         tabBarStyle: {
-          position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.background,
-          borderTopWidth: isWeb ? 1 : 0,
+          backgroundColor: colors.background,
+          borderTopWidth: 1,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          shadowOpacity: 0,
+          height: isWeb ? 84 : undefined,
         },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
-            />
-          ) : null,
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon name="home" color={color} />,
         }}
       />
       <Tabs.Screen
         name="inverter"
         options={{
           title: "Inverter",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="waveform" tintColor={color} size={24} />
-            ) : (
-              <Feather name="activity" size={22} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon name="activity" color={color} />,
         }}
       />
       <Tabs.Screen
         name="booking"
         options={{
           title: "Book Wash",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="drop.fill" tintColor={color} size={24} />
-            ) : (
-              <Feather name="droplet" size={22} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon name="droplet" color={color} />,
         }}
       />
       <Tabs.Screen
         name="bookings"
         options={{
           title: "My Orders",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="list.bullet.rectangle" tintColor={color} size={24} />
-            ) : (
-              <Feather name="list" size={22} color={color} />
-            ),
+          tabBarIcon: ({ color }) => <TabIcon name="list" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="complaint"
+        options={{
+          title: "Complaint",
+          tabBarIcon: ({ color }) => <TabIcon name="alert-circle" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="admin"
+        options={{
+          title: "Admin",
+          href: user?.isAdmin ? undefined : null,
+          tabBarIcon: ({ color }) => <TabIcon name="shield" color={color} />,
         }}
       />
     </Tabs>
@@ -123,8 +96,9 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
-  return <ClassicTabLayout />;
+  return (
+    <AuthGuard>
+      <TabsInner />
+    </AuthGuard>
+  );
 }

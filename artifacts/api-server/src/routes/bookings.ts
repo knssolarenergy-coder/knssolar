@@ -1,6 +1,7 @@
-import { Router } from "express";
 import { eq, sql } from "drizzle-orm";
+import { Router } from "express";
 import { db, bookings } from "@workspace/db";
+import { requireAuth, requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -8,12 +9,34 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
 
-router.get("/bookings", async (req, res) => {
+router.get("/bookings/stats/summary", requireAuth, async (req, res) => {
   try {
-    const result = await db
-      .select()
-      .from(bookings)
-      .orderBy(sql`${bookings.createdAt} DESC`);
+    const all = req.auth!.isAdmin
+      ? await db.select().from(bookings).orderBy(sql`${bookings.createdAt} DESC`)
+      : await db.select().from(bookings).where(eq(bookings.userId, req.auth!.userId));
+
+    const now = new Date();
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    res.json({
+      total: all.length,
+      pending: all.filter((b) => b.status === "pending").length,
+      confirmed: all.filter((b) => b.status === "confirmed").length,
+      completed: all.filter((b) => b.status === "completed").length,
+      thisMonth: all.filter((b) => new Date(b.createdAt) >= thisMonthStart).length,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get booking stats");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/bookings", requireAuth, async (req, res) => {
+  try {
+    const result = req.auth!.isAdmin
+      ? await db.select().from(bookings).orderBy(sql`${bookings.createdAt} DESC`)
+      : await db.select().from(bookings)
+          .where(eq(bookings.userId, req.auth!.userId))
+          .orderBy(sql`${bookings.createdAt} DESC`);
     res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to get bookings");
@@ -21,34 +44,15 @@ router.get("/bookings", async (req, res) => {
   }
 });
 
-router.get("/bookings/stats/summary", async (req, res) => {
+router.get("/bookings/:id", requireAuth, async (req, res) => {
   try {
-    const all = await db.select().from(bookings);
-    const now = new Date();
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    const stats = {
-      total: all.length,
-      pending: all.filter((b) => b.status === "pending").length,
-      confirmed: all.filter((b) => b.status === "confirmed").length,
-      completed: all.filter((b) => b.status === "completed").length,
-      thisMonth: all.filter((b) => new Date(b.createdAt) >= thisMonthStart).length,
-    };
-    res.json(stats);
-  } catch (err) {
-    req.log.error({ err }, "Failed to get booking stats");
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.get("/bookings/:id", async (req, res) => {
-  try {
-    const [booking] = await db
-      .select()
-      .from(bookings)
-      .where(eq(bookings.id, req.params.id));
+    const [booking] = await db.select().from(bookings).where(eq(bookings.id, req.params.id));
     if (!booking) {
       res.status(404).json({ error: "Booking not found" });
+      return;
+    }
+    if (!req.auth!.isAdmin && booking.userId !== req.auth!.userId) {
+      res.status(403).json({ error: "Forbidden" });
       return;
     }
     res.json(booking);
@@ -58,54 +62,58 @@ router.get("/bookings/:id", async (req, res) => {
   }
 });
 
-router.post("/bookings", async (req, res) => {
+router.post("/bookings", requireAuth, async (req, res) => {
   try {
-    const {
-      customerName,
-      phone,
-      address,
-      city,
-      panelCount,
-      panelType,
-      preferredDate,
-      preferredTime,
-      notes,
-    } = req.body;
+    const { customerName, phone, address, city, panelCount, panelType, preferredDate, preferredTime, notes } = req.body;
 
-    if (
-      !customerName ||
-      !phone ||
-      !address ||
-      !city ||
-      !panelCount ||
-      !panelType ||
-      !preferredDate ||
-      !preferredTime
-    ) {
+    if (!customerName || !phone || !address || !city || !panelCount || !panelType || !preferredDate || !preferredTime) {
       res.status(400).json({ error: "Missing required fields" });
       return;
     }
 
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        id: generateId(),
-        customerName: String(customerName),
-        phone: String(phone),
-        address: String(address),
-        city: String(city),
-        panelCount: Number(panelCount),
-        panelType: String(panelType),
-        preferredDate: String(preferredDate),
-        preferredTime: String(preferredTime),
-        notes: notes ? String(notes) : null,
-        status: "pending",
-      })
-      .returning();
+    const [booking] = await db.insert(bookings).values({
+      id: generateId(),
+      userId: req.auth!.userId,
+      customerName: String(customerName),
+      phone: String(phone),
+      address: String(address),
+      city: String(city),
+      panelCount: Number(panelCount),
+      panelType: String(panelType),
+      preferredDate: String(preferredDate),
+      preferredTime: String(preferredTime),
+      notes: notes ? String(notes) : null,
+      status: "pending",
+    }).returning();
 
     res.status(201).json(booking);
   } catch (err) {
     req.log.error({ err }, "Failed to create booking");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/bookings/:id/status", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const allowed = ["pending", "confirmed", "completed", "cancelled"];
+    if (!status || !allowed.includes(status)) {
+      res.status(400).json({ error: "Invalid status" });
+      return;
+    }
+
+    const [booking] = await db.update(bookings)
+      .set({ status: String(status) })
+      .where(eq(bookings.id, req.params.id))
+      .returning();
+
+    if (!booking) {
+      res.status(404).json({ error: "Booking not found" });
+      return;
+    }
+    res.json(booking);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update booking status");
     res.status(500).json({ error: "Internal server error" });
   }
 });

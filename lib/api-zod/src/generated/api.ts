@@ -9,7 +9,6 @@ import * as zod from 'zod';
 
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -18,11 +17,60 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * Returns list of all washing bookings
- * @summary Get all bookings
+ * @summary Register a new user
+ */
+export const registerBodyPasswordMin = 6;
+
+
+
+export const RegisterBody = zod.object({
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string(),
+  "password": zod.string().min(registerBodyPasswordMin)
+})
+
+
+/**
+ * @summary Login with email and password
+ */
+export const LoginBody = zod.object({
+  "email": zod.string().email(),
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "token": zod.string(),
+  "user": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "isAdmin": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Get current user profile
+ */
+export const GetMeResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "isAdmin": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get bookings (own bookings or all if admin)
  */
 export const GetBookingsResponseItem = zod.object({
   "id": zod.string(),
+  "userId": zod.string(),
   "customerName": zod.string(),
   "phone": zod.string(),
   "address": zod.string(),
@@ -39,22 +87,21 @@ export const GetBookingsResponse = zod.array(GetBookingsResponseItem)
 
 
 /**
- * Submit a new solar panel washing booking request
- * @summary Create a washing booking
+ * @summary Create a washing booking (requires login)
  */
 
 
 
 export const CreateBookingBody = zod.object({
-  "customerName": zod.string().describe('Full name of the customer'),
-  "phone": zod.string().describe('Customer phone number'),
-  "address": zod.string().describe('Installation address'),
-  "city": zod.string().describe('City'),
-  "panelCount": zod.number().min(1).describe('Number of solar panels'),
-  "panelType": zod.enum(['residential', 'commercial']).describe('Type of panels (residential, commercial)'),
-  "preferredDate": zod.string().describe('Preferred washing date (YYYY-MM-DD)'),
-  "preferredTime": zod.enum(['morning', 'afternoon', 'evening']).describe('Preferred time slot'),
-  "notes": zod.string().optional().describe('Additional notes or special instructions')
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "panelCount": zod.number().min(1),
+  "panelType": zod.enum(['residential', 'commercial']),
+  "preferredDate": zod.string(),
+  "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
+  "notes": zod.string().optional()
 })
 
 
@@ -67,6 +114,7 @@ export const GetBookingByIdParams = zod.object({
 
 export const GetBookingByIdResponse = zod.object({
   "id": zod.string(),
+  "userId": zod.string(),
   "customerName": zod.string(),
   "phone": zod.string(),
   "address": zod.string(),
@@ -82,7 +130,34 @@ export const GetBookingByIdResponse = zod.object({
 
 
 /**
- * Returns summary stats for the dashboard
+ * @summary Update booking status (admin only)
+ */
+export const UpdateBookingStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateBookingStatusBody = zod.object({
+  "status": zod.string()
+})
+
+export const UpdateBookingStatusResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "panelCount": zod.number(),
+  "panelType": zod.enum(['residential', 'commercial']),
+  "preferredDate": zod.string(),
+  "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
+  "notes": zod.string().optional(),
+  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get booking statistics
  */
 export const GetBookingStatsResponse = zod.object({
@@ -91,6 +166,53 @@ export const GetBookingStatsResponse = zod.object({
   "confirmed": zod.number(),
   "completed": zod.number(),
   "thisMonth": zod.number()
+})
+
+
+/**
+ * @summary Get complaints (own or all for admin)
+ */
+export const GetComplaintsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "bookingId": zod.string().optional(),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
+  "createdAt": zod.coerce.date()
+})
+export const GetComplaintsResponse = zod.array(GetComplaintsResponseItem)
+
+
+/**
+ * @summary Submit a complaint
+ */
+export const CreateComplaintBody = zod.object({
+  "subject": zod.string(),
+  "message": zod.string(),
+  "bookingId": zod.string().optional()
+})
+
+
+/**
+ * @summary Update complaint status (admin only)
+ */
+export const UpdateComplaintStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateComplaintStatusBody = zod.object({
+  "status": zod.string()
+})
+
+export const UpdateComplaintStatusResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "bookingId": zod.string().optional(),
+  "subject": zod.string(),
+  "message": zod.string(),
+  "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
+  "createdAt": zod.coerce.date()
 })
 
 

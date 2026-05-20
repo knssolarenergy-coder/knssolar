@@ -11,6 +11,7 @@ import type { BookingStatus } from './bookingStatus';
 
 export interface Booking {
   id: string;
+  userId: string;
   customerName: string;
   phone: string;
   address: string;

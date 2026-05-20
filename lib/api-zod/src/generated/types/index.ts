@@ -6,12 +6,20 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './authResponse';
 export * from './booking';
 export * from './bookingPanelType';
 export * from './bookingPreferredTime';
 export * from './bookingStats';
 export * from './bookingStatus';
+export * from './complaint';
+export * from './complaintStatus';
 export * from './createBookingRequest';
 export * from './createBookingRequestPanelType';
 export * from './createBookingRequestPreferredTime';
+export * from './createComplaintRequest';
 export * from './healthStatus';
+export * from './loginRequest';
+export * from './registerRequest';
+export * from './updateStatusRequest';
+export * from './userProfile';

@@ -9,25 +9,14 @@ import type { CreateBookingRequestPanelType } from './createBookingRequestPanelT
 import type { CreateBookingRequestPreferredTime } from './createBookingRequestPreferredTime';
 
 export interface CreateBookingRequest {
-  /** Full name of the customer */
   customerName: string;
-  /** Customer phone number */
   phone: string;
-  /** Installation address */
   address: string;
-  /** City */
   city: string;
-  /**
-     * Number of solar panels
-     * @minimum 1
-     */
+  /** @minimum 1 */
   panelCount: number;
-  /** Type of panels (residential, commercial) */
   panelType: CreateBookingRequestPanelType;
-  /** Preferred washing date (YYYY-MM-DD) */
   preferredDate: string;
-  /** Preferred time slot */
   preferredTime: CreateBookingRequestPreferredTime;
-  /** Additional notes or special instructions */
   notes?: string;
 }
