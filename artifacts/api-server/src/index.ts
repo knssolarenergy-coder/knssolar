@@ -20,9 +20,9 @@ async function seedAdmin() {
   const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin@KS2024";
 
   try {
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     const existing = await db.select().from(users).where(eq(users.email, adminEmail));
     if (existing.length === 0) {
-      const passwordHash = await bcrypt.hash(adminPassword, 10);
       await db.insert(users).values({
         id: "admin-" + Date.now().toString(36),
         name: "K&S Admin",
@@ -30,11 +30,14 @@ async function seedAdmin() {
         phone: "0300-0000000",
         passwordHash,
         isAdmin: true,
+        isMaster: true,
       });
       logger.info({ email: adminEmail }, "Admin user created");
-    } else if (!existing[0].isAdmin) {
-      await db.update(users).set({ isAdmin: true }).where(eq(users.email, adminEmail));
-      logger.info({ email: adminEmail }, "Admin flag set on existing user");
+    } else {
+      await db.update(users)
+        .set({ isAdmin: true, isMaster: true, passwordHash })
+        .where(eq(users.email, adminEmail));
+      logger.info({ email: adminEmail }, "Admin user refreshed");
     }
   } catch (err) {
     logger.error({ err }, "Failed to seed admin user");

@@ -12,6 +12,9 @@ export interface Complaint {
   userId: string;
   bookingId?: string;
   subject: string;
+  customerName: string;
+  phone: string;
+  address: string;
   message: string;
   status: ComplaintStatus;
   createdAt: Date;

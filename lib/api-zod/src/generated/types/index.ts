@@ -18,6 +18,7 @@ export * from './createBookingRequest';
 export * from './createBookingRequestPanelType';
 export * from './createBookingRequestPreferredTime';
 export * from './createComplaintRequest';
+export * from './createComplaintRequestSubject';
 export * from './healthStatus';
 export * from './loginRequest';
 export * from './registerRequest';

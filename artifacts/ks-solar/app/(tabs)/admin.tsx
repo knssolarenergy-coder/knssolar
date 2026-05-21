@@ -247,7 +247,22 @@ export default function AdminScreen() {
                 <View style={styles.itemHeader}>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.itemTitle, { color: colors.foreground }]}>{item.subject}</Text>
-                    <Text style={[styles.itemSub, { color: colors.mutedForeground }]} numberOfLines={2}>
+                    {item.customerName ? (
+                      <Text style={[styles.itemSub, { color: colors.mutedForeground }]}>
+                        👤 {item.customerName}
+                      </Text>
+                    ) : null}
+                    {item.phone ? (
+                      <Text style={[styles.itemSub, { color: colors.mutedForeground }]}>
+                        📞 {item.phone}
+                      </Text>
+                    ) : null}
+                    {item.address ? (
+                      <Text style={[styles.itemSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                        📍 {item.address}
+                      </Text>
+                    ) : null}
+                    <Text style={[styles.itemSub, { color: colors.mutedForeground, marginTop: 2 }]} numberOfLines={2}>
                       {item.message}
                     </Text>
                   </View>

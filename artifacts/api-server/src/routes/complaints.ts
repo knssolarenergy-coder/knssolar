@@ -25,9 +25,15 @@ router.get("/complaints", requireAuth, async (req, res) => {
 
 router.post("/complaints", requireAuth, async (req, res) => {
   try {
-    const { subject, message, bookingId } = req.body;
-    if (!subject || !message) {
-      res.status(400).json({ error: "Subject and message are required" });
+    const { subject, customerName, phone, address, message, bookingId } = req.body;
+    if (!subject || !customerName || !phone || !address || !message) {
+      res.status(400).json({ error: "Subject, name, phone, address and message are required" });
+      return;
+    }
+
+    const VALID_SUBJECTS = ["Hybrid System", "OnGrid System", "Off-Grid System", "Tubewell System"];
+    if (!VALID_SUBJECTS.includes(String(subject))) {
+      res.status(400).json({ error: "Invalid system type" });
       return;
     }
 
@@ -36,6 +42,9 @@ router.post("/complaints", requireAuth, async (req, res) => {
       userId: req.auth!.userId,
       bookingId: bookingId ? String(bookingId) : null,
       subject: String(subject),
+      customerName: String(customerName),
+      phone: String(phone),
+      address: String(address),
       message: String(message),
       status: "open",
     }).returning();

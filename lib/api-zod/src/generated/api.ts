@@ -177,6 +177,9 @@ export const GetComplaintsResponseItem = zod.object({
   "userId": zod.string(),
   "bookingId": zod.string().optional(),
   "subject": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
   "message": zod.string(),
   "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
   "createdAt": zod.coerce.date()
@@ -188,7 +191,10 @@ export const GetComplaintsResponse = zod.array(GetComplaintsResponseItem)
  * @summary Submit a complaint
  */
 export const CreateComplaintBody = zod.object({
-  "subject": zod.string(),
+  "subject": zod.enum(['Hybrid System', 'OnGrid System', 'Off-Grid System', 'Tubewell System']),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
   "message": zod.string(),
   "bookingId": zod.string().optional()
 })
@@ -210,6 +216,9 @@ export const UpdateComplaintStatusResponse = zod.object({
   "userId": zod.string(),
   "bookingId": zod.string().optional(),
   "subject": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
   "message": zod.string(),
   "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
   "createdAt": zod.coerce.date()

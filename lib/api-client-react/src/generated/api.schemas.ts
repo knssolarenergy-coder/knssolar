@@ -121,8 +121,21 @@ export interface BookingStats {
   thisMonth: number;
 }
 
+export type CreateComplaintRequestSubject = typeof CreateComplaintRequestSubject[keyof typeof CreateComplaintRequestSubject];
+
+
+export const CreateComplaintRequestSubject = {
+  Hybrid_System: 'Hybrid System',
+  OnGrid_System: 'OnGrid System',
+  'Off-Grid_System': 'Off-Grid System',
+  Tubewell_System: 'Tubewell System',
+} as const;
+
 export interface CreateComplaintRequest {
-  subject: string;
+  subject: CreateComplaintRequestSubject;
+  customerName: string;
+  phone: string;
+  address: string;
   message: string;
   bookingId?: string;
 }
@@ -142,6 +155,9 @@ export interface Complaint {
   userId: string;
   bookingId?: string;
   subject: string;
+  customerName: string;
+  phone: string;
+  address: string;
   message: string;
   status: ComplaintStatus;
   createdAt: string;

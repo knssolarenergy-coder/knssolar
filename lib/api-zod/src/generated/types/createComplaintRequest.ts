@@ -5,9 +5,13 @@
  * K&S Solar Energy API
  * OpenAPI spec version: 0.1.0
  */
+import type { CreateComplaintRequestSubject } from './createComplaintRequestSubject';
 
 export interface CreateComplaintRequest {
-  subject: string;
+  subject: CreateComplaintRequestSubject;
+  customerName: string;
+  phone: string;
+  address: string;
   message: string;
   bookingId?: string;
 }

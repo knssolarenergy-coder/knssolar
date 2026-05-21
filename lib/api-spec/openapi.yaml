@@ -462,12 +462,22 @@ components:
       properties:
         subject:
           type: string
+          enum: [Hybrid System, OnGrid System, Off-Grid System, Tubewell System]
+        customerName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
         message:
           type: string
         bookingId:
           type: string
       required:
         - subject
+        - customerName
+        - phone
+        - address
         - message
 
     Complaint:
@@ -481,6 +491,12 @@ components:
           type: string
         subject:
           type: string
+        customerName:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
         message:
           type: string
         status:
@@ -493,6 +509,9 @@ components:
         - id
         - userId
         - subject
+        - customerName
+        - phone
+        - address
         - message
         - status
         - createdAt
