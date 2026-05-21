@@ -52,8 +52,11 @@ _Populate as you build — explicit user instructions worth remembering across s
 ## Gotchas
 
 - Always run codegen after changing `openapi.yaml`: `pnpm --filter @workspace/api-spec run codegen`
+- After running codegen, restart the Expo workflow — Orval cleans the output folder before regenerating, which causes a transient Metro hot-reload crash if the bundler is running during the clean step.
 - react-native-webview version may show compatibility warning — it works fine in Expo Go.
 - WebView on web (browser preview) shows a placeholder message since WebView isn't supported in browser.
+- Never use `Link asChild` with style arrays — crashes on web. Use `router.push()` instead.
+- All Haptics calls must be guarded with `if (Platform.OS !== "web")` — Haptics API doesn't exist on web.
 
 ## Pointers
 
