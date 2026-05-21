@@ -9,6 +9,8 @@ export const users = pgTable("users", {
   phone: text("phone").notNull(),
   passwordHash: text("password_hash").notNull(),
   isAdmin: boolean("is_admin").notNull().default(false),
+  isMaster: boolean("is_master").notNull().default(false),
+  inverterBrand: text("inverter_brand"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import {
   Alert,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,11 +17,38 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
+const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
+  if (Platform.OS !== "web") Haptics.notificationAsync(type);
+};
+const hapticSelection = () => {
+  if (Platform.OS !== "web") Haptics.selectionAsync();
+};
+
+const INVERTER_BRANDS = [
+  { id: "livoltek", name: "Livoltek", icon: "zap" as const, color: "#F59E0B" },
+  { id: "solarman", name: "Solarman Smart", icon: "sun" as const, color: "#EF4444" },
+  { id: "goodwe", name: "GoodWe (SEMS+)", icon: "cpu" as const, color: "#3B82F6" },
+  { id: "solarmax", name: "Solar Max", icon: "cloud" as const, color: "#0EA5E9" },
+  { id: "solarmax-hybrid", name: "Solarmax Hybrid", icon: "battery-charging" as const, color: "#10B981" },
+  { id: "auxol", name: "Auxol", icon: "shield" as const, color: "#8B5CF6" },
+  { id: "sigenergy", name: "Sigenergy", icon: "radio" as const, color: "#F97316" },
+  { id: "huawei", name: "Huawei FusionSolar", icon: "globe" as const, color: "#EF4444" },
+  { id: "growatt", name: "Growatt", icon: "trending-up" as const, color: "#10B981" },
+  { id: "solaredge", name: "SolarEdge", icon: "bar-chart-2" as const, color: "#6366F1" },
+  { id: "fronius", name: "Fronius", icon: "monitor" as const, color: "#EC4899" },
+  { id: "itel", name: "iTeL Energy Hybrid", icon: "zap-off" as const, color: "#06B6D4" },
+  { id: "inverex", name: "Inverex", icon: "activity" as const, color: "#14B8A6" },
+];
+
 export default function RegisterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { register } = useAuth();
   const topPad = Platform.OS === "web" ? 60 : insets.top;
+
+  const [accountType, setAccountType] = useState<"customer" | "master">("customer");
+  const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
+  const [showBrandPicker, setShowBrandPicker] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,10 +58,18 @@ export default function RegisterScreen() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const isMaster = accountType === "master";
+  const selectedBrandObj = INVERTER_BRANDS.find((b) => b.id === selectedBrand);
+
   async function handleRegister() {
     if (!name.trim() || !email.trim() || !phone.trim() || !password) {
-      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      hapticNotify(Haptics.NotificationFeedbackType.Warning);
       Alert.alert("Error", "All fields are required");
+      return;
+    }
+    if (!isMaster && !selectedBrand) {
+      hapticNotify(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert("Error", "Please select your inverter brand");
       return;
     }
     if (password.length < 6) {
@@ -46,10 +82,17 @@ export default function RegisterScreen() {
     }
     setLoading(true);
     try {
-      await register(name.trim(), email.trim().toLowerCase(), phone.trim(), password);
-      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await register(
+        name.trim(),
+        email.trim().toLowerCase(),
+        phone.trim(),
+        password,
+        isMaster,
+        isMaster ? null : selectedBrand
+      );
+      hapticNotify(Haptics.NotificationFeedbackType.Success);
     } catch (err: any) {
-      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      hapticNotify(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Registration Failed", err.message ?? "Could not create account");
     } finally {
       setLoading(false);
@@ -75,6 +118,108 @@ export default function RegisterScreen() {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.formTitle, { color: colors.foreground }]}>Create Account</Text>
 
+          {/* Account Type Selector */}
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Account Type</Text>
+            <View style={styles.typeRow}>
+              <TouchableOpacity
+                style={[
+                  styles.typeBtn,
+                  {
+                    backgroundColor: accountType === "customer" ? colors.primary : colors.muted,
+                    borderColor: accountType === "customer" ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => { setAccountType("customer"); hapticSelection(); }}
+                activeOpacity={0.8}
+              >
+                <Feather name="user" size={16} color={accountType === "customer" ? "#FFF" : colors.mutedForeground} />
+                <Text style={[styles.typeBtnText, { color: accountType === "customer" ? "#FFF" : colors.mutedForeground }]}>
+                  Customer
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.typeBtn,
+                  {
+                    backgroundColor: accountType === "master" ? "#1E3A5F" : colors.muted,
+                    borderColor: accountType === "master" ? "#1E3A5F" : colors.border,
+                  },
+                ]}
+                onPress={() => { setAccountType("master"); hapticSelection(); }}
+                activeOpacity={0.8}
+              >
+                <Feather name="star" size={16} color={accountType === "master" ? "#FFD700" : colors.mutedForeground} />
+                <Text style={[styles.typeBtnText, { color: accountType === "master" ? "#FFD700" : colors.mutedForeground }]}>
+                  Master
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <View style={[styles.typeHint, { backgroundColor: isMaster ? "#1E3A5F18" : colors.primary + "12", borderColor: isMaster ? "#1E3A5F44" : colors.primary + "33" }]}>
+              <Feather name="info" size={13} color={isMaster ? "#1E3A5F" : colors.primary} />
+              <Text style={[styles.typeHintText, { color: isMaster ? "#1E3A5F" : colors.primary }]}>
+                {isMaster
+                  ? "Master account can view all inverter brands in the monitoring portal."
+                  : "Customer account shows only your selected inverter brand."}
+              </Text>
+            </View>
+          </View>
+
+          {/* Inverter Brand Picker — only for customer */}
+          {!isMaster && (
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Your Inverter Brand</Text>
+              <TouchableOpacity
+                style={[
+                  styles.inputRow,
+                  {
+                    backgroundColor: colors.muted,
+                    borderColor: selectedBrand ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => { setShowBrandPicker((v) => !v); hapticSelection(); }}
+                activeOpacity={0.8}
+              >
+                {selectedBrandObj ? (
+                  <View style={[styles.brandDot, { backgroundColor: selectedBrandObj.color }]} />
+                ) : (
+                  <Feather name="zap" size={16} color={colors.mutedForeground} />
+                )}
+                <Text style={[styles.input, { color: selectedBrand ? colors.foreground : colors.mutedForeground }]}>
+                  {selectedBrandObj ? selectedBrandObj.name : "Select inverter brand…"}
+                </Text>
+                <Feather name={showBrandPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.mutedForeground} />
+              </TouchableOpacity>
+
+              {showBrandPicker && (
+                <View style={[styles.brandDropdown, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  {INVERTER_BRANDS.map((brand) => (
+                    <TouchableOpacity
+                      key={brand.id}
+                      style={[
+                        styles.brandOption,
+                        selectedBrand === brand.id && { backgroundColor: colors.primary + "18" },
+                      ]}
+                      onPress={() => {
+                        setSelectedBrand(brand.id);
+                        setShowBrandPicker(false);
+                        hapticSelection();
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.brandDot, { backgroundColor: brand.color }]} />
+                      <Text style={[styles.brandOptionText, { color: colors.foreground }]}>{brand.name}</Text>
+                      {selectedBrand === brand.id && (
+                        <Feather name="check" size={16} color={colors.primary} />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Basic fields */}
           {([
             { label: "Full Name", value: name, onChange: setName, icon: "user" as const, placeholder: "Muhammad Ali", keyboard: "default" as const },
             { label: "Email Address", value: email, onChange: setEmail, icon: "mail" as const, placeholder: "your@email.com", keyboard: "email-address" as const },
@@ -184,15 +329,32 @@ const styles = StyleSheet.create({
   brandName: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
   headerSub: { color: "#FFFFFFCC", fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
   form: { flex: 1, padding: 20, paddingBottom: 40 },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 24,
-    gap: 16,
-  },
+  card: { borderRadius: 20, borderWidth: 1, padding: 24, gap: 16 },
   formTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  typeRow: { flexDirection: "row", gap: 10 },
+  typeBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
+  typeBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  typeHint: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  typeHintText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -203,6 +365,21 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0 },
+  brandDot: { width: 12, height: 12, borderRadius: 6 },
+  brandDropdown: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: "hidden",
+    marginTop: 2,
+  },
+  brandOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  brandOptionText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
   btn: {
     flexDirection: "row",
     alignItems: "center",

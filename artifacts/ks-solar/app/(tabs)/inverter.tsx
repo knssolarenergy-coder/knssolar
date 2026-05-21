@@ -13,8 +13,9 @@ import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandCard, Brand } from "@/components/BrandCard";
 import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/context/AuthContext";
 
-const INVERTER_BRANDS: Brand[] = [
+const ALL_INVERTER_BRANDS: Brand[] = [
   {
     id: "livoltek",
     name: "Livoltek",
@@ -124,25 +125,39 @@ const INVERTER_BRANDS: Brand[] = [
 export default function InverterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [webViewLoading, setWebViewLoading] = useState(true);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  if (selectedBrand) {
+  // Admins and master accounts see all brands.
+  // Regular customers see only their registered inverter brand.
+  const showAll = user?.isAdmin || user?.isMaster;
+  const visibleBrands = showAll
+    ? ALL_INVERTER_BRANDS
+    : ALL_INVERTER_BRANDS.filter((b) => b.id === user?.inverterBrand);
+
+  // If the user has a brand set and it's only one, auto-open it if selectedBrand is null
+  const singleBrand = !showAll && visibleBrands.length === 1 ? visibleBrands[0] : null;
+  const activeBrand = selectedBrand ?? (singleBrand ?? null);
+
+  if (activeBrand) {
     return (
       <View style={[styles.webViewContainer, { backgroundColor: colors.background }]}>
         <View style={[styles.webViewHeader, { backgroundColor: colors.secondary, paddingTop: topPad + 10 }]}>
-          <TouchableOpacity
-            onPress={() => { setSelectedBrand(null); setWebViewLoading(true); }}
-            style={styles.backBtn}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Feather name="arrow-left" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          {(showAll || !singleBrand) && (
+            <TouchableOpacity
+              onPress={() => { setSelectedBrand(null); setWebViewLoading(true); }}
+              style={styles.backBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Feather name="arrow-left" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          )}
           <View style={styles.webViewTitleArea}>
-            <Text style={styles.webViewTitle}>{selectedBrand.name}</Text>
+            <Text style={styles.webViewTitle}>{activeBrand.name}</Text>
             <Text style={styles.webViewSub}>Monitoring Portal</Text>
           </View>
           <View style={[styles.liveDot, { backgroundColor: "#10B981" }]} />
@@ -153,9 +168,9 @@ export default function InverterScreen() {
             <Feather name="monitor" size={48} color={colors.mutedForeground} />
             <Text style={[styles.webPlaceholderTitle, { color: colors.foreground }]}>Open in Mobile App</Text>
             <Text style={[styles.webPlaceholderText, { color: colors.mutedForeground }]}>
-              The {selectedBrand.name} monitoring portal is best viewed in the mobile app.
+              The {activeBrand.name} monitoring portal is best viewed in the mobile app.
             </Text>
-            <Text style={[styles.webPortalUrl, { color: colors.primary }]}>{selectedBrand.portalUrl}</Text>
+            <Text style={[styles.webPortalUrl, { color: colors.primary }]}>{activeBrand.portalUrl}</Text>
           </View>
         ) : (
           <View style={{ flex: 1 }}>
@@ -163,12 +178,12 @@ export default function InverterScreen() {
               <View style={[styles.webViewLoader, { backgroundColor: colors.background }]}>
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-                  Loading {selectedBrand.name}...
+                  Loading {activeBrand.name}...
                 </Text>
               </View>
             )}
             <WebView
-              source={{ uri: selectedBrand.portalUrl }}
+              source={{ uri: activeBrand.portalUrl }}
               style={styles.webView}
               onLoadStart={() => setWebViewLoading(true)}
               onLoadEnd={() => setWebViewLoading(false)}
@@ -182,25 +197,50 @@ export default function InverterScreen() {
     );
   }
 
+  // No brand registered for this customer
+  if (!showAll && visibleBrands.length === 0) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.secondary }]}>
+          <Text style={styles.headerTitle}>Inverter Status</Text>
+          <Text style={styles.headerSub}>Your inverter monitoring portal</Text>
+        </View>
+        <View style={styles.emptyState}>
+          <Feather name="zap-off" size={52} color={colors.mutedForeground} />
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No Inverter Linked</Text>
+          <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+            No inverter brand was selected during signup. Please contact support to update your account.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.secondary }]}>
         <Text style={styles.headerTitle}>Inverter Status</Text>
-        <Text style={styles.headerSub}>Select your inverter brand to check online status</Text>
+        <Text style={styles.headerSub}>
+          {showAll
+            ? "Select an inverter brand to check online status"
+            : "Tap below to open your inverter monitoring portal"}
+        </Text>
       </View>
 
       <FlatList
-        data={INVERTER_BRANDS}
+        data={visibleBrands}
         keyExtractor={(item) => item.id}
-        numColumns={2}
+        numColumns={showAll ? 2 : 1}
         contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
-        columnWrapperStyle={styles.columnWrapper}
+        columnWrapperStyle={showAll ? styles.columnWrapper : undefined}
         renderItem={({ item }) => <BrandCard brand={item} onPress={setSelectedBrand} />}
         ListHeaderComponent={
           <View style={[styles.infoBox, { backgroundColor: colors.accent + "18", borderColor: colors.accent + "44" }]}>
             <Feather name="info" size={16} color={colors.accent} />
             <Text style={[styles.infoText, { color: colors.foreground }]}>
-              Select your inverter brand and log in with your manufacturer account to view real-time data.
+              {showAll
+                ? "Master/Admin view — all inverter brands are visible."
+                : `Showing your registered inverter: ${visibleBrands[0]?.name ?? ""}. Log in with your manufacturer account to view real-time data.`}
             </Text>
           </View>
         }
@@ -222,6 +262,9 @@ const styles = StyleSheet.create({
     borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 16,
   },
   infoText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  emptyState: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40, gap: 14 },
+  emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
   webViewContainer: { flex: 1 },
   webViewHeader: {
     flexDirection: "row", alignItems: "flex-end",

@@ -11,9 +11,22 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
 
+function sanitizeUser(user: typeof users.$inferSelect) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    isAdmin: user.isAdmin,
+    isMaster: user.isMaster,
+    inverterBrand: user.inverterBrand ?? null,
+    createdAt: user.createdAt,
+  };
+}
+
 router.post("/auth/register", async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body;
+    const { name, email, phone, password, isMaster, inverterBrand } = req.body;
 
     if (!name || !email || !phone || !password) {
       res.status(400).json({ error: "All fields are required" });
@@ -30,6 +43,9 @@ router.post("/auth/register", async (req, res) => {
       return;
     }
 
+    const masterFlag = isMaster === true || isMaster === "true";
+    const brand = masterFlag ? null : (inverterBrand ? String(inverterBrand) : null);
+
     const passwordHash = await bcrypt.hash(String(password), 10);
     const [user] = await db.insert(users).values({
       id: generateId(),
@@ -38,20 +54,12 @@ router.post("/auth/register", async (req, res) => {
       phone: String(phone),
       passwordHash,
       isAdmin: false,
+      isMaster: masterFlag,
+      inverterBrand: brand,
     }).returning();
 
     const token = signToken({ userId: user.id, isAdmin: user.isAdmin });
-    res.status(201).json({
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        isAdmin: user.isAdmin,
-        createdAt: user.createdAt,
-      },
-    });
+    res.status(201).json({ token, user: sanitizeUser(user) });
   } catch (err) {
     req.log.error({ err }, "Register failed");
     res.status(500).json({ error: "Internal server error" });
@@ -79,17 +87,7 @@ router.post("/auth/login", async (req, res) => {
     }
 
     const token = signToken({ userId: user.id, isAdmin: user.isAdmin });
-    res.json({
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        isAdmin: user.isAdmin,
-        createdAt: user.createdAt,
-      },
-    });
+    res.json({ token, user: sanitizeUser(user) });
   } catch (err) {
     req.log.error({ err }, "Login failed");
     res.status(500).json({ error: "Internal server error" });
@@ -103,14 +101,7 @@ router.get("/auth/me", requireAuth, async (req, res) => {
       res.status(404).json({ error: "User not found" });
       return;
     }
-    res.json({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      phone: user.phone,
-      isAdmin: user.isAdmin,
-      createdAt: user.createdAt,
-    });
+    res.json(sanitizeUser(user));
   } catch (err) {
     req.log.error({ err }, "Get me failed");
     res.status(500).json({ error: "Internal server error" });

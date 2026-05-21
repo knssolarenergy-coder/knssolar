@@ -11,6 +11,8 @@ export interface UserProfile {
   email: string;
   phone: string;
   isAdmin: boolean;
+  isMaster: boolean;
+  inverterBrand: string | null;
   createdAt: string;
 }
 
@@ -19,7 +21,14 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, phone: string, password: string) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    phone: string,
+    password: string,
+    isMaster: boolean,
+    inverterBrand: string | null
+  ) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -65,7 +74,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setToken(t);
       if (t) {
         setAuthTokenGetter(() => t);
-        // Fetch current user
         fetch(`${BASE}/auth/me`, {
           headers: { Authorization: `Bearer ${t}` },
         })
@@ -101,10 +109,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenGetter(() => t);
   }, []);
 
-  const register = useCallback(async (name: string, email: string, phone: string, password: string) => {
+  const register = useCallback(async (
+    name: string,
+    email: string,
+    phone: string,
+    password: string,
+    isMaster: boolean,
+    inverterBrand: string | null
+  ) => {
     const { token: t, user: u } = await apiPost<{ token: string; user: UserProfile }>(
       "/auth/register",
-      { name, email, phone, password }
+      { name, email, phone, password, isMaster, inverterBrand }
     );
     await storeToken(t);
     setToken(t);
