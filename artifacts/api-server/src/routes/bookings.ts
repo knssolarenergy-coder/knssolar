@@ -46,7 +46,7 @@ router.get("/bookings", requireAuth, async (req, res) => {
 
 router.get("/bookings/:id", requireAuth, async (req, res) => {
   try {
-    const [booking] = await db.select().from(bookings).where(eq(bookings.id, req.params.id));
+    const [booking] = await db.select().from(bookings).where(eq(bookings.id, String(req.params.id)));
     if (!booking) {
       res.status(404).json({ error: "Booking not found" });
       return;
@@ -104,7 +104,7 @@ router.patch("/bookings/:id/status", requireAuth, requireAdmin, async (req, res)
 
     const [booking] = await db.update(bookings)
       .set({ status: String(status) })
-      .where(eq(bookings.id, req.params.id))
+      .where(eq(bookings.id, String(req.params.id)))
       .returning();
 
     if (!booking) {

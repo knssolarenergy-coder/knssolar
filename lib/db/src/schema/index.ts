@@ -32,7 +32,7 @@ export const bookings = pgTable("bookings", {
 
 export const complaints = pgTable("complaints", {
   id: text("id").primaryKey(),
-  userId: text("user_id").notNull(),
+  userId: text("user_id"),
   bookingId: text("booking_id"),
   subject: text("subject").notNull(),
   customerName: text("customer_name"),

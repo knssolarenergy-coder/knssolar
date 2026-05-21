@@ -201,6 +201,19 @@ export const CreateComplaintBody = zod.object({
 
 
 /**
+ * @summary Submit a complaint without an account
+ */
+export const CreateGuestComplaintBody = zod.object({
+  "subject": zod.enum(['Hybrid System', 'OnGrid System', 'Off-Grid System', 'Tubewell System']),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "message": zod.string(),
+  "bookingId": zod.string().optional()
+})
+
+
+/**
  * @summary Update complaint status (admin only)
  */
 export const UpdateComplaintStatusParams = zod.object({

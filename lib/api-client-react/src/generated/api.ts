@@ -863,6 +863,77 @@ export const useCreateComplaint = <TError = ErrorType<void>,
       return useMutation(getCreateComplaintMutationOptions(options));
     }
 
+export const getCreateGuestComplaintUrl = () => {
+
+
+
+
+  return `/api/complaints/guest`
+}
+
+/**
+ * @summary Submit a complaint without an account
+ */
+export const createGuestComplaint = async (createComplaintRequest: CreateComplaintRequest, options?: RequestInit): Promise<Complaint> => {
+
+  return customFetch<Complaint>(getCreateGuestComplaintUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createComplaintRequest,)
+  }
+);}
+
+
+
+
+export const getCreateGuestComplaintMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestComplaint>>, TError,{data: BodyType<CreateComplaintRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGuestComplaint>>, TError,{data: BodyType<CreateComplaintRequest>}, TContext> => {
+
+const mutationKey = ['createGuestComplaint'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGuestComplaint>>, {data: BodyType<CreateComplaintRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGuestComplaint(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGuestComplaintMutationResult = NonNullable<Awaited<ReturnType<typeof createGuestComplaint>>>
+    export type CreateGuestComplaintMutationBody = BodyType<CreateComplaintRequest>
+    export type CreateGuestComplaintMutationError = ErrorType<void>
+
+    /**
+ * @summary Submit a complaint without an account
+ */
+export const useCreateGuestComplaint = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestComplaint>>, TError,{data: BodyType<CreateComplaintRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createGuestComplaint>>,
+        TError,
+        {data: BodyType<CreateComplaintRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateGuestComplaintMutationOptions(options));
+    }
+
 export const getUpdateComplaintStatusUrl = (id: string,) => {
 
 

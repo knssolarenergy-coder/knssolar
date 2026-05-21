@@ -237,6 +237,27 @@ paths:
         "401":
           description: Unauthorized
 
+  /complaints/guest:
+    post:
+      operationId: createGuestComplaint
+      tags: [complaints]
+      summary: Submit a complaint without an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateComplaintRequest"
+      responses:
+        "201":
+          description: Complaint submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+        "400":
+          description: Bad request
+
   /complaints/{id}/status:
     patch:
       operationId: updateComplaintStatus

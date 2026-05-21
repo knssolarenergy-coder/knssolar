@@ -56,6 +56,38 @@ router.post("/complaints", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/complaints/guest", async (req, res) => {
+  try {
+    const { subject, customerName, phone, address, message } = req.body;
+    if (!subject || !customerName || !phone || !address || !message) {
+      res.status(400).json({ error: "Subject, name, phone, address and message are required" });
+      return;
+    }
+
+    const VALID_SUBJECTS = ["Hybrid System", "OnGrid System", "Off-Grid System", "Tubewell System"];
+    if (!VALID_SUBJECTS.includes(String(subject))) {
+      res.status(400).json({ error: "Invalid system type" });
+      return;
+    }
+
+    const [complaint] = await db.insert(complaints).values({
+      id: generateId(),
+      userId: null,
+      subject: String(subject),
+      customerName: String(customerName),
+      phone: String(phone),
+      address: String(address),
+      message: String(message),
+      status: "open",
+    }).returning();
+
+    res.status(201).json(complaint);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create guest complaint");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.patch("/complaints/:id/status", requireAuth, requireAdmin, async (req, res) => {
   try {
     const { status } = req.body;
@@ -67,7 +99,7 @@ router.patch("/complaints/:id/status", requireAuth, requireAdmin, async (req, re
 
     const [complaint] = await db.update(complaints)
       .set({ status: String(status) })
-      .where(eq(complaints.id, req.params.id))
+      .where(eq(complaints.id, String(req.params.id)))
       .returning();
 
     if (!complaint) {

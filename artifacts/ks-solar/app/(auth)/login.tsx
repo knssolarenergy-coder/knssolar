@@ -134,6 +134,18 @@ export default function LoginScreen() {
             Admin login: admin@kssolar.pk / Admin@KS2024
           </Text>
         </View>
+
+        <TouchableOpacity
+          style={[styles.guestBtn, { borderColor: colors.border }]}
+          onPress={() => router.push("/guest-complaint")}
+          activeOpacity={0.8}
+        >
+          <Feather name="message-circle" size={16} color={colors.mutedForeground} />
+          <Text style={[styles.guestBtnText, { color: colors.mutedForeground }]}>
+            Continue without account
+          </Text>
+          <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -211,4 +223,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   adminHintText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular" },
+  guestBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  guestBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
 });
