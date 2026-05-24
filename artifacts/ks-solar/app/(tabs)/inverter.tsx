@@ -30,6 +30,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://www.livoltek-portal.com/#/",
     iconName: "zap",
     color: "#F59E0B",
+    logoUrl: "https://logo.clearbit.com/livoltek.com",
   },
   {
     id: "solarman",
@@ -38,6 +39,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://home.solarmanpv.com/login",
     iconName: "sun",
     color: "#EF4444",
+    logoUrl: "https://logo.clearbit.com/solarmanpv.com",
   },
   {
     id: "goodwe",
@@ -46,6 +48,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://semsplus.goodwe.com/#/login",
     iconName: "cpu",
     color: "#3B82F6",
+    logoUrl: "https://logo.clearbit.com/goodwe.com",
   },
   {
     id: "solarmax",
@@ -54,6 +57,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://www.cloudinverter.net/dist/#/login/index",
     iconName: "cloud",
     color: "#0EA5E9",
+    logoUrl: "https://www.google.com/s2/favicons?domain=cloudinverter.net&sz=128",
   },
   {
     id: "solarmax-hybrid",
@@ -62,6 +66,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://pv.inteless.com/login",
     iconName: "battery-charging",
     color: "#10B981",
+    logoUrl: "https://logo.clearbit.com/inteless.com",
   },
   {
     id: "auxol",
@@ -70,6 +75,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://www.auxsolcloud.com/#/login?redirect=%2Findex",
     iconName: "shield",
     color: "#8B5CF6",
+    logoUrl: "https://www.google.com/s2/favicons?domain=auxsolcloud.com&sz=128",
   },
   {
     id: "sigenergy",
@@ -78,6 +84,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://web-eu.sigencloud.com/user/login",
     iconName: "radio",
     color: "#F97316",
+    logoUrl: "https://logo.clearbit.com/sigenergy.com",
   },
   {
     id: "huawei",
@@ -86,6 +93,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://intl.fusionsolar.huawei.com/",
     iconName: "globe",
     color: "#EF4444",
+    logoUrl: "https://logo.clearbit.com/huawei.com",
   },
   {
     id: "growatt",
@@ -94,6 +102,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://server.growatt.com/",
     iconName: "trending-up",
     color: "#10B981",
+    logoUrl: "https://logo.clearbit.com/growatt.com",
   },
   {
     id: "solaredge",
@@ -102,6 +111,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://monitoring.solaredge.com/",
     iconName: "bar-chart-2",
     color: "#6366F1",
+    logoUrl: "https://logo.clearbit.com/solaredge.com",
   },
   {
     id: "fronius",
@@ -110,6 +120,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://www.solarweb.com/",
     iconName: "monitor",
     color: "#EC4899",
+    logoUrl: "https://logo.clearbit.com/fronius.com",
   },
   {
     id: "itel",
@@ -118,6 +129,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://ims.itelenergy.net/",
     iconName: "zap-off",
     color: "#06B6D4",
+    logoUrl: "https://logo.clearbit.com/itelenergy.net",
   },
   {
     id: "inverex",
@@ -126,6 +138,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
     portalUrl: "https://ive.inverex.pk/",
     iconName: "activity",
     color: "#14B8A6",
+    logoUrl: "https://logo.clearbit.com/inverex.pk",
   },
 ];
 

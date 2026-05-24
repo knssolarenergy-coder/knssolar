@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 
 interface Brand {
@@ -10,6 +10,7 @@ interface Brand {
   portalUrl: string;
   iconName: keyof typeof Feather.glyphMap;
   color: string;
+  logoUrl?: string;
 }
 
 interface BrandCardProps {
@@ -19,6 +20,8 @@ interface BrandCardProps {
 
 export function BrandCard({ brand, onPress }: BrandCardProps) {
   const colors = useColors();
+  const [imgError, setImgError] = useState(false);
+  const showLogo = !!brand.logoUrl && !imgError;
 
   return (
     <TouchableOpacity
@@ -27,11 +30,19 @@ export function BrandCard({ brand, onPress }: BrandCardProps) {
       activeOpacity={0.75}
     >
       <View style={[styles.iconContainer, { backgroundColor: brand.color + "18" }]}>
-        <Feather name={brand.iconName} size={28} color={brand.color} />
+        {showLogo ? (
+          <Image
+            source={{ uri: brand.logoUrl }}
+            style={styles.logoImage}
+            resizeMode="contain"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <Feather name={brand.iconName} size={28} color={brand.color} />
+        )}
       </View>
       <Text style={[styles.brandName, { color: colors.foreground }]}>{brand.name}</Text>
-      <Text style={[styles.country, { color: colors.mutedForeground }]}>{brand.country}</Text>
-      <View style={[styles.viewBtn, { backgroundColor: colors.primary }]}>
+      <View style={[styles.viewBtn, { backgroundColor: brand.color }]}>
         <Text style={styles.viewBtnText}>View Status</Text>
       </View>
     </TouchableOpacity>
@@ -45,7 +56,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
@@ -53,27 +64,28 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   iconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 16,
+    width: 64,
+    height: 64,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  logoImage: {
+    width: 44,
+    height: 44,
   },
   brandName: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: "Inter_600SemiBold",
     textAlign: "center",
-  },
-  country: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
+    lineHeight: 20,
   },
   viewBtn: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
-    marginTop: 4,
+    marginTop: 2,
   },
   viewBtnText: {
     color: "#FFFFFF",
