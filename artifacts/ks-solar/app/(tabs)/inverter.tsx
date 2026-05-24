@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import * as WebBrowser from "expo-web-browser";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Alert,
+  ActivityIndicator,
   FlatList,
   Platform,
   StyleSheet,
@@ -11,13 +10,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandCard, Brand } from "@/components/BrandCard";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 
 const hapticLight = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
-const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
+
+// Realistic Chrome mobile UA — prevents most bot-detection blocks including Cloudflare
+const CHROME_MOBILE_UA =
+  "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
 
 const ALL_INVERTER_BRANDS: Brand[] = [
   {
@@ -126,7 +129,7 @@ const ALL_INVERTER_BRANDS: Brand[] = [
   },
 ];
 
-function PortalLaunchScreen({
+function PortalWebView({
   brand,
   onBack,
   showBack,
@@ -138,30 +141,29 @@ function PortalLaunchScreen({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const webViewRef = useRef<WebView>(null);
 
-  async function openPortal() {
-    hapticSuccess();
-    try {
-      await WebBrowser.openBrowserAsync(brand.portalUrl, {
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-        toolbarColor: brand.color,
-        controlsColor: "#FFFFFF",
-        enableBarCollapsing: true,
-      });
-    } catch {
-      Alert.alert("Error", "Could not open the monitoring portal. Please try again.");
-    }
+  function reload() {
+    setError(false);
+    setLoading(true);
+    webViewRef.current?.reload();
   }
 
   return (
-    <View style={[styles.launchContainer, { backgroundColor: colors.background }]}>
+    <View style={[styles.wvContainer, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.launchHeader, { paddingTop: topPad + 10, backgroundColor: brand.color }]}>
-        <View style={styles.launchHeaderRow}>
+      <View
+        style={[
+          styles.wvHeader,
+          { paddingTop: topPad + 10, backgroundColor: brand.color },
+        ]}
+      >
+        <View style={styles.wvHeaderRow}>
           {showBack && (
             <TouchableOpacity
-              style={[styles.backBtn, { backgroundColor: "#FFFFFF22" }]}
+              style={[styles.wvBackBtn, { backgroundColor: "#FFFFFF22" }]}
               onPress={() => { hapticLight(); onBack(); }}
               activeOpacity={0.7}
             >
@@ -169,71 +171,95 @@ function PortalLaunchScreen({
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={styles.launchHeaderTitle}>Inverter Status</Text>
-            <Text style={styles.launchHeaderSub}>Monitoring Portal</Text>
+            <Text style={styles.wvTitle}>{brand.name}</Text>
+            <Text style={styles.wvSub}>Monitoring Portal</Text>
           </View>
-          <View style={[styles.liveDot, { backgroundColor: "#FFFFFF" }]}>
-            <View style={styles.liveDotInner} />
+          <TouchableOpacity
+            style={[styles.wvReloadBtn, { backgroundColor: "#FFFFFF22" }]}
+            onPress={reload}
+            activeOpacity={0.7}
+          >
+            <Feather name="refresh-cw" size={16} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={[styles.liveDot, { backgroundColor: loading ? "#FFFFFF66" : "#FFFFFF" }]}>
+            <View style={[styles.liveDotInner, { backgroundColor: loading ? "#F59E0B" : "#10B981" }]} />
           </View>
         </View>
       </View>
 
-      {/* Portal card */}
-      <View style={[styles.launchBody, { paddingBottom: bottomPad + 40 }]}>
-        {/* Brand identity */}
-        <View style={[styles.brandHeroCard, { backgroundColor: brand.color + "12", borderColor: brand.color + "30" }]}>
-          <View style={[styles.brandIconLarge, { backgroundColor: brand.color + "22" }]}>
+      {/* WebView or placeholder for web */}
+      {Platform.OS === "web" ? (
+        <View style={[styles.webPlaceholder, { backgroundColor: colors.background }]}>
+          <View style={[styles.wpIconWrap, { backgroundColor: brand.color + "18" }]}>
             <Feather name={brand.iconName as keyof typeof Feather.glyphMap} size={52} color={brand.color} />
           </View>
-          <Text style={[styles.brandHeroName, { color: colors.foreground }]}>{brand.name}</Text>
-          <Text style={[styles.brandHeroCountry, { color: colors.mutedForeground }]}>{brand.country}</Text>
-          <View style={[styles.brandUrlPill, { backgroundColor: brand.color + "18", borderColor: brand.color + "30" }]}>
-            <Feather name="link" size={12} color={brand.color} />
-            <Text style={[styles.brandUrlText, { color: brand.color }]} numberOfLines={1}>
-              {brand.portalUrl.replace("https://", "").replace("http://", "").split("/")[0]}
+          <Text style={[styles.wpTitle, { color: colors.foreground }]}>{brand.name}</Text>
+          <Text style={[styles.wpSub, { color: colors.mutedForeground }]}>
+            Open this app on your mobile device to access the{" "}
+            <Text style={{ color: brand.color, fontFamily: "Inter_600SemiBold" }}>{brand.name}</Text>{" "}
+            monitoring portal directly inside the app.
+          </Text>
+          <View style={[styles.wpUrl, { backgroundColor: brand.color + "12", borderColor: brand.color + "30" }]}>
+            <Feather name="link" size={13} color={brand.color} />
+            <Text style={[styles.wpUrlText, { color: brand.color }]} numberOfLines={1}>
+              {brand.portalUrl}
             </Text>
           </View>
         </View>
-
-        {/* How it works */}
-        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.infoCardTitle, { color: colors.foreground }]}>How it works</Text>
-          <View style={styles.stepsList}>
-            {[
-              { icon: "external-link" as const, text: `Tap the button below to open the official ${brand.name} portal in your browser.` },
-              { icon: "key" as const, text: "Log in with your inverter manufacturer account (registered with your installer)." },
-              { icon: "bar-chart-2" as const, text: "View real-time power generation, battery status, and system health." },
-            ].map((step, i) => (
-              <View key={i} style={styles.stepItem}>
-                <View style={[styles.stepNum, { backgroundColor: brand.color + "18" }]}>
-                  <Feather name={step.icon} size={14} color={brand.color} />
-                </View>
-                <Text style={[styles.stepText, { color: colors.foreground }]}>{step.text}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Browser note */}
-        <View style={[styles.browserNote, { backgroundColor: "#3B82F618", borderColor: "#3B82F630" }]}>
-          <Feather name="info" size={14} color="#3B82F6" />
-          <Text style={[styles.browserNoteText, { color: colors.mutedForeground }]}>
-            The portal opens in your{" "}
-            <Text style={{ color: "#3B82F6", fontFamily: "Inter_600SemiBold" }}>device browser</Text>
-            {" "}— this gives the best experience and your saved passwords will work automatically.
+      ) : error ? (
+        <View style={[styles.errorView, { backgroundColor: colors.background }]}>
+          <Feather name="wifi-off" size={48} color={colors.mutedForeground} />
+          <Text style={[styles.errorTitle, { color: colors.foreground }]}>Could not load portal</Text>
+          <Text style={[styles.errorSub, { color: colors.mutedForeground }]}>
+            Check your internet connection and try again.
           </Text>
+          <TouchableOpacity
+            style={[styles.retryBtn, { backgroundColor: brand.color }]}
+            onPress={reload}
+            activeOpacity={0.85}
+          >
+            <Feather name="refresh-cw" size={16} color="#FFFFFF" />
+            <Text style={styles.retryBtnText}>Retry</Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Launch button */}
-        <TouchableOpacity
-          style={[styles.launchBtn, { backgroundColor: brand.color }]}
-          onPress={openPortal}
-          activeOpacity={0.85}
-        >
-          <Feather name="external-link" size={20} color="#FFFFFF" />
-          <Text style={styles.launchBtnText}>Open {brand.name} Portal</Text>
-        </TouchableOpacity>
-      </View>
+      ) : (
+        <View style={{ flex: 1 }}>
+          {loading && (
+            <View style={[styles.wvLoader, { backgroundColor: colors.background }]}>
+              <View style={[styles.wvLoaderIconWrap, { backgroundColor: brand.color + "18" }]}>
+                <Feather name={brand.iconName as keyof typeof Feather.glyphMap} size={36} color={brand.color} />
+              </View>
+              <ActivityIndicator size="large" color={brand.color} style={{ marginTop: 20 }} />
+              <Text style={[styles.wvLoadingText, { color: colors.mutedForeground }]}>
+                Loading {brand.name}...
+              </Text>
+            </View>
+          )}
+          <WebView
+            ref={webViewRef}
+            source={{ uri: brand.portalUrl }}
+            style={styles.wv}
+            userAgent={CHROME_MOBILE_UA}
+            javaScriptEnabled
+            domStorageEnabled
+            sharedCookiesEnabled
+            thirdPartyCookiesEnabled
+            allowsInlineMediaPlayback
+            allowsFullscreenVideo
+            mixedContentMode="always"
+            onLoadStart={() => { setLoading(true); setError(false); }}
+            onLoadEnd={() => setLoading(false)}
+            onError={() => { setLoading(false); setError(true); }}
+            onHttpError={(e) => {
+              // Only treat hard errors as failures; redirect/auth pages are fine
+              if (e.nativeEvent.statusCode >= 500) {
+                setLoading(false);
+                setError(true);
+              }
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -257,7 +283,7 @@ export default function InverterScreen() {
 
   if (activeBrand) {
     return (
-      <PortalLaunchScreen
+      <PortalWebView
         brand={activeBrand}
         onBack={() => setSelectedBrand(null)}
         showBack={showAll || !singleBrand}
@@ -287,7 +313,7 @@ export default function InverterScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.secondary }]}>
         <Text style={styles.headerTitle}>Inverter Status</Text>
-        <Text style={[styles.headerSub, { color: "#FFFFFFCC" }]}>
+        <Text style={[styles.headerSub]}>
           {showAll
             ? "Select an inverter brand to open its monitoring portal"
             : "Tap below to open your inverter monitoring portal"}
@@ -308,11 +334,11 @@ export default function InverterScreen() {
         )}
         ListHeaderComponent={
           <View style={[styles.infoBox, { backgroundColor: colors.accent + "18", borderColor: colors.accent + "44" }]}>
-            <Feather name="external-link" size={16} color={colors.accent} />
+            <Feather name="monitor" size={16} color={colors.accent} />
             <Text style={[styles.infoText, { color: colors.foreground }]}>
               {showAll
-                ? "Master/Admin view — all inverter brands visible. Tap a brand to open its official portal in your browser."
-                : `Your registered inverter: ${visibleBrands[0]?.name ?? ""}. Tap to open the monitoring portal in your browser.`}
+                ? "Master/Admin view — all inverter brands visible. Tap a brand to open its monitoring portal."
+                : `Your registered inverter: ${visibleBrands[0]?.name ?? ""}. Tap to open your monitoring portal.`}
             </Text>
           </View>
         }
@@ -337,64 +363,46 @@ const styles = StyleSheet.create({
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40, gap: 14 },
   emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
-  // Portal launch screen
-  launchContainer: { flex: 1 },
-  launchHeader: { paddingHorizontal: 20, paddingBottom: 18 },
-  launchHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  backBtn: {
-    width: 36, height: 36, borderRadius: 10,
-    alignItems: "center", justifyContent: "center",
-  },
-  launchHeaderTitle: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
-  launchHeaderSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular" },
+  // WebView portal
+  wvContainer: { flex: 1 },
+  wvHeader: { paddingHorizontal: 16, paddingBottom: 14 },
+  wvHeaderRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  wvBackBtn: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  wvReloadBtn: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  wvTitle: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
+  wvSub: { color: "#FFFFFFAA", fontSize: 11, fontFamily: "Inter_400Regular" },
   liveDot: {
     width: 18, height: 18, borderRadius: 9,
-    alignItems: "center", justifyContent: "center", opacity: 0.9,
+    alignItems: "center", justifyContent: "center",
   },
-  liveDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#10B981" },
-  launchBody: {
-    flex: 1, padding: 20, gap: 16,
+  liveDotInner: { width: 8, height: 8, borderRadius: 4 },
+  wv: { flex: 1 },
+  wvLoader: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center", justifyContent: "center", zIndex: 10, gap: 0,
   },
-  brandHeroCard: {
-    borderRadius: 20, borderWidth: 1, padding: 24,
-    alignItems: "center", gap: 10,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
+  wvLoaderIconWrap: {
+    width: 80, height: 80, borderRadius: 22,
+    alignItems: "center", justifyContent: "center",
   },
-  brandIconLarge: {
-    width: 96, height: 96, borderRadius: 28,
-    alignItems: "center", justifyContent: "center", marginBottom: 4,
+  wvLoadingText: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: 12 },
+  // Error
+  errorView: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40, gap: 14 },
+  errorTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  errorSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  retryBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 4,
   },
-  brandHeroName: { fontSize: 24, fontFamily: "Inter_700Bold" },
-  brandHeroCountry: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
-  brandUrlPill: {
+  retryBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  // Web placeholder
+  webPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: 36, gap: 16 },
+  wpIconWrap: { width: 96, height: 96, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  wpTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  wpSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  wpUrl: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, marginTop: 4,
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1,
   },
-  brandUrlText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  infoCard: {
-    borderRadius: 16, borderWidth: 1, padding: 16, gap: 12,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
-  },
-  infoCardTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  stepsList: { gap: 12 },
-  stepItem: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  stepNum: {
-    width: 32, height: 32, borderRadius: 10,
-    alignItems: "center", justifyContent: "center", flexShrink: 0,
-  },
-  stepText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20, paddingTop: 6 },
-  browserNote: {
-    flexDirection: "row", alignItems: "flex-start", gap: 10,
-    borderRadius: 12, borderWidth: 1, padding: 12,
-  },
-  browserNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  launchBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 10, paddingVertical: 16, borderRadius: 14,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2, shadowRadius: 10, elevation: 5,
-  },
-  launchBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
+  wpUrlText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 });
