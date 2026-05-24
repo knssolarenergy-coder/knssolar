@@ -84,6 +84,13 @@ function TabsInner() {
         }}
       />
       <Tabs.Screen
+        name="chat"
+        options={{
+          title: "Support",
+          tabBarIcon: ({ color }) => <TabIcon name="message-circle" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="admin"
         options={{
           title: "Admin",

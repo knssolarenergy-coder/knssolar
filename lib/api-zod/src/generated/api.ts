@@ -238,3 +238,98 @@ export const UpdateComplaintStatusResponse = zod.object({
 })
 
 
+/**
+ * @summary Get all app settings
+ */
+export const GetSettingsResponseItem = zod.object({
+  "key": zod.string(),
+  "value": zod.string(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetSettingsResponse = zod.array(GetSettingsResponseItem)
+
+
+/**
+ * @summary Update a setting value (admin only)
+ */
+export const UpdateSettingParams = zod.object({
+  "key": zod.coerce.string()
+})
+
+export const UpdateSettingBody = zod.object({
+  "value": zod.string()
+})
+
+export const UpdateSettingResponse = zod.object({
+  "key": zod.string(),
+  "value": zod.string(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get current user's chat messages
+ */
+export const GetChatMessagesResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "isAdminSender": zod.boolean(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const GetChatMessagesResponse = zod.array(GetChatMessagesResponseItem)
+
+
+/**
+ * @summary Send a support message
+ */
+export const SendChatMessageBody = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Get all customer conversations (admin only)
+ */
+export const GetAdminConversationsResponseItem = zod.object({
+  "userId": zod.string(),
+  "userName": zod.string().optional(),
+  "userPhone": zod.string().optional(),
+  "lastMessage": zod.string(),
+  "lastAt": zod.string(),
+  "unreadCount": zod.number()
+})
+export const GetAdminConversationsResponse = zod.array(GetAdminConversationsResponseItem)
+
+
+/**
+ * @summary Get messages for a specific user (admin only)
+ */
+export const GetAdminUserMessagesParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const GetAdminUserMessagesResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "isAdminSender": zod.boolean(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const GetAdminUserMessagesResponse = zod.array(GetAdminUserMessagesResponseItem)
+
+
+/**
+ * @summary Send admin reply to a user
+ */
+export const SendAdminReplyParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const SendAdminReplyBody = zod.object({
+  "message": zod.string()
+})
+
+

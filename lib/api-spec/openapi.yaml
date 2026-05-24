@@ -16,6 +16,10 @@ tags:
     description: Solar panel washing bookings
   - name: complaints
     description: Customer complaints
+  - name: settings
+    description: App settings
+  - name: chat
+    description: Support chat
 
 paths:
   /healthz:
@@ -287,6 +291,153 @@ paths:
         "403":
           description: Forbidden
 
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get all app settings
+      responses:
+        "200":
+          description: Settings list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Setting"
+
+  /settings/{key}:
+    patch:
+      operationId: updateSetting
+      tags: [settings]
+      summary: Update a setting value (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingRequest"
+      responses:
+        "200":
+          description: Setting updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Setting"
+        "403":
+          description: Forbidden
+
+  /chat/messages:
+    get:
+      operationId: getChatMessages
+      tags: [chat]
+      summary: Get current user's chat messages
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a support message
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /chat/admin/conversations:
+    get:
+      operationId: getAdminConversations
+      tags: [chat]
+      summary: Get all customer conversations (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Conversations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatConversation"
+
+  /chat/admin/{userId}/messages:
+    get:
+      operationId: getAdminUserMessages
+      tags: [chat]
+      summary: Get messages for a specific user (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  /chat/admin/{userId}/reply:
+    post:
+      operationId: sendAdminReply
+      tags: [chat]
+      summary: Send admin reply to a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "201":
+          description: Reply sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -499,6 +650,82 @@ components:
         - customerName
         - phone
         - address
+        - message
+
+    Setting:
+      type: object
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - key
+        - value
+        - updatedAt
+
+    UpdateSettingRequest:
+      type: object
+      properties:
+        value:
+          type: string
+      required:
+        - value
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        isAdminSender:
+          type: boolean
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - isAdminSender
+        - message
+        - isRead
+        - createdAt
+
+    ChatConversation:
+      type: object
+      properties:
+        userId:
+          type: string
+        userName:
+          type: string
+        userPhone:
+          type: string
+        lastMessage:
+          type: string
+        lastAt:
+          type: string
+        unreadCount:
+          type: integer
+      required:
+        - userId
+        - lastMessage
+        - lastAt
+        - unreadCount
+
+    SendMessageRequest:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
         - message
 
     Complaint:

@@ -140,6 +140,38 @@ export interface CreateComplaintRequest {
   bookingId?: string;
 }
 
+export interface Setting {
+  key: string;
+  value: string;
+  updatedAt: string;
+}
+
+export interface UpdateSettingRequest {
+  value: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  isAdminSender: boolean;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ChatConversation {
+  userId: string;
+  userName?: string;
+  userPhone?: string;
+  lastMessage: string;
+  lastAt: string;
+  unreadCount: number;
+}
+
+export interface SendMessageRequest {
+  message: string;
+}
+
 export type ComplaintStatus = typeof ComplaintStatus[keyof typeof ComplaintStatus];
 
 

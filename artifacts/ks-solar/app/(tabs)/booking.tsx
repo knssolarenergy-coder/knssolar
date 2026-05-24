@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateBooking } from "@workspace/api-client-react";
+import { useCreateBooking, useGetSettings } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -70,6 +71,18 @@ export default function BookingScreen() {
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitted, setSubmitted] = useState(false);
+
+  const { data: settingsData } = useGetSettings();
+  const bookingWA = settingsData?.find((s) => s.key === "whatsapp_booking")?.value ?? "";
+
+  function openWhatsApp() {
+    const clean = bookingWA.replace(/\D/g, "");
+    const msg =
+      `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${form.customerName}\n• Phone: ${form.phone}\n• Address: ${form.address}, ${form.city}\n• Panels: ${form.panelCount} (${form.panelType})\n• Date: ${form.preferredDate} (${form.preferredTime})\n\nPlease confirm my booking. Thank you!`;
+    Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() =>
+      Alert.alert("Error", "Could not open WhatsApp"),
+    );
+  }
 
   const { mutate: createBooking, isPending } = useCreateBooking({
     mutation: {
@@ -148,12 +161,24 @@ export default function BookingScreen() {
           <View style={[styles.successIcon, { backgroundColor: colors.accent + "18" }]}>
             <Feather name="check-circle" size={48} color={colors.accent} />
           </View>
-          <Text style={[styles.successTitle, { color: colors.foreground }]}>
-            Booking Submitted!
-          </Text>
+          <Text style={[styles.successTitle, { color: colors.foreground }]}>Booking Submitted!</Text>
           <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
-            Your solar panel washing request has been received. Our team will contact you shortly to confirm.
+            Your solar panel washing request has been received. Our team will contact you at{" "}
+            <Text style={{ fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{form.phone}</Text>{" "}
+            to confirm.
           </Text>
+
+          {bookingWA ? (
+            <TouchableOpacity
+              style={[styles.waBtn, { backgroundColor: "#25D366" }]}
+              onPress={openWhatsApp}
+              activeOpacity={0.85}
+            >
+              <Feather name="message-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.waBtnText}>Send Details via WhatsApp</Text>
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
             onPress={handleReset}
@@ -588,6 +613,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryBtnText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+  },
+  waBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginTop: 4,
+  },
+  waBtnText: {
     color: "#FFFFFF",
     fontSize: 15,
     fontFamily: "Inter_700Bold",

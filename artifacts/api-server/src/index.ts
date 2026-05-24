@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import app from "./app.js";
 import { logger } from "./lib/logger.js";
-import { db, users } from "@workspace/db";
+import { db, users, settings } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -44,6 +44,21 @@ async function seedAdmin() {
   }
 }
 
+async function seedSettings() {
+  const defaults = [
+    { key: "whatsapp_booking", value: "923001234567" },
+    { key: "whatsapp_complaint", value: "923001234567" },
+  ];
+  try {
+    for (const row of defaults) {
+      await db.insert(settings).values(row).onConflictDoNothing();
+    }
+    logger.info("Default settings seeded");
+  } catch (err) {
+    logger.error({ err }, "Failed to seed settings");
+  }
+}
+
 app.listen(port, async (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
@@ -51,4 +66,5 @@ app.listen(port, async (err) => {
   }
   logger.info({ port }, "Server listening");
   await seedAdmin();
+  await seedSettings();
 });

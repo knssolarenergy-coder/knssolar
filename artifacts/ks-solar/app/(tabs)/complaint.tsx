@@ -1,10 +1,11 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateComplaint, useGetComplaints } from "@workspace/api-client-react";
+import { useCreateComplaint, useGetComplaints, useGetSettings } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Linking,
   Platform,
   RefreshControl,
   StyleSheet,
@@ -52,12 +53,21 @@ export default function ComplaintScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const [view, setView] = useState<"form" | "list">("form");
+  const [view, setView] = useState<"form" | "list" | "success">("form");
   const [systemType, setSystemType] = useState<SystemType | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [message, setMessage] = useState("");
+
+  const { data: settingsData } = useGetSettings();
+  const complaintWA = settingsData?.find((s) => s.key === "whatsapp_complaint")?.value ?? "";
+
+  function openComplaintWhatsApp() {
+    const clean = complaintWA.replace(/\D/g, "");
+    const msg = `Hello K&S Solar Energy!\n\nI just submitted a complaint:\n• Name: ${customerName}\n• Phone: ${phone}\n• System: ${systemType}\n\nPlease address my complaint urgently. Thank you!`;
+    Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
+  }
 
   const { data: complaints, isLoading, refetch, isRefetching } = useGetComplaints();
 
@@ -65,12 +75,7 @@ export default function ComplaintScreen() {
     mutation: {
       onSuccess: () => {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
-        setSystemType(null);
-        setCustomerName("");
-        setPhone("");
-        setAddress("");
-        setMessage("");
-        setView("list");
+        setView("success");
         refetch();
       },
       onError: (err: any) => {
@@ -110,6 +115,66 @@ export default function ComplaintScreen() {
         message: message.trim(),
       },
     });
+  }
+
+  if (view === "success") {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.destructive }]}>
+          <Text style={styles.headerTitle}>Complaints</Text>
+          <Text style={styles.headerSub}>Submit or track your complaints</Text>
+        </View>
+        <View style={styles.successContainer}>
+          <View style={[styles.successIcon, { backgroundColor: "#10B98120" }]}>
+            <Feather name="check-circle" size={52} color="#10B981" />
+          </View>
+          <Text style={[styles.successTitle, { color: colors.foreground }]}>Complaint Submitted!</Text>
+          <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
+            Our team will contact you at{" "}
+            <Text style={{ fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{phone}</Text>{" "}
+            within 24 hours.
+          </Text>
+          {complaintWA ? (
+            <TouchableOpacity
+              style={[styles.waBtn, { backgroundColor: "#25D366" }]}
+              onPress={openComplaintWhatsApp}
+              activeOpacity={0.85}
+            >
+              <Feather name="message-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.waBtnText}>Follow up on WhatsApp</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.successListBtn, { backgroundColor: colors.destructive }]}
+            onPress={() => {
+              setSystemType(null);
+              setCustomerName("");
+              setPhone("");
+              setAddress("");
+              setMessage("");
+              setView("list");
+            }}
+          >
+            <Feather name="list" size={16} color="#FFFFFF" />
+            <Text style={styles.successListBtnText}>View My Complaints</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              setSystemType(null);
+              setCustomerName("");
+              setPhone("");
+              setAddress("");
+              setMessage("");
+              setView("form");
+            }}
+          >
+            <Text style={[styles.newComplaintLink, { color: colors.mutedForeground }]}>
+              Submit another complaint
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
   }
 
   return (
@@ -362,6 +427,32 @@ const styles = StyleSheet.create({
   segmentRow: {
     flexDirection: "row", margin: 16, borderRadius: 14, borderWidth: 1, overflow: "hidden",
   },
+  successContainer: {
+    flex: 1, alignItems: "center", justifyContent: "center",
+    gap: 14, paddingHorizontal: 32,
+  },
+  successIcon: {
+    width: 96, height: 96, borderRadius: 28,
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
+  },
+  successTitle: {
+    fontSize: 24, fontFamily: "Inter_700Bold", textAlign: "center",
+  },
+  successSub: {
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    textAlign: "center", lineHeight: 22,
+  },
+  waBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 28, paddingVertical: 14, borderRadius: 14,
+  },
+  waBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  successListBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 28, paddingVertical: 14, borderRadius: 14,
+  },
+  successListBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  newComplaintLink: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 4 },
   segBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 6, paddingVertical: 12,

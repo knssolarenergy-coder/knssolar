@@ -1,9 +1,11 @@
 import { Feather } from "@expo/vector-icons";
+import { useGetSettings } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -45,6 +47,9 @@ export default function GuestComplaintScreen() {
   const [message, setMessage] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const { data: settingsData } = useGetSettings();
+  const complaintWA = settingsData?.find((s) => s.key === "whatsapp_complaint")?.value ?? "";
 
   async function handleSubmit() {
     if (!systemType) {
@@ -108,6 +113,20 @@ export default function GuestComplaintScreen() {
             <Text style={{ fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{phone}</Text>
             {"\n"}within 24 hours.
           </Text>
+          {complaintWA ? (
+            <TouchableOpacity
+              style={[styles.homeBtn, { backgroundColor: "#25D366" }]}
+              onPress={() => {
+                const clean = complaintWA.replace(/\D/g, "");
+                const msg = `Hello K&S Solar Energy!\n\nGuest Complaint Submitted:\n• Name: ${customerName}\n• Phone: ${phone}\n• System: ${systemType}\n\nPlease address my complaint. Thank you!`;
+                Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
+              }}
+              activeOpacity={0.85}
+            >
+              <Feather name="message-circle" size={16} color="#FFFFFF" />
+              <Text style={styles.homeBtnText}>Follow up on WhatsApp</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
             style={[styles.homeBtn, { backgroundColor: "#EF4444" }]}
             onPress={() => router.replace("/(auth)/login")}
