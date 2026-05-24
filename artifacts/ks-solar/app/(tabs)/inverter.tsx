@@ -1,10 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as WebBrowser from "expo-web-browser";
 import React, { useState } from "react";
 import {
   Alert,
   FlatList,
-  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -140,11 +140,18 @@ function PortalLaunchScreen({
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  function openPortal() {
+  async function openPortal() {
     hapticSuccess();
-    Linking.openURL(brand.portalUrl).catch(() =>
-      Alert.alert("Error", "Could not open the monitoring portal. Please try again."),
-    );
+    try {
+      await WebBrowser.openBrowserAsync(brand.portalUrl, {
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+        toolbarColor: brand.color,
+        controlsColor: "#FFFFFF",
+        enableBarCollapsing: true,
+      });
+    } catch {
+      Alert.alert("Error", "Could not open the monitoring portal. Please try again.");
+    }
   }
 
   return (
