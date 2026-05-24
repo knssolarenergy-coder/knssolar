@@ -14,6 +14,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
+type ServiceItem = {
+  title: string;
+  sub: string;
+  icon: keyof typeof Feather.glyphMap;
+  bg: string;
+  route: string;
+  full?: boolean;
+};
+
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -21,117 +30,148 @@ export default function HomeScreen() {
   const { user, logout } = useAuth();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const services: ServiceItem[] = [
+    {
+      title: "Inverter Status",
+      sub: "Check your system live",
+      icon: "activity",
+      bg: "#1E3A5F",
+      route: "/(tabs)/inverter",
+    },
+    {
+      title: "Panel Washing",
+      sub: "Book cleaning service",
+      icon: "droplet",
+      bg: colors.primary,
+      route: "/(tabs)/booking",
+    },
+    {
+      title: "Solar Installation",
+      sub: "Get a free quotation",
+      icon: "tool",
+      bg: "#7C3AED",
+      route: "/(tabs)/installation",
+    },
+    {
+      title: "Submit Complaint",
+      sub: "Report an issue",
+      icon: "alert-circle",
+      bg: "#DC2626",
+      route: "/(tabs)/complaint",
+    },
+    {
+      title: "Support Chat",
+      sub: "Chat with our team directly",
+      icon: "message-square",
+      bg: "#0E7490",
+      route: "/(tabs)/chat",
+      full: true,
+    },
+  ];
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 }}
+      contentContainerStyle={{ paddingBottom: bottomPad + 100 }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.hero, { paddingTop: topPad + 16 }]}>
+      {/* ── Hero ── */}
+      <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: "#1E3A5F" }]}>
         <View style={styles.heroTopRow}>
           <View style={styles.logoRow}>
             <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="sun" size={28} color="#FFFFFF" />
+              <Feather name="sun" size={26} color="#FFFFFF" />
             </View>
             <View>
               <Text style={styles.brandName}>K&S Solar Energy</Text>
-              <Text style={styles.brandTagline}>Powering Pakistan's Future</Text>
+              <Text style={styles.brandTagline}>Powering Pakistan's Future ☀️</Text>
             </View>
           </View>
           <TouchableOpacity
             style={[styles.logoutBtn, { backgroundColor: "#FFFFFF18" }]}
             onPress={logout}
+            activeOpacity={0.7}
           >
-            <Feather name="log-out" size={18} color="#FFFFFF" />
+            <Feather name="log-out" size={17} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.welcomeBox, { backgroundColor: "#FFFFFF14" }]}>
-          <Feather name="user" size={16} color="#FFFFFF" />
+        <View style={[styles.welcomeBox, { backgroundColor: "#FFFFFF12" }]}>
+          <Feather name="user" size={15} color="#FFFFFF99" />
           <Text style={styles.welcomeText}>
-            Welcome, <Text style={styles.welcomeName}>{user?.name ?? "Customer"}</Text>
+            Welcome back,{" "}
+            <Text style={styles.welcomeName}>{user?.name ?? "Customer"}</Text>
             {user?.isAdmin ? " 👑" : ""}
           </Text>
         </View>
       </View>
 
+      {/* ── Stats ── */}
       {stats ? (
         <View style={styles.statsRow}>
           {[
             { num: stats.total, label: "Total Orders", color: colors.primary },
             { num: stats.pending, label: "Pending", color: "#F59E0B" },
-            { num: stats.completed, label: "Completed", color: colors.accent },
+            { num: stats.completed, label: "Completed", color: "#10B981" },
           ].map((s) => (
-            <View key={s.label} style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <TouchableOpacity
+              key={s.label}
+              style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={() => router.push("/my-orders" as never)}
+              activeOpacity={0.8}
+            >
               <Text style={[styles.statNumber, { color: s.color }]}>{s.num}</Text>
               <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       ) : null}
 
+      {/* ── Services grid ── */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Our Services</Text>
 
-        <TouchableOpacity
-          style={[styles.serviceCard, { backgroundColor: colors.secondary }]}
-          onPress={() => router.push("/(tabs)/inverter")}
-          activeOpacity={0.85}
-        >
-          <View style={styles.serviceCardContent}>
-            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="activity" size={28} color="#FFFFFF" />
-            </View>
-            <View style={styles.serviceText}>
-              <Text style={styles.serviceCardTitle}>Inverter Online Status</Text>
-              <Text style={styles.serviceCardSub}>
-                Livoltek, Solarman, GoodWe, Huawei, Growatt, SolarEdge, Fronius & more
-              </Text>
-            </View>
-          </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+        <View style={styles.servicesGrid}>
+          {services.filter((s) => !s.full).map((service) => (
+            <TouchableOpacity
+              key={service.title}
+              style={[styles.serviceGridCard, { backgroundColor: service.bg }]}
+              onPress={() => router.push(service.route as Parameters<typeof router.push>[0])}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.serviceGridIcon, { backgroundColor: "#FFFFFF18" }]}>
+                <Feather name={service.icon} size={24} color="#FFFFFF" />
+              </View>
+              <Text style={styles.serviceGridTitle}>{service.title}</Text>
+              <Text style={styles.serviceGridSub}>{service.sub}</Text>
+              <Feather name="chevron-right" size={14} color="#FFFFFF88" style={{ alignSelf: "flex-end", marginTop: 4 }} />
+            </TouchableOpacity>
+          ))}
+        </View>
 
-        <TouchableOpacity
-          style={[styles.serviceCard, { backgroundColor: colors.primary }]}
-          onPress={() => router.push("/(tabs)/booking")}
-          activeOpacity={0.85}
-        >
-          <View style={styles.serviceCardContent}>
-            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="droplet" size={28} color="#FFFFFF" />
+        {/* Support chat — full width */}
+        {services.filter((s) => s.full).map((service) => (
+          <TouchableOpacity
+            key={service.title}
+            style={[styles.serviceFullCard, { backgroundColor: service.bg }]}
+            onPress={() => router.push(service.route as Parameters<typeof router.push>[0])}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF18" }]}>
+              <Feather name={service.icon} size={26} color="#FFFFFF" />
             </View>
-            <View style={styles.serviceText}>
-              <Text style={styles.serviceCardTitle}>Solar Panel Washing</Text>
-              <Text style={styles.serviceCardSub}>
-                Book professional panel cleaning at your location
-              </Text>
+            <View style={styles.serviceFullText}>
+              <Text style={styles.serviceCardTitle}>{service.title}</Text>
+              <Text style={styles.serviceCardSub}>{service.sub}</Text>
             </View>
-          </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.serviceCard, { backgroundColor: colors.destructive }]}
-          onPress={() => router.push("/(tabs)/complaint")}
-          activeOpacity={0.85}
-        >
-          <View style={styles.serviceCardContent}>
-            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="alert-circle" size={28} color="#FFFFFF" />
-            </View>
-            <View style={styles.serviceText}>
-              <Text style={styles.serviceCardTitle}>Submit a Complaint</Text>
-              <Text style={styles.serviceCardSub}>
-                Report an issue or track existing complaints
-              </Text>
-            </View>
-          </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+            <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+        ))}
       </View>
 
+      {/* ── Why clean panels ── */}
       <View style={[styles.whyCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Why Clean Solar Panels?</Text>
         <View style={styles.whyList}>
@@ -151,7 +191,8 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={[styles.contactCard, { backgroundColor: colors.secondary }]}>
+      {/* ── Contact ── */}
+      <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
         <Text style={styles.contactTitle}>Contact Us</Text>
         {[
           { icon: "phone" as const, text: "+92 300 0000000" },
@@ -159,7 +200,7 @@ export default function HomeScreen() {
           { icon: "map-pin" as const, text: "Pakistan" },
         ].map((c) => (
           <View key={c.text} style={styles.contactRow}>
-            <Feather name={c.icon} size={16} color="#FFFFFF" />
+            <Feather name={c.icon} size={15} color="#FFFFFF88" />
             <Text style={styles.contactText}>{c.text}</Text>
           </View>
         ))}
@@ -170,42 +211,58 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  hero: { backgroundColor: "#1E3A5F", paddingHorizontal: 20, paddingBottom: 24 },
+  // Hero
+  hero: { paddingHorizontal: 20, paddingBottom: 24 },
   heroTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
   logoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logoCircle: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  logoCircle: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   brandName: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
   brandTagline: { color: "#FFFFFF88", fontSize: 11, fontFamily: "Inter_400Regular" },
-  logoutBtn: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  logoutBtn: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   welcomeBox: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  welcomeText: { color: "#FFFFFFCC", fontSize: 13, fontFamily: "Inter_400Regular" },
+  welcomeText: { color: "#FFFFFFAA", fontSize: 13, fontFamily: "Inter_400Regular" },
   welcomeName: { color: "#FFFFFF", fontFamily: "Inter_700Bold" },
-  statsRow: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
+  // Stats
+  statsRow: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   statCard: {
     flex: 1, borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
   },
   statNumber: { fontSize: 24, fontFamily: "Inter_700Bold" },
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 2 },
+  // Services
   section: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
-  sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 4 },
-  serviceCard: {
-    borderRadius: 18, padding: 18, flexDirection: "row", alignItems: "center",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 5,
+  sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  servicesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  serviceGridCard: {
+    width: "47%", borderRadius: 18, padding: 16,
+    gap: 6,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,
   },
-  serviceCardContent: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 },
-  serviceIcon: { width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  serviceText: { flex: 1, gap: 4 },
+  serviceGridIcon: {
+    width: 46, height: 46, borderRadius: 13,
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
+  },
+  serviceGridTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
+  serviceGridSub: { color: "#FFFFFFBB", fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  serviceFullCard: {
+    borderRadius: 18, padding: 18, flexDirection: "row", alignItems: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,
+  },
+  serviceIcon: { width: 50, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  serviceFullText: { flex: 1, marginLeft: 14, gap: 3 },
   serviceCardTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
-  serviceCardSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  serviceCardSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular" },
+  // Why
   whyCard: {
     margin: 16, borderRadius: 18, borderWidth: 1, padding: 18,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
   },
-  whyList: { gap: 12, marginTop: 8 },
+  whyList: { gap: 12, marginTop: 10 },
   whyItem: { flexDirection: "row", alignItems: "center", gap: 12 },
   whyIconCircle: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   whyText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  // Contact
   contactCard: { marginHorizontal: 16, marginBottom: 16, borderRadius: 18, padding: 18, gap: 10 },
   contactTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
   contactRow: { flexDirection: "row", alignItems: "center", gap: 10 },

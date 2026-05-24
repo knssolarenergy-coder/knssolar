@@ -1,19 +1,23 @@
 import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
+  Alert,
   FlatList,
+  Linking,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandCard, Brand } from "@/components/BrandCard";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
+
+const hapticLight = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
+const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
 
 const ALL_INVERTER_BRANDS: Brand[] = [
   {
@@ -122,82 +126,138 @@ const ALL_INVERTER_BRANDS: Brand[] = [
   },
 ];
 
+function PortalLaunchScreen({
+  brand,
+  onBack,
+  showBack,
+}: {
+  brand: Brand;
+  onBack: () => void;
+  showBack: boolean;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  function openPortal() {
+    hapticSuccess();
+    Linking.openURL(brand.portalUrl).catch(() =>
+      Alert.alert("Error", "Could not open the monitoring portal. Please try again."),
+    );
+  }
+
+  return (
+    <View style={[styles.launchContainer, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.launchHeader, { paddingTop: topPad + 10, backgroundColor: brand.color }]}>
+        <View style={styles.launchHeaderRow}>
+          {showBack && (
+            <TouchableOpacity
+              style={[styles.backBtn, { backgroundColor: "#FFFFFF22" }]}
+              onPress={() => { hapticLight(); onBack(); }}
+              activeOpacity={0.7}
+            >
+              <Feather name="arrow-left" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.launchHeaderTitle}>Inverter Status</Text>
+            <Text style={styles.launchHeaderSub}>Monitoring Portal</Text>
+          </View>
+          <View style={[styles.liveDot, { backgroundColor: "#FFFFFF" }]}>
+            <View style={styles.liveDotInner} />
+          </View>
+        </View>
+      </View>
+
+      {/* Portal card */}
+      <View style={[styles.launchBody, { paddingBottom: bottomPad + 40 }]}>
+        {/* Brand identity */}
+        <View style={[styles.brandHeroCard, { backgroundColor: brand.color + "12", borderColor: brand.color + "30" }]}>
+          <View style={[styles.brandIconLarge, { backgroundColor: brand.color + "22" }]}>
+            <Feather name={brand.iconName as keyof typeof Feather.glyphMap} size={52} color={brand.color} />
+          </View>
+          <Text style={[styles.brandHeroName, { color: colors.foreground }]}>{brand.name}</Text>
+          <Text style={[styles.brandHeroCountry, { color: colors.mutedForeground }]}>{brand.country}</Text>
+          <View style={[styles.brandUrlPill, { backgroundColor: brand.color + "18", borderColor: brand.color + "30" }]}>
+            <Feather name="link" size={12} color={brand.color} />
+            <Text style={[styles.brandUrlText, { color: brand.color }]} numberOfLines={1}>
+              {brand.portalUrl.replace("https://", "").replace("http://", "").split("/")[0]}
+            </Text>
+          </View>
+        </View>
+
+        {/* How it works */}
+        <View style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.infoCardTitle, { color: colors.foreground }]}>How it works</Text>
+          <View style={styles.stepsList}>
+            {[
+              { icon: "external-link" as const, text: `Tap the button below to open the official ${brand.name} portal in your browser.` },
+              { icon: "key" as const, text: "Log in with your inverter manufacturer account (registered with your installer)." },
+              { icon: "bar-chart-2" as const, text: "View real-time power generation, battery status, and system health." },
+            ].map((step, i) => (
+              <View key={i} style={styles.stepItem}>
+                <View style={[styles.stepNum, { backgroundColor: brand.color + "18" }]}>
+                  <Feather name={step.icon} size={14} color={brand.color} />
+                </View>
+                <Text style={[styles.stepText, { color: colors.foreground }]}>{step.text}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Browser note */}
+        <View style={[styles.browserNote, { backgroundColor: "#3B82F618", borderColor: "#3B82F630" }]}>
+          <Feather name="info" size={14} color="#3B82F6" />
+          <Text style={[styles.browserNoteText, { color: colors.mutedForeground }]}>
+            The portal opens in your{" "}
+            <Text style={{ color: "#3B82F6", fontFamily: "Inter_600SemiBold" }}>device browser</Text>
+            {" "}— this gives the best experience and your saved passwords will work automatically.
+          </Text>
+        </View>
+
+        {/* Launch button */}
+        <TouchableOpacity
+          style={[styles.launchBtn, { backgroundColor: brand.color }]}
+          onPress={openPortal}
+          activeOpacity={0.85}
+        >
+          <Feather name="external-link" size={20} color="#FFFFFF" />
+          <Text style={styles.launchBtnText}>Open {brand.name} Portal</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 export default function InverterScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
-  const [webViewLoading, setWebViewLoading] = useState(true);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  // Admins and master accounts see all brands.
-  // Regular customers see only their registered inverter brand.
   const showAll = user?.isAdmin || user?.isMaster;
   const visibleBrands = showAll
     ? ALL_INVERTER_BRANDS
     : ALL_INVERTER_BRANDS.filter((b) => b.id === user?.inverterBrand);
 
-  // If the user has a brand set and it's only one, auto-open it if selectedBrand is null
   const singleBrand = !showAll && visibleBrands.length === 1 ? visibleBrands[0] : null;
-  const activeBrand = selectedBrand ?? (singleBrand ?? null);
+  const activeBrand = selectedBrand ?? singleBrand ?? null;
 
   if (activeBrand) {
     return (
-      <View style={[styles.webViewContainer, { backgroundColor: colors.background }]}>
-        <View style={[styles.webViewHeader, { backgroundColor: colors.secondary, paddingTop: topPad + 10 }]}>
-          {(showAll || !singleBrand) && (
-            <TouchableOpacity
-              onPress={() => { setSelectedBrand(null); setWebViewLoading(true); }}
-              style={styles.backBtn}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Feather name="arrow-left" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
-          )}
-          <View style={styles.webViewTitleArea}>
-            <Text style={styles.webViewTitle}>{activeBrand.name}</Text>
-            <Text style={styles.webViewSub}>Monitoring Portal</Text>
-          </View>
-          <View style={[styles.liveDot, { backgroundColor: "#10B981" }]} />
-        </View>
-
-        {Platform.OS === "web" ? (
-          <View style={styles.webPlaceholder}>
-            <Feather name="monitor" size={48} color={colors.mutedForeground} />
-            <Text style={[styles.webPlaceholderTitle, { color: colors.foreground }]}>Open in Mobile App</Text>
-            <Text style={[styles.webPlaceholderText, { color: colors.mutedForeground }]}>
-              The {activeBrand.name} monitoring portal is best viewed in the mobile app.
-            </Text>
-            <Text style={[styles.webPortalUrl, { color: colors.primary }]}>{activeBrand.portalUrl}</Text>
-          </View>
-        ) : (
-          <View style={{ flex: 1 }}>
-            {webViewLoading && (
-              <View style={[styles.webViewLoader, { backgroundColor: colors.background }]}>
-                <ActivityIndicator size="large" color={colors.primary} />
-                <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-                  Loading {activeBrand.name}...
-                </Text>
-              </View>
-            )}
-            <WebView
-              source={{ uri: activeBrand.portalUrl }}
-              style={styles.webView}
-              onLoadStart={() => setWebViewLoading(true)}
-              onLoadEnd={() => setWebViewLoading(false)}
-              javaScriptEnabled
-              domStorageEnabled
-              allowsInlineMediaPlayback
-            />
-          </View>
-        )}
-      </View>
+      <PortalLaunchScreen
+        brand={activeBrand}
+        onBack={() => setSelectedBrand(null)}
+        showBack={showAll || !singleBrand}
+      />
     );
   }
 
-  // No brand registered for this customer
   if (!showAll && visibleBrands.length === 0) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -220,9 +280,9 @@ export default function InverterScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.secondary }]}>
         <Text style={styles.headerTitle}>Inverter Status</Text>
-        <Text style={styles.headerSub}>
+        <Text style={[styles.headerSub, { color: "#FFFFFFCC" }]}>
           {showAll
-            ? "Select an inverter brand to check online status"
+            ? "Select an inverter brand to open its monitoring portal"
             : "Tap below to open your inverter monitoring portal"}
         </Text>
       </View>
@@ -233,14 +293,19 @@ export default function InverterScreen() {
         numColumns={showAll ? 2 : 1}
         contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
         columnWrapperStyle={showAll ? styles.columnWrapper : undefined}
-        renderItem={({ item }) => <BrandCard brand={item} onPress={setSelectedBrand} />}
+        renderItem={({ item }) => (
+          <BrandCard
+            brand={item}
+            onPress={(b) => { hapticLight(); setSelectedBrand(b); }}
+          />
+        )}
         ListHeaderComponent={
           <View style={[styles.infoBox, { backgroundColor: colors.accent + "18", borderColor: colors.accent + "44" }]}>
-            <Feather name="info" size={16} color={colors.accent} />
+            <Feather name="external-link" size={16} color={colors.accent} />
             <Text style={[styles.infoText, { color: colors.foreground }]}>
               {showAll
-                ? "Master/Admin view — all inverter brands are visible."
-                : `Showing your registered inverter: ${visibleBrands[0]?.name ?? ""}. Log in with your manufacturer account to view real-time data.`}
+                ? "Master/Admin view — all inverter brands visible. Tap a brand to open its official portal in your browser."
+                : `Your registered inverter: ${visibleBrands[0]?.name ?? ""}. Tap to open the monitoring portal in your browser.`}
             </Text>
           </View>
         }
@@ -265,27 +330,64 @@ const styles = StyleSheet.create({
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40, gap: 14 },
   emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
-  webViewContainer: { flex: 1 },
-  webViewHeader: {
-    flexDirection: "row", alignItems: "flex-end",
-    paddingHorizontal: 16, paddingBottom: 14, gap: 12,
-  },
+  // Portal launch screen
+  launchContainer: { flex: 1 },
+  launchHeader: { paddingHorizontal: 20, paddingBottom: 18 },
+  launchHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   backBtn: {
-    width: 36, height: 36, alignItems: "center", justifyContent: "center",
-    borderRadius: 10, backgroundColor: "#FFFFFF22",
+    width: 36, height: 36, borderRadius: 10,
+    alignItems: "center", justifyContent: "center",
   },
-  webViewTitleArea: { flex: 1 },
-  webViewTitle: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
-  webViewSub: { color: "#FFFFFFAA", fontSize: 12, fontFamily: "Inter_400Regular" },
-  liveDot: { width: 10, height: 10, borderRadius: 5, marginBottom: 4 },
-  webView: { flex: 1 },
-  webViewLoader: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center", justifyContent: "center", gap: 12, zIndex: 10,
+  launchHeaderTitle: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
+  launchHeaderSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular" },
+  liveDot: {
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: "center", justifyContent: "center", opacity: 0.9,
   },
-  loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  webPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 },
-  webPlaceholderTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
-  webPlaceholderText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
-  webPortalUrl: { fontSize: 13, fontFamily: "Inter_500Medium", textDecorationLine: "underline" },
+  liveDotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#10B981" },
+  launchBody: {
+    flex: 1, padding: 20, gap: 16,
+  },
+  brandHeroCard: {
+    borderRadius: 20, borderWidth: 1, padding: 24,
+    alignItems: "center", gap: 10,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
+  },
+  brandIconLarge: {
+    width: 96, height: 96, borderRadius: 28,
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
+  },
+  brandHeroName: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  brandHeroCountry: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
+  brandUrlPill: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, marginTop: 4,
+  },
+  brandUrlText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  infoCard: {
+    borderRadius: 16, borderWidth: 1, padding: 16, gap: 12,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
+  },
+  infoCardTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  stepsList: { gap: 12 },
+  stepItem: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  stepNum: {
+    width: 32, height: 32, borderRadius: 10,
+    alignItems: "center", justifyContent: "center", flexShrink: 0,
+  },
+  stepText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20, paddingTop: 6 },
+  browserNote: {
+    flexDirection: "row", alignItems: "flex-start", gap: 10,
+    borderRadius: 12, borderWidth: 1, padding: 12,
+  },
+  browserNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  launchBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, paddingVertical: 16, borderRadius: 14,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2, shadowRadius: 10, elevation: 5,
+  },
+  launchBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
 });
