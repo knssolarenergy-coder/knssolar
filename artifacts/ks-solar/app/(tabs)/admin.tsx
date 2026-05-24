@@ -124,8 +124,10 @@ export default function AdminScreen() {
   // Settings state
   const [bookingWA, setBookingWA] = useState("");
   const [complaintWA, setComplaintWA] = useState("");
+  const [installationWA, setInstallationWA] = useState("");
   const [savingBookingWA, setSavingBookingWA] = useState(false);
   const [savingComplaintWA, setSavingComplaintWA] = useState(false);
+  const [savingInstallationWA, setSavingInstallationWA] = useState(false);
 
   // Data hooks
   const {
@@ -210,6 +212,7 @@ export default function AdminScreen() {
     if (settingsData) {
       setBookingWA(settingsData.find((s) => s.key === "whatsapp_booking")?.value ?? "");
       setComplaintWA(settingsData.find((s) => s.key === "whatsapp_complaint")?.value ?? "");
+      setInstallationWA(settingsData.find((s) => s.key === "whatsapp_installation")?.value ?? "");
     }
   }, [settingsData]);
 
@@ -671,6 +674,43 @@ export default function AdminScreen() {
                   <>
                     <Feather name="save" size={15} color="#FFFFFF" />
                     <Text style={styles.saveBtnText}>Save Complaint Number</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Installation WhatsApp */}
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: "#25D36622" }]}>
+              <Feather name="tool" size={18} color="#25D366" />
+            </View>
+            <View style={{ flex: 1, gap: 10 }}>
+              <Text style={[styles.settingLabel, { color: colors.foreground }]}>Installation WhatsApp Number</Text>
+              <TextInput
+                style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                value={installationWA}
+                onChangeText={setInstallationWA}
+                placeholder="e.g. 923001234567"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="phone-pad"
+                maxLength={20}
+              />
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: "#25D366" }]}
+                onPress={() => {
+                  setSavingInstallationWA(true);
+                  updateSetting({ key: "whatsapp_installation", data: { value: installationWA.trim() } });
+                }}
+                disabled={savingInstallationWA}
+                activeOpacity={0.85}
+              >
+                {savingInstallationWA ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Feather name="save" size={15} color="#FFFFFF" />
+                    <Text style={styles.saveBtnText}>Save Installation Number</Text>
                   </>
                 )}
               </TouchableOpacity>

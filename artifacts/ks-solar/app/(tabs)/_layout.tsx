@@ -77,6 +77,13 @@ function TabsInner() {
         }}
       />
       <Tabs.Screen
+        name="installation"
+        options={{
+          title: "Installation",
+          tabBarIcon: ({ color }) => <TabIcon name="tool" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="complaint"
         options={{
           title: "Complaint",

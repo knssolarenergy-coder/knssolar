@@ -48,6 +48,7 @@ async function seedSettings() {
   const defaults = [
     { key: "whatsapp_booking", value: "923001234567" },
     { key: "whatsapp_complaint", value: "923001234567" },
+    { key: "whatsapp_installation", value: "923001234567" },
   ];
   try {
     for (const row of defaults) {
