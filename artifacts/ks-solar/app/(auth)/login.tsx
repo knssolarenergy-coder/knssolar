@@ -128,24 +128,6 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.adminHint, { backgroundColor: colors.secondary + "18", borderColor: colors.secondary + "44" }]}>
-          <Feather name="info" size={14} color={colors.secondary} />
-          <Text style={[styles.adminHintText, { color: colors.secondary }]}>
-            Admin login: admin@kssolar.pk / Admin@KS2024
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.guestBtn, { borderColor: colors.border }]}
-          onPress={() => router.push("/guest-complaint")}
-          activeOpacity={0.8}
-        >
-          <Feather name="message-circle" size={16} color={colors.mutedForeground} />
-          <Text style={[styles.guestBtnText, { color: colors.mutedForeground }]}>
-            Continue without account
-          </Text>
-          <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
-        </TouchableOpacity>
       </View>
     </ScrollView>
   );

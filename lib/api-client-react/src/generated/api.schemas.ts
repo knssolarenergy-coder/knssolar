@@ -65,6 +65,26 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface SuccessResponse {
+  message: string;
+}
+
+export interface UpdateProfileRequest {
+  name: string;
+  phone: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  /** @minLength 6 */
+  newPassword: string;
+}
+
+export interface AdminResetPasswordRequest {
+  /** @minLength 6 */
+  newPassword: string;
+}
+
 export interface UpdateStatusRequest {
   status: string;
 }

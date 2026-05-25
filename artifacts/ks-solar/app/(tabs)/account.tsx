@@ -1,0 +1,402 @@
+import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useEffect, useState } from "react";
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/context/AuthContext";
+import { LoginPrompt } from "@/components/LoginPrompt";
+import { useColors } from "@/hooks/useColors";
+
+const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
+const hapticError = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); };
+
+export default function AccountScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { user, logout, updateProfile, changePassword } = useAuth();
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const [name, setName] = useState(user?.name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [currentPass, setCurrentPass] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [confirmPass, setConfirmPass] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [savingPass, setSavingPass] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name);
+      setPhone(user.phone);
+    }
+  }, [user]);
+
+  if (!user) {
+    return (
+      <LoginPrompt
+        icon="user"
+        title="My Account"
+        message="Login to view and edit your account profile."
+      />
+    );
+  }
+
+  async function handleSaveProfile() {
+    if (!name.trim()) {
+      Alert.alert("Required", "Please enter your name");
+      return;
+    }
+    if (!phone.trim()) {
+      Alert.alert("Required", "Please enter your phone number");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await updateProfile({ name: name.trim(), phone: phone.trim() });
+      hapticSuccess();
+      Alert.alert("Saved", "Profile updated successfully");
+    } catch (err: any) {
+      hapticError();
+      Alert.alert("Error", err.message ?? "Could not update profile");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handleChangePassword() {
+    if (!currentPass || !newPass || !confirmPass) {
+      Alert.alert("Required", "Please fill in all password fields");
+      return;
+    }
+    if (newPass.length < 6) {
+      Alert.alert("Too Short", "New password must be at least 6 characters");
+      return;
+    }
+    if (newPass !== confirmPass) {
+      Alert.alert("Mismatch", "New password and confirmation do not match");
+      return;
+    }
+    setSavingPass(true);
+    try {
+      await changePassword(currentPass, newPass);
+      hapticSuccess();
+      setCurrentPass("");
+      setNewPass("");
+      setConfirmPass("");
+      Alert.alert("Done", "Password changed successfully");
+    } catch (err: any) {
+      hapticError();
+      Alert.alert("Error", err.message ?? "Could not change password");
+    } finally {
+      setSavingPass(false);
+    }
+  }
+
+  async function handleLogout() {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          router.replace("/(auth)/login");
+        },
+      },
+    ]);
+  }
+
+  const statusColors: Record<string, string> = {
+    approved: "#10B981",
+    pending: "#F59E0B",
+    rejected: "#EF4444",
+  };
+  const statusColor = statusColors[user.status] ?? colors.mutedForeground;
+
+  return (
+    <KeyboardAwareScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={{ paddingBottom: bottomPad + 40 }}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1E3A5F" }]}>
+        <View style={styles.avatarWrap}>
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+          </View>
+        </View>
+        <Text style={styles.headerName}>{user.name}</Text>
+        <Text style={styles.headerEmail}>{user.email}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: statusColor + "25", borderColor: statusColor + "55" }]}>
+          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+          <Text style={[styles.statusText, { color: statusColor }]}>
+            {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.body}>
+        {/* Edit Profile */}
+        <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.sectionIcon, { backgroundColor: colors.primary + "18" }]}>
+              <Feather name="user" size={16} color={colors.primary} />
+            </View>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Edit Profile</Text>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Full Name</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="user" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={name}
+                onChangeText={setName}
+                placeholder="Your full name"
+                placeholderTextColor={colors.mutedForeground}
+                autoCapitalize="words"
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Phone Number</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="phone" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="0300-0000000"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="phone-pad"
+              />
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Email Address</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted + "88", borderColor: colors.border }]}>
+              <Feather name="mail" size={15} color={colors.mutedForeground} />
+              <Text style={[styles.input, { color: colors.mutedForeground }]}>{user.email}</Text>
+              <Feather name="lock" size={13} color={colors.mutedForeground} />
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.saveBtn, { backgroundColor: savingProfile ? colors.mutedForeground : colors.primary }]}
+            onPress={handleSaveProfile}
+            disabled={savingProfile}
+            activeOpacity={0.85}
+          >
+            <Feather name="check" size={16} color="#FFFFFF" />
+            <Text style={styles.saveBtnText}>{savingProfile ? "Saving..." : "Save Profile"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Change Password */}
+        <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.sectionIcon, { backgroundColor: "#EF444418" }]}>
+              <Feather name="lock" size={16} color="#EF4444" />
+            </View>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Change Password</Text>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Current Password</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="lock" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={currentPass}
+                onChangeText={setCurrentPass}
+                placeholder="Enter current password"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry={!showCurrent}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowCurrent(v => !v)}>
+                <Feather name={showCurrent ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="key" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={newPass}
+                onChangeText={setNewPass}
+                placeholder="Min 6 characters"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry={!showNew}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowNew(v => !v)}>
+                <Feather name={showNew ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Confirm New Password</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="check-circle" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={confirmPass}
+                onChangeText={setConfirmPass}
+                placeholder="Repeat new password"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry={!showConfirm}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowConfirm(v => !v)}>
+                <Feather name={showConfirm ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.saveBtn, { backgroundColor: savingPass ? colors.mutedForeground : "#EF4444" }]}
+            onPress={handleChangePassword}
+            disabled={savingPass}
+            activeOpacity={0.85}
+          >
+            <Feather name="shield" size={16} color="#FFFFFF" />
+            <Text style={styles.saveBtnText}>{savingPass ? "Changing..." : "Change Password"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Logout */}
+        <TouchableOpacity
+          style={[styles.logoutBtn, { borderColor: "#EF444444", backgroundColor: "#EF444410" }]}
+          onPress={handleLogout}
+          activeOpacity={0.85}
+        >
+          <Feather name="log-out" size={16} color="#EF4444" />
+          <Text style={[styles.logoutText, { color: "#EF4444" }]}>Logout</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAwareScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 28,
+    alignItems: "center",
+    gap: 6,
+  },
+  avatarWrap: { marginBottom: 8 },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    color: "#FFFFFF",
+    fontSize: 30,
+    fontFamily: "Inter_700Bold",
+  },
+  headerName: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+  },
+  headerEmail: {
+    color: "#FFFFFFCC",
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+  },
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  body: { padding: 16, gap: 16 },
+  section: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 18,
+    gap: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sectionHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  sectionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  fieldGroup: { gap: 6 },
+  label: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0 },
+  saveBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginTop: 2,
+  },
+  saveBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  logoutText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+});

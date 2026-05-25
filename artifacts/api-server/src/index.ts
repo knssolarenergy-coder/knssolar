@@ -20,9 +20,9 @@ async function seedAdmin() {
   const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin@KS2024";
 
   try {
-    const passwordHash = await bcrypt.hash(adminPassword, 10);
     const existing = await db.select().from(users).where(eq(users.email, adminEmail));
     if (existing.length === 0) {
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
       await db.insert(users).values({
         id: "admin-" + Date.now().toString(36),
         name: "K&S Admin",
@@ -35,8 +35,9 @@ async function seedAdmin() {
       });
       logger.info({ email: adminEmail }, "Admin user created");
     } else {
+      // Only ensure flags are correct — do NOT reset password so admin can change it
       await db.update(users)
-        .set({ isAdmin: true, isMaster: true, passwordHash, status: "approved" })
+        .set({ isAdmin: true, isMaster: true, status: "approved" })
         .where(eq(users.email, adminEmail));
       logger.info({ email: adminEmail }, "Admin user refreshed");
     }
@@ -51,6 +52,10 @@ async function seedSettings() {
     { key: "whatsapp_complaint", value: "923001234567" },
     { key: "whatsapp_installation", value: "923001234567" },
     { key: "whatsapp_support", value: "923001234567" },
+    { key: "contact_phone", value: "" },
+    { key: "contact_email", value: "" },
+    { key: "contact_address", value: "" },
+    { key: "contact_hours", value: "" },
   ];
   try {
     for (const row of defaults) {

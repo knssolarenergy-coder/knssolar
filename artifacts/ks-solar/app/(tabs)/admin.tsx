@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import {
   getGetAdminUsersQueryKey,
+  useAdminResetUserPassword,
   useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
@@ -109,7 +110,7 @@ function AdminContent() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { user } = useAuth();
+  const { user, changePassword } = useAuth();
 
   const [tab, setTab] = useState<Tab>("bookings");
   const [bookingFilter, setBookingFilter] = useState<BookingFilter>("all");
@@ -117,7 +118,7 @@ function AdminContent() {
   const [userFilter, setUserFilter] = useState<UserFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // Settings state
+  // Settings state — WhatsApp
   const [bookingWA, setBookingWA] = useState("");
   const [complaintWA, setComplaintWA] = useState("");
   const [installationWA, setInstallationWA] = useState("");
@@ -126,6 +127,30 @@ function AdminContent() {
   const [savingComplaintWA, setSavingComplaintWA] = useState(false);
   const [savingInstallationWA, setSavingInstallationWA] = useState(false);
   const [savingSupportWA, setSavingSupportWA] = useState(false);
+
+  // Settings state — Contact Info
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactAddress, setContactAddress] = useState("");
+  const [contactHours, setContactHours] = useState("");
+  const [savingContactPhone, setSavingContactPhone] = useState(false);
+  const [savingContactEmail, setSavingContactEmail] = useState(false);
+  const [savingContactAddress, setSavingContactAddress] = useState(false);
+  const [savingContactHours, setSavingContactHours] = useState(false);
+
+  // Admin password change
+  const [adminCurrentPass, setAdminCurrentPass] = useState("");
+  const [adminNewPass, setAdminNewPass] = useState("");
+  const [adminConfirmPass, setAdminConfirmPass] = useState("");
+  const [showAdminCurrent, setShowAdminCurrent] = useState(false);
+  const [showAdminNew, setShowAdminNew] = useState(false);
+  const [savingAdminPass, setSavingAdminPass] = useState(false);
+
+  // Reset user password dialog
+  const [resetPassUserId, setResetPassUserId] = useState<string | null>(null);
+  const [resetPassUserName, setResetPassUserName] = useState("");
+  const [resetPassValue, setResetPassValue] = useState("");
+  const [showResetPass, setShowResetPass] = useState(false);
 
   // Data hooks
   const {
@@ -182,19 +207,31 @@ function AdminContent() {
     mutation: {
       onSuccess: () => {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
-        setSavingBookingWA(false);
-        setSavingComplaintWA(false);
-        setSavingInstallationWA(false);
-        setSavingSupportWA(false);
+        setSavingBookingWA(false); setSavingComplaintWA(false);
+        setSavingInstallationWA(false); setSavingSupportWA(false);
+        setSavingContactPhone(false); setSavingContactEmail(false);
+        setSavingContactAddress(false); setSavingContactHours(false);
         refetchSettings();
       },
       onError: () => {
-        setSavingBookingWA(false);
-        setSavingComplaintWA(false);
-        setSavingInstallationWA(false);
-        setSavingSupportWA(false);
+        setSavingBookingWA(false); setSavingComplaintWA(false);
+        setSavingInstallationWA(false); setSavingSupportWA(false);
+        setSavingContactPhone(false); setSavingContactEmail(false);
+        setSavingContactAddress(false); setSavingContactHours(false);
         Alert.alert("Error", "Could not update setting");
       },
+    },
+  });
+
+  const { mutate: resetUserPassword } = useAdminResetUserPassword({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setResetPassUserId(null);
+        setResetPassValue("");
+        Alert.alert("Done", "Password has been reset successfully");
+      },
+      onError: () => Alert.alert("Error", "Could not reset password"),
     },
   });
 
@@ -205,6 +242,10 @@ function AdminContent() {
       setComplaintWA(settingsData.find((s) => s.key === "whatsapp_complaint")?.value ?? "");
       setInstallationWA(settingsData.find((s) => s.key === "whatsapp_installation")?.value ?? "");
       setSupportWA(settingsData.find((s) => s.key === "whatsapp_support")?.value ?? "");
+      setContactPhone(settingsData.find((s) => s.key === "contact_phone")?.value ?? "");
+      setContactEmail(settingsData.find((s) => s.key === "contact_email")?.value ?? "");
+      setContactAddress(settingsData.find((s) => s.key === "contact_address")?.value ?? "");
+      setContactHours(settingsData.find((s) => s.key === "contact_hours")?.value ?? "");
     }
   }, [settingsData]);
 
@@ -237,6 +278,51 @@ function AdminContent() {
       { text: "Cancel", style: "cancel" },
       { text: "Confirm", onPress: () => updateComplaintStatus({ id, data: { status } }) },
     ]);
+  }
+
+  function openResetPassword(id: string, name: string) {
+    setResetPassUserId(id);
+    setResetPassUserName(name);
+    setResetPassValue("");
+    setShowResetPass(false);
+  }
+
+  function submitResetPassword() {
+    if (!resetPassUserId) return;
+    if (!resetPassValue || resetPassValue.length < 6) {
+      Alert.alert("Too Short", "Password must be at least 6 characters");
+      return;
+    }
+    Alert.alert("Reset Password", `Reset password for ${resetPassUserName}?`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Reset", style: "destructive", onPress: () => resetUserPassword({ id: resetPassUserId, data: { newPassword: resetPassValue } }) },
+    ]);
+  }
+
+  async function handleAdminPasswordChange() {
+    if (!adminCurrentPass || !adminNewPass || !adminConfirmPass) {
+      Alert.alert("Required", "Please fill in all password fields");
+      return;
+    }
+    if (adminNewPass.length < 6) {
+      Alert.alert("Too Short", "New password must be at least 6 characters");
+      return;
+    }
+    if (adminNewPass !== adminConfirmPass) {
+      Alert.alert("Mismatch", "New password and confirmation do not match");
+      return;
+    }
+    setSavingAdminPass(true);
+    try {
+      await changePassword(adminCurrentPass, adminNewPass);
+      hapticNotify(Haptics.NotificationFeedbackType.Success);
+      setAdminCurrentPass(""); setAdminNewPass(""); setAdminConfirmPass("");
+      Alert.alert("Done", "Admin password changed successfully");
+    } catch (err: any) {
+      Alert.alert("Error", err.message ?? "Could not change password");
+    } finally {
+      setSavingAdminPass(false);
+    }
   }
 
   function confirmUserStatus(id: string, name: string, status: "approved" | "rejected") {
@@ -573,7 +659,52 @@ function AdminContent() {
                         <Text style={[styles.userActionBtnText, { color: "#EF4444" }]}>Reject</Text>
                       </TouchableOpacity>
                     )}
+                    <TouchableOpacity
+                      style={[styles.userActionBtn, { backgroundColor: "#6366F118", borderColor: "#6366F144" }]}
+                      onPress={() => openResetPassword(item.id, item.name)}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="key" size={14} color="#6366F1" />
+                      <Text style={[styles.userActionBtnText, { color: "#6366F1" }]}>Reset Pass</Text>
+                    </TouchableOpacity>
                   </View>
+                  {resetPassUserId === item.id && (
+                    <View style={[styles.resetPassBox, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
+                      <Text style={[styles.resetPassLabel, { color: colors.foreground }]}>New password for {item.name}</Text>
+                      <View style={[styles.resetPassRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Feather name="key" size={14} color={colors.mutedForeground} />
+                        <TextInput
+                          style={[styles.resetPassInput, { color: colors.foreground }]}
+                          value={resetPassValue}
+                          onChangeText={setResetPassValue}
+                          placeholder="Min 6 characters"
+                          placeholderTextColor={colors.mutedForeground}
+                          secureTextEntry={!showResetPass}
+                          autoCapitalize="none"
+                        />
+                        <TouchableOpacity onPress={() => setShowResetPass(v => !v)}>
+                          <Feather name={showResetPass ? "eye-off" : "eye"} size={14} color={colors.mutedForeground} />
+                        </TouchableOpacity>
+                      </View>
+                      <View style={{ flexDirection: "row", gap: 8 }}>
+                        <TouchableOpacity
+                          style={[styles.userActionBtn, { flex: 1, backgroundColor: "#6366F1", borderColor: "#6366F1" }]}
+                          onPress={submitResetPassword}
+                          activeOpacity={0.85}
+                        >
+                          <Feather name="check" size={14} color="#FFFFFF" />
+                          <Text style={[styles.userActionBtnText, { color: "#FFFFFF" }]}>Confirm Reset</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.userActionBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                          onPress={() => setResetPassUserId(null)}
+                          activeOpacity={0.85}
+                        >
+                          <Text style={[styles.userActionBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
                 </View>
               );
             }}
@@ -705,6 +836,87 @@ function AdminContent() {
               </TouchableOpacity>
             </View>
           </View>
+          {/* Contact Info */}
+          <Text style={[styles.settingsSection, { color: colors.secondary, marginTop: 8 }]}>Contact Us Information</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Displayed on the app's Contact Us section for customers.
+          </Text>
+
+          {[
+            { key: "contact_phone", label: "Phone Number", icon: "phone" as const, val: contactPhone, setVal: setContactPhone, saving: savingContactPhone, setSaving: setSavingContactPhone, kbd: "phone-pad" as const },
+            { key: "contact_email", label: "Email Address", icon: "mail" as const, val: contactEmail, setVal: setContactEmail, saving: savingContactEmail, setSaving: setSavingContactEmail, kbd: "email-address" as const },
+            { key: "contact_address", label: "Office Address", icon: "map-pin" as const, val: contactAddress, setVal: setContactAddress, saving: savingContactAddress, setSaving: setSavingContactAddress, kbd: "default" as const },
+            { key: "contact_hours", label: "Business Hours", icon: "clock" as const, val: contactHours, setVal: setContactHours, saving: savingContactHours, setSaving: setSavingContactHours, kbd: "default" as const },
+          ].map(({ key, label, icon, val, setVal, saving, setSaving, kbd }) => (
+            <View key={key} style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.settingIconWrap, { backgroundColor: colors.primary + "18" }]}>
+                <Feather name={icon} size={18} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1, gap: 10 }}>
+                <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+                <TextInput
+                  style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  value={val}
+                  onChangeText={setVal}
+                  placeholder={`Enter ${label.toLowerCase()}`}
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType={kbd}
+                />
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: colors.primary }]}
+                  onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() } }); }}
+                  disabled={saving}
+                  activeOpacity={0.85}
+                >
+                  {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                    <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save {label}</Text></>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
+          {/* Admin Password Change */}
+          <Text style={[styles.settingsSection, { color: "#EF4444", marginTop: 8 }]}>Admin Password</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Change the admin account password. You'll need your current password.
+          </Text>
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: "column" }]}>
+            {[
+              { label: "Current Password", val: adminCurrentPass, setVal: setAdminCurrentPass, show: showAdminCurrent, setShow: setShowAdminCurrent },
+              { label: "New Password", val: adminNewPass, setVal: setAdminNewPass, show: showAdminNew, setShow: setShowAdminNew },
+              { label: "Confirm New Password", val: adminConfirmPass, setVal: setAdminConfirmPass, show: showAdminNew, setShow: setShowAdminNew },
+            ].map(({ label, val, setVal, show, setShow }) => (
+              <View key={label} style={{ gap: 6, marginBottom: 10 }}>
+                <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+                <View style={[styles.adminPassRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                  <Feather name="lock" size={15} color={colors.mutedForeground} />
+                  <TextInput
+                    style={[styles.adminPassInput, { color: colors.foreground }]}
+                    value={val}
+                    onChangeText={setVal}
+                    placeholder="••••••••"
+                    placeholderTextColor={colors.mutedForeground}
+                    secureTextEntry={!show}
+                    autoCapitalize="none"
+                  />
+                  <TouchableOpacity onPress={() => setShow((v: boolean) => !v)}>
+                    <Feather name={show ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: savingAdminPass ? colors.mutedForeground : "#EF4444" }]}
+              onPress={handleAdminPasswordChange}
+              disabled={savingAdminPass}
+              activeOpacity={0.85}
+            >
+              {savingAdminPass ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                <><Feather name="shield" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Change Admin Password</Text></>
+              )}
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       )}
     </View>
@@ -781,12 +993,24 @@ const styles = StyleSheet.create({
   userInfoRow: { flexDirection: "row", paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, gap: 12 },
   userInfoItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   userInfoText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  userActionRow: { flexDirection: "row", gap: 10, padding: 12, borderTopWidth: 1 },
+  userActionRow: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1, flexWrap: "wrap" },
   userActionBtn: {
-    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1,
   },
-  userActionBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  userActionBtnText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  resetPassBox: { padding: 14, gap: 10, borderTopWidth: 1 },
+  resetPassLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  resetPassRow: {
+    flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1,
+    paddingHorizontal: 12, paddingVertical: 10,
+  },
+  resetPassInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  adminPassRow: {
+    flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1,
+    paddingHorizontal: 12, paddingVertical: 10,
+  },
+  adminPassInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
   // Settings
   settingsContent: { padding: 16, gap: 12 },
   settingsSection: {

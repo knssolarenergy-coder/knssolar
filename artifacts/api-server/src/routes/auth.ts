@@ -120,6 +120,7 @@ router.post("/auth/login", async (req, res) => {
   }
 });
 
+// Get own profile
 router.get("/auth/me", requireAuth, async (req, res) => {
   try {
     const [user] = await db.select().from(users).where(eq(users.id, req.auth!.userId));
@@ -130,6 +131,66 @@ router.get("/auth/me", requireAuth, async (req, res) => {
     res.json(sanitizeUser(user));
   } catch (err) {
     req.log.error({ err }, "Get me failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Update own profile (name, phone)
+router.patch("/auth/me", requireAuth, async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+    if (!name || !phone) {
+      res.status(400).json({ error: "Name and phone are required" });
+      return;
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({ name: String(name).trim(), phone: String(phone).trim() })
+      .where(eq(users.id, req.auth!.userId))
+      .returning();
+
+    if (!updated) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    res.json(sanitizeUser(updated));
+  } catch (err) {
+    req.log.error({ err }, "Update profile failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Change own password
+router.patch("/auth/me/password", requireAuth, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({ error: "Current and new passwords are required" });
+      return;
+    }
+    if (String(newPassword).length < 6) {
+      res.status(400).json({ error: "New password must be at least 6 characters" });
+      return;
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.id, req.auth!.userId));
+    if (!user) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    const valid = await bcrypt.compare(String(currentPassword), user.passwordHash);
+    if (!valid) {
+      res.status(400).json({ error: "Current password is incorrect" });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(String(newPassword), 10);
+    await db.update(users).set({ passwordHash }).where(eq(users.id, req.auth!.userId));
+    res.json({ message: "Password changed successfully" });
+  } catch (err) {
+    req.log.error({ err }, "Change password failed");
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -145,6 +206,39 @@ router.get("/admin/users", requireAuth, async (req, res) => {
     res.json(allUsers.map(sanitizeAdminUser));
   } catch (err) {
     req.log.error({ err }, "Get admin users failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Admin: reset user password
+router.patch("/admin/users/:id/password", requireAuth, async (req, res) => {
+  if (!req.auth?.isAdmin) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  try {
+    const { id } = req.params;
+    const { newPassword } = req.body;
+
+    if (!newPassword || String(newPassword).length < 6) {
+      res.status(400).json({ error: "New password must be at least 6 characters" });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(String(newPassword), 10);
+    const [updated] = await db
+      .update(users)
+      .set({ passwordHash })
+      .where(eq(users.id, String(id)))
+      .returning();
+
+    if (!updated) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    res.json({ message: "Password reset successfully" });
+  } catch (err) {
+    req.log.error({ err }, "Admin reset password failed");
     res.status(500).json({ error: "Internal server error" });
   }
 });

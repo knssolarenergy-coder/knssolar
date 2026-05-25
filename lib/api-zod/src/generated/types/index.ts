@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminResetPasswordRequest';
 export * from './adminUser';
 export * from './adminUserStatus';
 export * from './authResponse';
@@ -14,6 +15,7 @@ export * from './bookingPanelType';
 export * from './bookingPreferredTime';
 export * from './bookingStats';
 export * from './bookingStatus';
+export * from './changePasswordRequest';
 export * from './chatConversation';
 export * from './chatMessage';
 export * from './complaint';
@@ -29,6 +31,8 @@ export * from './registerPendingResponse';
 export * from './registerRequest';
 export * from './sendMessageRequest';
 export * from './setting';
+export * from './successResponse';
+export * from './updateProfileRequest';
 export * from './updateSettingRequest';
 export * from './updateStatusRequest';
 export * from './userProfile';

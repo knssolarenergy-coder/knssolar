@@ -3,6 +3,11 @@ import * as SecureStore from "expo-secure-store";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
 
+export interface UpdateProfileData {
+  name: string;
+  phone: string;
+}
+
 const TOKEN_KEY = "ks_solar_token";
 
 export interface UserProfile {
@@ -31,6 +36,8 @@ interface AuthContextType {
     inverterBrand: string | null
   ) => Promise<boolean>;
   logout: () => Promise<void>;
+  updateProfile: (data: UpdateProfileData) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -142,8 +149,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenGetter(null);
   }, []);
 
+  const updateProfile = useCallback(async (data: UpdateProfileData) => {
+    const currentToken = token;
+    if (!currentToken) throw new Error("Not authenticated");
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${currentToken}`,
+    };
+    const res = await fetch(`${BASE}/auth/me`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error ?? "Update failed");
+    setUser(json as UserProfile);
+  }, [token]);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const currentToken = token;
+    if (!currentToken) throw new Error("Not authenticated");
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${currentToken}`,
+    };
+    const res = await fetch(`${BASE}/auth/me/password`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error ?? "Password change failed");
+  }, [token]);
+
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateProfile, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

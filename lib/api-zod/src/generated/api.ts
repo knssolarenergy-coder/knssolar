@@ -72,6 +72,44 @@ export const GetMeResponse = zod.object({
 
 
 /**
+ * @summary Update own profile (name, phone)
+ */
+export const UpdateMeBody = zod.object({
+  "name": zod.string(),
+  "phone": zod.string()
+})
+
+export const UpdateMeResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "isAdmin": zod.boolean(),
+  "isMaster": zod.boolean(),
+  "inverterBrand": zod.string().nullish(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Change own password
+ */
+export const changeMyPasswordBodyNewPasswordMin = 6;
+
+
+
+export const ChangeMyPasswordBody = zod.object({
+  "currentPassword": zod.string(),
+  "newPassword": zod.string().min(changeMyPasswordBodyNewPasswordMin)
+})
+
+export const ChangeMyPasswordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary Get bookings (own bookings or all if admin)
  */
 export const GetBookingsResponseItem = zod.object({
@@ -288,6 +326,26 @@ export const GetAdminUsersResponseItem = zod.object({
   "createdAt": zod.coerce.date()
 })
 export const GetAdminUsersResponse = zod.array(GetAdminUsersResponseItem)
+
+
+/**
+ * @summary Reset a user's password (admin only)
+ */
+export const AdminResetUserPasswordParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const adminResetUserPasswordBodyNewPasswordMin = 6;
+
+
+
+export const AdminResetUserPasswordBody = zod.object({
+  "newPassword": zod.string().min(adminResetUserPasswordBodyNewPasswordMin)
+})
+
+export const AdminResetUserPasswordResponse = zod.object({
+  "message": zod.string()
+})
 
 
 /**

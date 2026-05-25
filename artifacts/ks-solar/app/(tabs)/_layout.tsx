@@ -92,6 +92,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="account"
+        options={{
+          title: "Account",
+          href: user && !user.isAdmin ? undefined : null,
+          tabBarIcon: ({ color }) => <TabIcon name="user" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="admin"
         options={{
           title: "Admin",
