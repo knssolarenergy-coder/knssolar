@@ -27,6 +27,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
+import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
 
 const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
@@ -103,7 +104,7 @@ const infoStyles = StyleSheet.create({
   value: { fontSize: 13, fontFamily: "Inter_500Medium", flexShrink: 1 },
 });
 
-export default function AdminScreen() {
+function AdminContent() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -816,3 +817,17 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
 });
+
+export default function AdminScreen() {
+  const { user } = useAuth();
+  if (!user?.isAdmin) {
+    return (
+      <LoginPrompt
+        icon="shield"
+        title="Admin Panel"
+        message="You need admin access to view this page."
+      />
+    );
+  }
+  return <AdminContent />;
+}

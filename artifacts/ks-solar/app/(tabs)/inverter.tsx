@@ -13,6 +13,7 @@ import {
 import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandCard, Brand } from "@/components/BrandCard";
+import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 
@@ -285,6 +286,16 @@ export default function InverterScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  if (!user) {
+    return (
+      <LoginPrompt
+        icon="activity"
+        title="Inverter Monitoring"
+        message="Login to your account to monitor your solar inverter status and performance."
+      />
+    );
+  }
 
   const showAll = user?.isAdmin || user?.isMaster;
   const visibleBrands = showAll

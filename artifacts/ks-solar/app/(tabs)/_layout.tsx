@@ -5,32 +5,22 @@ import { ActivityIndicator, Platform, View } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
-function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size="large" color="#E8700A" />
-      </View>
-    );
-  }
-
-  if (!user) {
-    return <Redirect href="/(auth)/login" />;
-  }
-
-  return <>{children}</>;
-}
-
 function TabIcon({ name, color }: { name: React.ComponentProps<typeof Feather>["name"]; color: string }) {
   return <Feather name={name} size={22} color={color} />;
 }
 
-function TabsInner() {
+export default function TabLayout() {
   const colors = useColors();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const isWeb = Platform.OS === "web";
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <Tabs
@@ -110,13 +100,5 @@ function TabsInner() {
         }}
       />
     </Tabs>
-  );
-}
-
-export default function TabLayout() {
-  return (
-    <AuthGuard>
-      <TabsInner />
-    </AuthGuard>
   );
 }

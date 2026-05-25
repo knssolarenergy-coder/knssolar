@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookingCard } from "@/components/BookingCard";
+import { LoginPrompt } from "@/components/LoginPrompt";
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
 const STATUS_FILTERS = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
@@ -24,8 +26,19 @@ export default function BookingsScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const { user } = useAuth();
   const [filter, setFilter] = useState<FilterType>("all");
   const { data: bookings, isLoading, refetch, isRefetching } = useGetBookings();
+
+  if (!user) {
+    return (
+      <LoginPrompt
+        icon="list"
+        title="My Orders"
+        message="Login to view your booking history and track the status of your service requests."
+      />
+    );
+  }
 
   const filtered = (bookings ?? []).filter(
     (b) => filter === "all" || b.status === filter
