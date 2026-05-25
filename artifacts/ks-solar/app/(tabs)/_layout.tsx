@@ -1,7 +1,7 @@
 import { Redirect, Tabs } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, Platform, View, useColorScheme } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -65,6 +65,7 @@ function TabsInner() {
       <Tabs.Screen
         name="booking"
         options={{
+          href: null,
           title: "Book Wash",
           tabBarIcon: ({ color }) => <TabIcon name="droplet" color={color} />,
         }}
@@ -79,6 +80,7 @@ function TabsInner() {
       <Tabs.Screen
         name="installation"
         options={{
+          href: null,
           title: "Installation",
           tabBarIcon: ({ color }) => <TabIcon name="tool" color={color} />,
         }}
@@ -86,6 +88,7 @@ function TabsInner() {
       <Tabs.Screen
         name="complaint"
         options={{
+          href: null,
           title: "Complaint",
           tabBarIcon: ({ color }) => <TabIcon name="alert-circle" color={color} />,
         }}
@@ -93,6 +96,7 @@ function TabsInner() {
       <Tabs.Screen
         name="chat"
         options={{
+          href: null,
           title: "Support",
           tabBarIcon: ({ color }) => <TabIcon name="message-circle" color={color} />,
         }}

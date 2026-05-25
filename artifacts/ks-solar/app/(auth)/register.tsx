@@ -57,6 +57,7 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const isMaster = accountType === "master";
   const selectedBrandObj = INVERTER_BRANDS.find((b) => b.id === selectedBrand);
@@ -82,7 +83,7 @@ export default function RegisterScreen() {
     }
     setLoading(true);
     try {
-      await register(
+      const isPending = await register(
         name.trim(),
         email.trim().toLowerCase(),
         phone.trim(),
@@ -91,12 +92,67 @@ export default function RegisterScreen() {
         isMaster ? null : selectedBrand
       );
       hapticNotify(Haptics.NotificationFeedbackType.Success);
+      if (isPending) {
+        setSubmitted(true);
+      }
     } catch (err: any) {
       hapticNotify(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Registration Failed", err.message ?? "Could not create account");
     } finally {
       setLoading(false);
     }
+  }
+
+  // Pending approval success screen
+  if (submitted) {
+    return (
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topPad + 20 }]}
+      >
+        <View style={styles.successContainer}>
+          <View style={[styles.successIconCircle, { backgroundColor: "#10B981" + "20" }]}>
+            <Feather name="clock" size={48} color="#10B981" />
+          </View>
+          <Text style={[styles.successTitle, { color: colors.foreground }]}>
+            Request Submitted!
+          </Text>
+          <Text style={[styles.successSubtitle, { color: colors.mutedForeground }]}>
+            Your account is awaiting admin approval
+          </Text>
+
+          <View style={[styles.successCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.successRow}>
+              <Feather name="user" size={16} color={colors.primary} />
+              <Text style={[styles.successLabel, { color: colors.mutedForeground }]}>Name</Text>
+              <Text style={[styles.successValue, { color: colors.foreground }]}>{name.trim()}</Text>
+            </View>
+            <View style={[styles.successDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.successRow}>
+              <Feather name="mail" size={16} color={colors.primary} />
+              <Text style={[styles.successLabel, { color: colors.mutedForeground }]}>Email</Text>
+              <Text style={[styles.successValue, { color: colors.foreground }]}>{email.trim().toLowerCase()}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.infoBox, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" }]}>
+            <Feather name="info" size={16} color={colors.primary} />
+            <Text style={[styles.infoText, { color: colors.primary }]}>
+              K&S Solar Energy will review your account and approve it within 24 hours. You will be able to sign in once approved.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.btn, { backgroundColor: colors.primary }]}
+            onPress={() => router.replace("/(auth)/login")}
+            activeOpacity={0.85}
+          >
+            <Feather name="log-in" size={18} color="#FFFFFF" />
+            <Text style={styles.btnText}>Go to Sign In</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
   }
 
   return (
@@ -285,7 +341,7 @@ export default function RegisterScreen() {
             activeOpacity={0.85}
           >
             <Feather name="user-plus" size={18} color="#FFFFFF" />
-            <Text style={styles.btnText}>{loading ? "Creating account..." : "Create Account"}</Text>
+            <Text style={styles.btnText}>{loading ? "Submitting request..." : "Create Account"}</Text>
           </TouchableOpacity>
 
           <View style={styles.dividerRow}>
@@ -403,4 +459,42 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   outlineBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  // Success / pending screen
+  successContainer: {
+    flex: 1,
+    alignItems: "center",
+    padding: 24,
+    gap: 20,
+  },
+  successIconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  successTitle: { fontSize: 24, fontFamily: "Inter_700Bold", textAlign: "center" },
+  successSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center" },
+  successCard: {
+    width: "100%",
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 8,
+  },
+  successRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  successLabel: { fontSize: 13, fontFamily: "Inter_500Medium", width: 50 },
+  successValue: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
+  successDivider: { height: 1, marginVertical: 4 },
+  infoBox: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  infoText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
 });

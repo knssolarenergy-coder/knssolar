@@ -12,5 +12,8 @@ export interface UserProfile {
   email: string;
   phone: string;
   isAdmin: boolean;
+  isMaster: boolean;
+  inverterBrand?: string | null;
+  status: string;
   createdAt: Date;
 }

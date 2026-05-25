@@ -13,6 +13,7 @@ export interface UserProfile {
   isAdmin: boolean;
   isMaster: boolean;
   inverterBrand: string | null;
+  status: string;
   createdAt: string;
 }
 
@@ -28,7 +29,7 @@ interface AuthContextType {
     password: string,
     isMaster: boolean,
     inverterBrand: string | null
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   logout: () => Promise<void>;
 }
 
@@ -109,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenGetter(() => t);
   }, []);
 
+  // Returns true if account is pending approval (don't log in)
   const register = useCallback(async (
     name: string,
     email: string,
@@ -116,15 +118,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     password: string,
     isMaster: boolean,
     inverterBrand: string | null
-  ) => {
-    const { token: t, user: u } = await apiPost<{ token: string; user: UserProfile }>(
+  ): Promise<boolean> => {
+    const result = await apiPost<{ pending?: boolean; message?: string; token?: string; user?: UserProfile }>(
       "/auth/register",
       { name, email, phone, password, isMaster, inverterBrand }
     );
-    await storeToken(t);
-    setToken(t);
-    setUser(u);
-    setAuthTokenGetter(() => t);
+    if (result.pending) {
+      return true;
+    }
+    if (result.token && result.user) {
+      await storeToken(result.token);
+      setToken(result.token);
+      setUser(result.user);
+      setAuthTokenGetter(() => result.token!);
+    }
+    return false;
   }, []);
 
   const logout = useCallback(async () => {

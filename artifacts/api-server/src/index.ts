@@ -31,11 +31,12 @@ async function seedAdmin() {
         passwordHash,
         isAdmin: true,
         isMaster: true,
+        status: "approved",
       });
       logger.info({ email: adminEmail }, "Admin user created");
     } else {
       await db.update(users)
-        .set({ isAdmin: true, isMaster: true, passwordHash })
+        .set({ isAdmin: true, isMaster: true, passwordHash, status: "approved" })
         .where(eq(users.email, adminEmail));
       logger.info({ email: adminEmail }, "Admin user refreshed");
     }
@@ -49,6 +50,7 @@ async function seedSettings() {
     { key: "whatsapp_booking", value: "923001234567" },
     { key: "whatsapp_complaint", value: "923001234567" },
     { key: "whatsapp_installation", value: "923001234567" },
+    { key: "whatsapp_support", value: "923001234567" },
   ];
   try {
     for (const row of defaults) {

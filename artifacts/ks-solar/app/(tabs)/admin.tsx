@@ -1,24 +1,21 @@
 import { Feather } from "@expo/vector-icons";
 import {
-  getGetAdminConversationsQueryKey,
-  getGetAdminUserMessagesQueryKey,
-  useGetAdminConversations,
-  useGetAdminUserMessages,
+  getGetAdminUsersQueryKey,
+  useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
   useGetSettings,
-  useSendAdminReply,
+  useUpdateAdminUserStatus,
   useUpdateBookingStatus,
   useUpdateComplaintStatus,
   useUpdateSetting,
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   RefreshControl,
   ScrollView,
@@ -53,12 +50,20 @@ const COMPLAINT_STATUS_COLORS: Record<string, string> = {
   closed: "#64748B",
 };
 
+const USER_STATUS_COLORS: Record<string, string> = {
+  pending: "#F59E0B",
+  approved: "#10B981",
+  rejected: "#EF4444",
+};
+
 const BOOKING_STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
 const COMPLAINT_STATUSES = ["all", "open", "in_review", "resolved", "closed"] as const;
+const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "chat" | "settings";
+type UserFilter = (typeof USER_STATUSES)[number];
+type Tab = "bookings" | "complaints" | "users" | "settings";
 
 function formatDate(iso: string) {
   try {
@@ -70,12 +75,6 @@ function formatDate(iso: string) {
   } catch {
     return iso;
   }
-}
-
-function formatTime(iso: string) {
-  try {
-    return new Date(iso).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" });
-  } catch { return ""; }
 }
 
 function InfoRow({ icon, label, value, colors }: {
@@ -110,24 +109,22 @@ export default function AdminScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const { user } = useAuth();
-  const threadRef = useRef<FlatList>(null);
 
   const [tab, setTab] = useState<Tab>("bookings");
   const [bookingFilter, setBookingFilter] = useState<BookingFilter>("all");
   const [complaintFilter, setComplaintFilter] = useState<ComplaintFilter>("all");
+  const [userFilter, setUserFilter] = useState<UserFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-
-  // Chat state
-  const [selectedChatUser, setSelectedChatUser] = useState<{ userId: string; userName: string } | null>(null);
-  const [replyText, setReplyText] = useState("");
 
   // Settings state
   const [bookingWA, setBookingWA] = useState("");
   const [complaintWA, setComplaintWA] = useState("");
   const [installationWA, setInstallationWA] = useState("");
+  const [supportWA, setSupportWA] = useState("");
   const [savingBookingWA, setSavingBookingWA] = useState(false);
   const [savingComplaintWA, setSavingComplaintWA] = useState(false);
   const [savingInstallationWA, setSavingInstallationWA] = useState(false);
+  const [savingSupportWA, setSavingSupportWA] = useState(false);
 
   // Data hooks
   const {
@@ -142,25 +139,16 @@ export default function AdminScreen() {
     isRefetching: refetchingComplaints,
   } = useGetComplaints();
 
-  const { data: conversations, refetch: refetchConversations } = useGetAdminConversations({
+  const {
+    data: adminUsers,
+    refetch: refetchUsers,
+    isRefetching: refetchingUsers,
+  } = useGetAdminUsers({
     query: {
-      queryKey: getGetAdminConversationsQueryKey(),
-      enabled: tab === "chat" && !selectedChatUser,
-      refetchInterval: 5000,
+      queryKey: getGetAdminUsersQueryKey(),
+      enabled: tab === "users",
     },
   });
-
-  const chatUserId = selectedChatUser?.userId ?? "";
-  const { data: threadMessages, refetch: refetchThread } = useGetAdminUserMessages(
-    chatUserId,
-    {
-      query: {
-        queryKey: getGetAdminUserMessagesQueryKey(chatUserId),
-        enabled: tab === "chat" && !!selectedChatUser,
-        refetchInterval: 5000,
-      },
-    },
-  );
 
   const { data: settingsData, refetch: refetchSettings } = useGetSettings();
 
@@ -179,15 +167,13 @@ export default function AdminScreen() {
     },
   });
 
-  const { mutate: sendAdminReply, isPending: sendingReply } = useSendAdminReply({
+  const { mutate: updateUserStatus } = useUpdateAdminUserStatus({
     mutation: {
       onSuccess: () => {
-        hapticSelection();
-        setReplyText("");
-        refetchThread();
-        setTimeout(() => threadRef.current?.scrollToEnd({ animated: true }), 200);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        refetchUsers();
       },
-      onError: () => Alert.alert("Error", "Could not send reply"),
+      onError: () => Alert.alert("Error", "Could not update user status"),
     },
   });
 
@@ -197,11 +183,15 @@ export default function AdminScreen() {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
         setSavingBookingWA(false);
         setSavingComplaintWA(false);
+        setSavingInstallationWA(false);
+        setSavingSupportWA(false);
         refetchSettings();
       },
       onError: () => {
         setSavingBookingWA(false);
         setSavingComplaintWA(false);
+        setSavingInstallationWA(false);
+        setSavingSupportWA(false);
         Alert.alert("Error", "Could not update setting");
       },
     },
@@ -213,15 +203,9 @@ export default function AdminScreen() {
       setBookingWA(settingsData.find((s) => s.key === "whatsapp_booking")?.value ?? "");
       setComplaintWA(settingsData.find((s) => s.key === "whatsapp_complaint")?.value ?? "");
       setInstallationWA(settingsData.find((s) => s.key === "whatsapp_installation")?.value ?? "");
+      setSupportWA(settingsData.find((s) => s.key === "whatsapp_support")?.value ?? "");
     }
   }, [settingsData]);
-
-  // Auto-scroll thread to bottom when messages load
-  useEffect(() => {
-    if (threadMessages && threadMessages.length > 0) {
-      setTimeout(() => threadRef.current?.scrollToEnd({ animated: false }), 150);
-    }
-  }, [threadMessages?.length]);
 
   const filteredBookings = (bookings ?? []).filter(
     (b) => bookingFilter === "all" || b.status === bookingFilter,
@@ -229,6 +213,10 @@ export default function AdminScreen() {
 
   const filteredComplaints = (complaints ?? []).filter(
     (c) => complaintFilter === "all" || c.status === complaintFilter,
+  );
+
+  const filteredUsers = (adminUsers ?? []).filter(
+    (u) => userFilter === "all" || u.status === userFilter,
   );
 
   function toggleExpand(id: string) {
@@ -250,6 +238,22 @@ export default function AdminScreen() {
     ]);
   }
 
+  function confirmUserStatus(id: string, name: string, status: "approved" | "rejected") {
+    const label = status === "approved" ? "Approve" : "Reject";
+    Alert.alert(
+      `${label} Account`,
+      `${label} account for "${name}"?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: label,
+          style: status === "rejected" ? "destructive" : "default",
+          onPress: () => updateUserStatus({ id, data: { status } }),
+        },
+      ],
+    );
+  }
+
   if (!user?.isAdmin) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }]}>
@@ -261,12 +265,12 @@ export default function AdminScreen() {
 
   const totalPending = (bookings ?? []).filter((b) => b.status === "pending").length;
   const totalOpenComplaints = (complaints ?? []).filter((c) => c.status === "open").length;
-  const totalUnreadChats = (conversations ?? []).reduce((acc, c) => acc + c.unreadCount, 0);
+  const pendingUsers = (adminUsers ?? []).filter((u) => u.status === "pending").length;
 
   const TAB_CONFIG: { id: Tab; icon: keyof typeof Feather.glyphMap; label: string; badge?: number }[] = [
     { id: "bookings", icon: "list", label: `Bookings${bookings ? ` (${bookings.length})` : ""}` },
     { id: "complaints", icon: "alert-circle", label: `Complaints${complaints ? ` (${complaints.length})` : ""}` },
-    { id: "chat", icon: "message-circle", label: "Chat", badge: totalUnreadChats },
+    { id: "users", icon: "users", label: "Users", badge: pendingUsers },
     { id: "settings", icon: "settings", label: "Settings" },
   ];
 
@@ -492,109 +496,88 @@ export default function AdminScreen() {
         </>
       )}
 
-      {/* ── Chat Tab ── */}
-      {tab === "chat" && !selectedChatUser && (
-        <FlatList
-          data={conversations ?? []}
-          keyExtractor={(item) => item.userId}
-          contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 80 }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={false} onRefresh={refetchConversations} tintColor={colors.secondary} />}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Feather name="message-circle" size={40} color={colors.mutedForeground} />
-              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No chat conversations yet</Text>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.chatConvoCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => { hapticSelection(); setSelectedChatUser({ userId: item.userId, userName: item.userName ?? "Customer" }); }}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.chatAvatar, { backgroundColor: colors.secondary + "22" }]}>
-                <Feather name="user" size={18} color={colors.secondary} />
-              </View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <Text style={[styles.chatConvoName, { color: colors.foreground }]}>{item.userName ?? "Customer"}</Text>
-                  <Text style={[styles.chatConvoTime, { color: colors.mutedForeground }]}>{formatTime(item.lastAt)}</Text>
-                </View>
-                <Text style={[styles.chatConvoPreview, { color: colors.mutedForeground }]} numberOfLines={1}>{item.lastMessage}</Text>
-              </View>
-              {item.unreadCount > 0 && (
-                <View style={[styles.unreadBadge, { backgroundColor: "#EF4444" }]}>
-                  <Text style={styles.unreadBadgeText}>{item.unreadCount > 9 ? "9+" : item.unreadCount}</Text>
-                </View>
-              )}
-              <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
-            </TouchableOpacity>
-          )}
-        />
-      )}
-
-      {/* ── Chat Thread View ── */}
-      {tab === "chat" && !!selectedChatUser && (
-        <View style={{ flex: 1 }}>
-          {/* Thread header */}
-          <View style={[styles.threadHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => { setSelectedChatUser(null); refetchConversations(); }}>
-              <Feather name="arrow-left" size={20} color={colors.foreground} />
-            </TouchableOpacity>
-            <View style={[styles.chatAvatar, { backgroundColor: colors.secondary + "22" }]}>
-              <Feather name="user" size={14} color={colors.secondary} />
-            </View>
-            <Text style={[styles.threadTitle, { color: colors.foreground }]}>{selectedChatUser.userName ?? "Customer"}</Text>
-          </View>
-
-          <FlatList
-            ref={threadRef}
-            data={threadMessages ?? []}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={[styles.chatList, { paddingBottom: 12 }]}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => {
-              const isAdmin = item.isAdminSender;
+      {/* ── Users Tab ── */}
+      {tab === "users" && (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow} style={{ maxHeight: 48 }}>
+            {USER_STATUSES.map((s) => {
+              const active = userFilter === s;
+              const color = s === "all" ? colors.secondary : USER_STATUS_COLORS[s];
+              const count = s === "all" ? (adminUsers?.length ?? 0) : (adminUsers ?? []).filter((u) => u.status === s).length;
+              const label = s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1);
               return (
-                <View style={[styles.bubbleRow, isAdmin ? styles.bubbleRight : styles.bubbleLeft]}>
-                  <View style={[styles.bubble, isAdmin ? [styles.bubbleAdminShape, { backgroundColor: colors.secondary }] : [styles.bubbleCustShape, { backgroundColor: colors.card, borderColor: colors.border }]]}>
-                    <Text style={[styles.bubbleText, { color: isAdmin ? "#FFFFFF" : colors.foreground }]}>{item.message}</Text>
-                    <Text style={[styles.bubbleTime, { color: isAdmin ? "#FFFFFFAA" : colors.mutedForeground }]}>{formatTime(item.createdAt)}</Text>
+                <TouchableOpacity key={s} style={[styles.filterChip, { backgroundColor: active ? color : color + "18", borderColor: active ? color : color + "44" }]} onPress={() => { hapticSelection(); setUserFilter(s); }}>
+                  <Text style={[styles.filterChipText, { color: active ? "#FFFFFF" : color }]}>{label} ({count})</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          <FlatList
+            data={filteredUsers}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refetchingUsers} onRefresh={refetchUsers} tintColor={colors.secondary} />}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Feather name="users" size={40} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No users found</Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const sc = USER_STATUS_COLORS[item.status] ?? "#64748B";
+              const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+              return (
+                <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.cardHeader}>
+                    <View style={[styles.cardIconWrap, { backgroundColor: sc + "18" }]}>
+                      <Feather name={item.isMaster ? "star" : "user"} size={18} color={sc} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.name}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.email}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                        {item.isMaster ? "Master" : `Customer${item.inverterBrand ? ` · ${item.inverterBrand}` : ""}`} · Joined {formatDate(item.createdAt)}
+                      </Text>
+                    </View>
+                    <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                      <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                      <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.userInfoRow, { borderTopColor: colors.border }]}>
+                    <View style={styles.userInfoItem}>
+                      <Feather name="phone" size={13} color={colors.mutedForeground} />
+                      <Text style={[styles.userInfoText, { color: colors.mutedForeground }]}>{item.phone}</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.userActionRow, { borderTopColor: colors.border }]}>
+                    {item.status !== "approved" && (
+                      <TouchableOpacity
+                        style={[styles.userActionBtn, { backgroundColor: "#10B981", borderColor: "#10B981" }]}
+                        onPress={() => confirmUserStatus(item.id, item.name, "approved")}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name="check" size={14} color="#FFFFFF" />
+                        <Text style={[styles.userActionBtnText, { color: "#FFFFFF" }]}>Approve</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.status !== "rejected" && (
+                      <TouchableOpacity
+                        style={[styles.userActionBtn, { backgroundColor: "#EF444418", borderColor: "#EF444444" }]}
+                        onPress={() => confirmUserStatus(item.id, item.name, "rejected")}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name="x" size={14} color="#EF4444" />
+                        <Text style={[styles.userActionBtnText, { color: "#EF4444" }]}>Reject</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               );
             }}
           />
-
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <View style={[styles.replyBar, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: bottomPad + 8 }]}>
-              <TextInput
-                style={[styles.replyInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-                value={replyText}
-                onChangeText={setReplyText}
-                placeholder="Reply to customer..."
-                placeholderTextColor={colors.mutedForeground}
-                multiline
-                maxLength={500}
-              />
-              <TouchableOpacity
-                style={[styles.replySendBtn, { backgroundColor: replyText.trim() ? colors.secondary : colors.muted }]}
-                onPress={() => {
-                  if (!replyText.trim() || !selectedChatUser) return;
-                  sendAdminReply({ userId: selectedChatUser.userId, data: { message: replyText.trim() } });
-                }}
-                disabled={!replyText.trim() || sendingReply}
-                activeOpacity={0.8}
-              >
-                {sendingReply ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Feather name="send" size={16} color={replyText.trim() ? "#FFFFFF" : colors.mutedForeground} />
-                )}
-              </TouchableOpacity>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
+        </>
       )}
 
       {/* ── Settings Tab ── */}
@@ -602,7 +585,7 @@ export default function AdminScreen() {
         <ScrollView contentContainerStyle={[styles.settingsContent, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
           <Text style={[styles.settingsSection, { color: colors.secondary }]}>WhatsApp Contact Numbers</Text>
           <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
-            These numbers open in WhatsApp when customers tap the follow-up button after submitting a booking or complaint.
+            These numbers open in WhatsApp when customers tap the relevant buttons.
             Use international format without + (e.g. 923001234567).
           </Text>
 
@@ -624,20 +607,12 @@ export default function AdminScreen() {
               />
               <TouchableOpacity
                 style={[styles.saveBtn, { backgroundColor: "#25D366" }]}
-                onPress={() => {
-                  setSavingBookingWA(true);
-                  updateSetting({ key: "whatsapp_booking", data: { value: bookingWA.trim() } });
-                }}
+                onPress={() => { setSavingBookingWA(true); updateSetting({ key: "whatsapp_booking", data: { value: bookingWA.trim() } }); }}
                 disabled={savingBookingWA}
                 activeOpacity={0.85}
               >
-                {savingBookingWA ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Feather name="save" size={15} color="#FFFFFF" />
-                    <Text style={styles.saveBtnText}>Save Booking Number</Text>
-                  </>
+                {savingBookingWA ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                  <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save Booking Number</Text></>
                 )}
               </TouchableOpacity>
             </View>
@@ -661,20 +636,12 @@ export default function AdminScreen() {
               />
               <TouchableOpacity
                 style={[styles.saveBtn, { backgroundColor: "#25D366" }]}
-                onPress={() => {
-                  setSavingComplaintWA(true);
-                  updateSetting({ key: "whatsapp_complaint", data: { value: complaintWA.trim() } });
-                }}
+                onPress={() => { setSavingComplaintWA(true); updateSetting({ key: "whatsapp_complaint", data: { value: complaintWA.trim() } }); }}
                 disabled={savingComplaintWA}
                 activeOpacity={0.85}
               >
-                {savingComplaintWA ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Feather name="save" size={15} color="#FFFFFF" />
-                    <Text style={styles.saveBtnText}>Save Complaint Number</Text>
-                  </>
+                {savingComplaintWA ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                  <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save Complaint Number</Text></>
                 )}
               </TouchableOpacity>
             </View>
@@ -698,20 +665,41 @@ export default function AdminScreen() {
               />
               <TouchableOpacity
                 style={[styles.saveBtn, { backgroundColor: "#25D366" }]}
-                onPress={() => {
-                  setSavingInstallationWA(true);
-                  updateSetting({ key: "whatsapp_installation", data: { value: installationWA.trim() } });
-                }}
+                onPress={() => { setSavingInstallationWA(true); updateSetting({ key: "whatsapp_installation", data: { value: installationWA.trim() } }); }}
                 disabled={savingInstallationWA}
                 activeOpacity={0.85}
               >
-                {savingInstallationWA ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Feather name="save" size={15} color="#FFFFFF" />
-                    <Text style={styles.saveBtnText}>Save Installation Number</Text>
-                  </>
+                {savingInstallationWA ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                  <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save Installation Number</Text></>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Support WhatsApp */}
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: "#25D36622" }]}>
+              <Feather name="message-circle" size={18} color="#25D366" />
+            </View>
+            <View style={{ flex: 1, gap: 10 }}>
+              <Text style={[styles.settingLabel, { color: colors.foreground }]}>Support WhatsApp Number</Text>
+              <TextInput
+                style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                value={supportWA}
+                onChangeText={setSupportWA}
+                placeholder="e.g. 923001234567"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="phone-pad"
+                maxLength={20}
+              />
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: "#25D366" }]}
+                onPress={() => { setSavingSupportWA(true); updateSetting({ key: "whatsapp_support", data: { value: supportWA.trim() } }); }}
+                disabled={savingSupportWA}
+                activeOpacity={0.85}
+              >
+                {savingSupportWA ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                  <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save Support Number</Text></>
                 )}
               </TouchableOpacity>
             </View>
@@ -788,51 +776,16 @@ const styles = StyleSheet.create({
   emptyState: { alignItems: "center", paddingTop: 60, gap: 10 },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
   noAccessText: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginTop: 12 },
-  // Chat - Conversation list
-  chatConvoCard: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    padding: 14, borderRadius: 14, borderWidth: 1,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04, shadowRadius: 4, elevation: 2,
+  // Users tab
+  userInfoRow: { flexDirection: "row", paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, gap: 12 },
+  userInfoItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  userInfoText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  userActionRow: { flexDirection: "row", gap: 10, padding: 12, borderTopWidth: 1 },
+  userActionBtn: {
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1,
   },
-  chatAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  chatConvoName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  chatConvoTime: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  chatConvoPreview: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  unreadBadge: {
-    minWidth: 20, height: 20, borderRadius: 10,
-    alignItems: "center", justifyContent: "center", paddingHorizontal: 4,
-  },
-  unreadBadgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_700Bold" },
-  // Chat - Thread
-  threadHeader: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    padding: 14, borderBottomWidth: 1,
-  },
-  backBtn: { padding: 4 },
-  threadTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", flex: 1 },
-  chatList: { padding: 12, gap: 6 },
-  bubbleRow: { flexDirection: "row", marginBottom: 2 },
-  bubbleLeft: { justifyContent: "flex-start" },
-  bubbleRight: { justifyContent: "flex-end" },
-  bubble: { maxWidth: "75%", padding: 10, gap: 3 },
-  bubbleAdminShape: { borderRadius: 16, borderBottomRightRadius: 4 },
-  bubbleCustShape: { borderRadius: 16, borderBottomLeftRadius: 4, borderWidth: 1 },
-  bubbleText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  bubbleTime: { fontSize: 10, fontFamily: "Inter_400Regular", alignSelf: "flex-end" },
-  replyBar: {
-    flexDirection: "row", alignItems: "flex-end", gap: 10,
-    paddingHorizontal: 12, paddingTop: 10, borderTopWidth: 1,
-  },
-  replyInput: {
-    flex: 1, borderRadius: 20, borderWidth: 1,
-    paddingHorizontal: 14, paddingVertical: 10,
-    fontSize: 14, fontFamily: "Inter_400Regular", maxHeight: 100,
-  },
-  replySendBtn: {
-    width: 40, height: 40, borderRadius: 20,
-    alignItems: "center", justifyContent: "center",
-  },
+  userActionBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   // Settings
   settingsContent: { padding: 16, gap: 12 },
   settingsSection: {

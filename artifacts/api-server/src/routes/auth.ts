@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, ne } from "drizzle-orm";
 import { Router } from "express";
 import { db, users } from "@workspace/db";
 import { signToken } from "../lib/jwt.js";
@@ -20,10 +20,26 @@ function sanitizeUser(user: typeof users.$inferSelect) {
     isAdmin: user.isAdmin,
     isMaster: user.isMaster,
     inverterBrand: user.inverterBrand ?? null,
+    status: user.status,
     createdAt: user.createdAt,
   };
 }
 
+function sanitizeAdminUser(user: typeof users.$inferSelect) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    isAdmin: user.isAdmin,
+    isMaster: user.isMaster,
+    inverterBrand: user.inverterBrand ?? null,
+    status: user.status,
+    createdAt: user.createdAt,
+  };
+}
+
+// Register — creates a pending account, does NOT issue a token
 router.post("/auth/register", async (req, res) => {
   try {
     const { name, email, phone, password, isMaster, inverterBrand } = req.body;
@@ -47,7 +63,7 @@ router.post("/auth/register", async (req, res) => {
     const brand = masterFlag ? null : (inverterBrand ? String(inverterBrand) : null);
 
     const passwordHash = await bcrypt.hash(String(password), 10);
-    const [user] = await db.insert(users).values({
+    await db.insert(users).values({
       id: generateId(),
       name: String(name),
       email: String(email).toLowerCase(),
@@ -56,16 +72,17 @@ router.post("/auth/register", async (req, res) => {
       isAdmin: false,
       isMaster: masterFlag,
       inverterBrand: brand,
-    }).returning();
+      status: "pending",
+    });
 
-    const token = signToken({ userId: user.id, isAdmin: user.isAdmin });
-    res.status(201).json({ token, user: sanitizeUser(user) });
+    res.status(201).json({ message: "Account request submitted. Admin will review and approve your account.", pending: true });
   } catch (err) {
     req.log.error({ err }, "Register failed");
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
+// Login — blocked for pending/rejected accounts
 router.post("/auth/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -83,6 +100,15 @@ router.post("/auth/login", async (req, res) => {
     const valid = await bcrypt.compare(String(password), user.passwordHash);
     if (!valid) {
       res.status(401).json({ error: "Invalid email or password" });
+      return;
+    }
+
+    if (user.status === "pending") {
+      res.status(403).json({ error: "Your account is awaiting admin approval. Please wait for confirmation." });
+      return;
+    }
+    if (user.status === "rejected") {
+      res.status(403).json({ error: "Your account request was not approved. Please contact K&S Solar Energy for assistance." });
       return;
     }
 
@@ -104,6 +130,54 @@ router.get("/auth/me", requireAuth, async (req, res) => {
     res.json(sanitizeUser(user));
   } catch (err) {
     req.log.error({ err }, "Get me failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Admin: list all non-admin users
+router.get("/admin/users", requireAuth, async (req, res) => {
+  if (!req.auth?.isAdmin) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  try {
+    const allUsers = await db.select().from(users).where(ne(users.isAdmin, true));
+    res.json(allUsers.map(sanitizeAdminUser));
+  } catch (err) {
+    req.log.error({ err }, "Get admin users failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Admin: update user status
+router.patch("/admin/users/:id/status", requireAuth, async (req, res) => {
+  if (!req.auth?.isAdmin) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!["approved", "rejected", "pending"].includes(String(status))) {
+      res.status(400).json({ error: "Invalid status value" });
+      return;
+    }
+
+    const [updated] = await db
+      .update(users)
+      .set({ status: String(status) })
+      .where(eq(users.id, String(id)))
+      .returning();
+
+    if (!updated) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    res.json(sanitizeAdminUser(updated));
+  } catch (err) {
+    req.log.error({ err }, "Update user status failed");
     res.status(500).json({ error: "Internal server error" });
   }
 });

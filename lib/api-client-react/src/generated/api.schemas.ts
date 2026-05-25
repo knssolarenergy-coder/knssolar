@@ -28,12 +28,41 @@ export interface UserProfile {
   email: string;
   phone: string;
   isAdmin: boolean;
+  isMaster: boolean;
+  inverterBrand?: string | null;
+  status: string;
   createdAt: string;
 }
 
 export interface AuthResponse {
   token: string;
   user: UserProfile;
+}
+
+export interface RegisterPendingResponse {
+  message: string;
+  pending: boolean;
+}
+
+export type AdminUserStatus = typeof AdminUserStatus[keyof typeof AdminUserStatus];
+
+
+export const AdminUserStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  isAdmin: boolean;
+  isMaster: boolean;
+  inverterBrand?: string | null;
+  status: AdminUserStatus;
+  createdAt: string;
 }
 
 export interface UpdateStatusRequest {

@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetBookingStats } from "@workspace/api-client-react";
+import { useGetBookingStats, useGetSettings } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import React from "react";
 import {
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -23,14 +24,23 @@ type ServiceItem = {
   full?: boolean;
 };
 
+function openWhatsApp(phone: string, message: string) {
+  const clean = phone.replace(/\D/g, "");
+  const url = `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
+  Linking.openURL(url).catch(() => {});
+}
+
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data: stats } = useGetBookingStats();
+  const { data: settings } = useGetSettings();
   const { user, logout } = useAuth();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const supportPhone = settings?.find((s) => s.key === "whatsapp_support")?.value ?? "923001234567";
 
   const services: ServiceItem[] = [
     {
@@ -60,14 +70,6 @@ export default function HomeScreen() {
       icon: "alert-circle",
       bg: "#DC2626",
       route: "/(tabs)/complaint",
-    },
-    {
-      title: "Support Chat",
-      sub: "Chat with our team directly",
-      icon: "message-square",
-      bg: "#0E7490",
-      route: "/(tabs)/chat",
-      full: true,
     },
   ];
 
@@ -119,7 +121,7 @@ export default function HomeScreen() {
             <TouchableOpacity
               key={s.label}
               style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => router.push("/my-orders" as never)}
+              onPress={() => router.push("/bookings" as never)}
               activeOpacity={0.8}
             >
               <Text style={[styles.statNumber, { color: s.color }]}>{s.num}</Text>
@@ -134,7 +136,7 @@ export default function HomeScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Our Services</Text>
 
         <View style={styles.servicesGrid}>
-          {services.filter((s) => !s.full).map((service) => (
+          {services.map((service) => (
             <TouchableOpacity
               key={service.title}
               style={[styles.serviceGridCard, { backgroundColor: service.bg }]}
@@ -151,24 +153,21 @@ export default function HomeScreen() {
           ))}
         </View>
 
-        {/* Support chat — full width */}
-        {services.filter((s) => s.full).map((service) => (
-          <TouchableOpacity
-            key={service.title}
-            style={[styles.serviceFullCard, { backgroundColor: service.bg }]}
-            onPress={() => router.push(service.route as Parameters<typeof router.push>[0])}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF18" }]}>
-              <Feather name={service.icon} size={26} color="#FFFFFF" />
-            </View>
-            <View style={styles.serviceFullText}>
-              <Text style={styles.serviceCardTitle}>{service.title}</Text>
-              <Text style={styles.serviceCardSub}>{service.sub}</Text>
-            </View>
-            <Feather name="chevron-right" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
-        ))}
+        {/* WhatsApp Support — full width */}
+        <TouchableOpacity
+          style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
+          onPress={() => openWhatsApp(supportPhone, "Hi K&S Solar Energy, I need support.")}
+          activeOpacity={0.85}
+        >
+          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+            <Feather name="message-circle" size={26} color="#FFFFFF" />
+          </View>
+          <View style={styles.serviceFullText}>
+            <Text style={styles.serviceCardTitle}>WhatsApp Support</Text>
+            <Text style={styles.serviceCardSub}>Chat directly with our team on WhatsApp</Text>
+          </View>
+          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
 
       {/* ── Why clean panels ── */}

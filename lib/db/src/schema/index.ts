@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").notNull().default(false),
   isMaster: boolean("is_master").notNull().default(false),
   inverterBrand: text("inverter_brand"),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

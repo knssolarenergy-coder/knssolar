@@ -43,11 +43,29 @@ Mobile app for K&S Solar Energy — customers can monitor their inverter status 
 - **Inverter Status**: Select inverter brand (Livoltek, Solis, GoodWe, Huawei, Growatt, SolarEdge, Fronius, Deye/Solarman) → WebView opens manufacturer's monitoring portal. No credentials stored in app.
 - **Solar Panel Washing Booking**: Form with customer name, phone, address, city, panel count, panel type, preferred date & time slot, notes. Submitted to backend.
 - **My Orders**: View all submitted booking requests with status (pending/confirmed/completed/cancelled), filterable by status.
-- **Home**: Brand dashboard with service cards and booking stats.
+- **Home**: Brand dashboard with 2×2 service grid (Inverter, Panel Washing, Installation, Complaint) + WhatsApp Support full-width card + booking stats.
+- **WhatsApp Support**: Tapping support card opens WhatsApp with `whatsapp_support` number from settings.
+- **Account Approval**: New registrations are `pending` and cannot log in until an admin approves them. Admin sees pending badge on Users tab.
+- **Admin Panel tabs**: Bookings · Complaints · Users · Settings.
+  - Users tab: list all non-admin accounts, filter by status (pending/approved/rejected), Approve/Reject buttons.
+  - Settings tab: WhatsApp numbers for Booking, Complaint, Installation, and Support.
+
+## Bottom Tab Bar
+
+Only 4 tabs shown: Home, Inverter, My Orders, Admin (admin only).
+Service screens (booking, installation, complaint, chat) still exist as routes but `href: null` hides them from the tab bar — accessed via home page cards.
 
 ## User preferences
 
 _Populate as you build — explicit user instructions worth remembering across sessions._
+
+## Account Status Flow
+
+- `pending` → newly registered, cannot log in
+- `approved` → can log in normally
+- `rejected` → cannot log in (contact support message)
+- Admin (`admin@kssolar.pk`) is always seeded as `approved`
+- **Existing accounts** registered before the approval system was added will be `pending` — admin must approve them via the Users tab.
 
 ## Gotchas
 

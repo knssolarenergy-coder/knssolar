@@ -17,7 +17,7 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * @summary Register a new user
+ * @summary Register a new user (creates pending account)
  */
 export const registerBodyPasswordMin = 6;
 
@@ -47,6 +47,9 @@ export const LoginResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "isAdmin": zod.boolean(),
+  "isMaster": zod.boolean(),
+  "inverterBrand": zod.string().nullish(),
+  "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
 })
@@ -61,6 +64,9 @@ export const GetMeResponse = zod.object({
   "email": zod.string(),
   "phone": zod.string(),
   "isAdmin": zod.boolean(),
+  "isMaster": zod.boolean(),
+  "inverterBrand": zod.string().nullish(),
+  "status": zod.string(),
   "createdAt": zod.coerce.date()
 })
 
@@ -264,6 +270,47 @@ export const UpdateSettingResponse = zod.object({
   "key": zod.string(),
   "value": zod.string(),
   "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get all non-admin users (admin only)
+ */
+export const GetAdminUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "isAdmin": zod.boolean(),
+  "isMaster": zod.boolean(),
+  "inverterBrand": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "createdAt": zod.coerce.date()
+})
+export const GetAdminUsersResponse = zod.array(GetAdminUsersResponseItem)
+
+
+/**
+ * @summary Update a user's account status (admin only)
+ */
+export const UpdateAdminUserStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateAdminUserStatusBody = zod.object({
+  "status": zod.string()
+})
+
+export const UpdateAdminUserStatusResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "isAdmin": zod.boolean(),
+  "isMaster": zod.boolean(),
+  "inverterBrand": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "createdAt": zod.coerce.date()
 })
 
 
