@@ -24,6 +24,8 @@ tags:
     description: User management (admin)
   - name: technicians
     description: Technician management (admin)
+  - name: quotes
+    description: Solar installation quotation requests
 
 paths:
   /healthz:
@@ -704,6 +706,104 @@ paths:
                 items:
                   $ref: "#/components/schemas/ChatMessage"
 
+  /quotes:
+    get:
+      operationId: getQuotes
+      tags: [quotes]
+      summary: Get quotes (own or all for admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createQuote
+      tags: [quotes]
+      summary: Submit a solar installation quotation request
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuoteRequest"
+      responses:
+        "201":
+          description: Quote request submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "400":
+          description: Validation error
+        "401":
+          description: Unauthorized
+
+  /quotes/{id}:
+    get:
+      operationId: getQuoteById
+      tags: [quotes]
+      summary: Get a quote by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quote details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    patch:
+      operationId: updateQuote
+      tags: [quotes]
+      summary: Respond to a quote (admin) or accept/reject (customer)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateQuoteRequest"
+      responses:
+        "200":
+          description: Quote updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "400":
+          description: Invalid request
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
   /chat/admin/{userId}/reply:
     post:
       operationId: sendAdminReply
@@ -1277,3 +1377,112 @@ components:
         - message
         - status
         - createdAt
+
+    Quote:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+          nullable: true
+        customerName:
+          type: string
+        phone:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        propertyType:
+          type: string
+          enum: [house, commercial]
+        monthlyBill:
+          type: string
+        roofArea:
+          type: string
+          nullable: true
+        systemType:
+          type: string
+          enum: [on-grid, hybrid, off-grid, day-time, agri, commercial-system]
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [submitted, under_review, quote_sent, accepted, rejected]
+        systemSize:
+          type: string
+          nullable: true
+        priceEstimate:
+          type: string
+          nullable: true
+        adminNote:
+          type: string
+          nullable: true
+        respondedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - customerName
+        - phone
+        - city
+        - address
+        - propertyType
+        - monthlyBill
+        - systemType
+        - status
+        - createdAt
+
+    CreateQuoteRequest:
+      type: object
+      properties:
+        customerName:
+          type: string
+        phone:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        propertyType:
+          type: string
+          enum: [house, commercial]
+        monthlyBill:
+          type: string
+        roofArea:
+          type: string
+        systemType:
+          type: string
+          enum: [on-grid, hybrid, off-grid, day-time, agri, commercial-system]
+        notes:
+          type: string
+      required:
+        - customerName
+        - phone
+        - city
+        - address
+        - propertyType
+        - monthlyBill
+        - systemType
+
+    UpdateQuoteRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [submitted, under_review, quote_sent, accepted, rejected]
+        systemSize:
+          type: string
+          nullable: true
+        priceEstimate:
+          type: string
+          nullable: true
+        adminNote:
+          type: string
+          nullable: true

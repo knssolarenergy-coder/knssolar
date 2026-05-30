@@ -321,3 +321,104 @@ export interface Complaint {
   createdAt: string;
 }
 
+export type QuotePropertyType = typeof QuotePropertyType[keyof typeof QuotePropertyType];
+
+
+export const QuotePropertyType = {
+  house: 'house',
+  commercial: 'commercial',
+} as const;
+
+export type QuoteSystemType = typeof QuoteSystemType[keyof typeof QuoteSystemType];
+
+
+export const QuoteSystemType = {
+  'on-grid': 'on-grid',
+  hybrid: 'hybrid',
+  'off-grid': 'off-grid',
+  'day-time': 'day-time',
+  agri: 'agri',
+  'commercial-system': 'commercial-system',
+} as const;
+
+export type QuoteStatus = typeof QuoteStatus[keyof typeof QuoteStatus];
+
+
+export const QuoteStatus = {
+  submitted: 'submitted',
+  under_review: 'under_review',
+  quote_sent: 'quote_sent',
+  accepted: 'accepted',
+  rejected: 'rejected',
+} as const;
+
+export interface Quote {
+  id: string;
+  userId?: string | null;
+  customerName: string;
+  phone: string;
+  city: string;
+  address: string;
+  propertyType: QuotePropertyType;
+  monthlyBill: string;
+  roofArea?: string | null;
+  systemType: QuoteSystemType;
+  notes?: string | null;
+  status: QuoteStatus;
+  systemSize?: string | null;
+  priceEstimate?: string | null;
+  adminNote?: string | null;
+  respondedAt?: string | null;
+  createdAt: string;
+}
+
+export type CreateQuoteRequestPropertyType = typeof CreateQuoteRequestPropertyType[keyof typeof CreateQuoteRequestPropertyType];
+
+
+export const CreateQuoteRequestPropertyType = {
+  house: 'house',
+  commercial: 'commercial',
+} as const;
+
+export type CreateQuoteRequestSystemType = typeof CreateQuoteRequestSystemType[keyof typeof CreateQuoteRequestSystemType];
+
+
+export const CreateQuoteRequestSystemType = {
+  'on-grid': 'on-grid',
+  hybrid: 'hybrid',
+  'off-grid': 'off-grid',
+  'day-time': 'day-time',
+  agri: 'agri',
+  'commercial-system': 'commercial-system',
+} as const;
+
+export interface CreateQuoteRequest {
+  customerName: string;
+  phone: string;
+  city: string;
+  address: string;
+  propertyType: CreateQuoteRequestPropertyType;
+  monthlyBill: string;
+  roofArea?: string;
+  systemType: CreateQuoteRequestSystemType;
+  notes?: string;
+}
+
+export type UpdateQuoteRequestStatus = typeof UpdateQuoteRequestStatus[keyof typeof UpdateQuoteRequestStatus];
+
+
+export const UpdateQuoteRequestStatus = {
+  submitted: 'submitted',
+  under_review: 'under_review',
+  quote_sent: 'quote_sent',
+  accepted: 'accepted',
+  rejected: 'rejected',
+} as const;
+
+export interface UpdateQuoteRequest {
+  status?: UpdateQuoteRequestStatus;
+  systemSize?: string | null;
+  priceEstimate?: string | null;
+  adminNote?: string | null;
+}
+

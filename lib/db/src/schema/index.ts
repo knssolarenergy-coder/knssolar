@@ -51,6 +51,26 @@ export const complaints = pgTable("complaints", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const quotes = pgTable("quotes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id"),
+  customerName: text("customer_name").notNull(),
+  phone: text("phone").notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  propertyType: text("property_type").notNull(),
+  monthlyBill: text("monthly_bill").notNull(),
+  roofArea: text("roof_area"),
+  systemType: text("system_type").notNull(),
+  notes: text("notes"),
+  status: text("status").notNull().default("submitted"),
+  systemSize: text("system_size"),
+  priceEstimate: text("price_estimate"),
+  adminNote: text("admin_note"),
+  respondedAt: timestamp("responded_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -77,3 +97,4 @@ export type InsertBooking = z.infer<typeof insertBookingSchema>;
 export type Booking = typeof bookings.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Complaint = typeof complaints.$inferSelect;
+export type Quote = typeof quotes.$inferSelect;

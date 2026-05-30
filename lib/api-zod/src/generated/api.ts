@@ -603,6 +603,110 @@ export const GetAdminUserMessagesResponse = zod.array(GetAdminUserMessagesRespon
 
 
 /**
+ * @summary Get quotes (own or all for admin)
+ */
+export const GetQuotesResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "propertyType": zod.enum(['house', 'commercial']),
+  "monthlyBill": zod.string(),
+  "roofArea": zod.string().nullish(),
+  "systemType": zod.enum(['on-grid', 'hybrid', 'off-grid', 'day-time', 'agri', 'commercial-system']),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['submitted', 'under_review', 'quote_sent', 'accepted', 'rejected']),
+  "systemSize": zod.string().nullish(),
+  "priceEstimate": zod.string().nullish(),
+  "adminNote": zod.string().nullish(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const GetQuotesResponse = zod.array(GetQuotesResponseItem)
+
+
+/**
+ * @summary Submit a solar installation quotation request
+ */
+export const CreateQuoteBody = zod.object({
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "propertyType": zod.enum(['house', 'commercial']),
+  "monthlyBill": zod.string(),
+  "roofArea": zod.string().optional(),
+  "systemType": zod.enum(['on-grid', 'hybrid', 'off-grid', 'day-time', 'agri', 'commercial-system']),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Get a quote by ID
+ */
+export const GetQuoteByIdParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetQuoteByIdResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "propertyType": zod.enum(['house', 'commercial']),
+  "monthlyBill": zod.string(),
+  "roofArea": zod.string().nullish(),
+  "systemType": zod.enum(['on-grid', 'hybrid', 'off-grid', 'day-time', 'agri', 'commercial-system']),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['submitted', 'under_review', 'quote_sent', 'accepted', 'rejected']),
+  "systemSize": zod.string().nullish(),
+  "priceEstimate": zod.string().nullish(),
+  "adminNote": zod.string().nullish(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Respond to a quote (admin) or accept/reject (customer)
+ */
+export const UpdateQuoteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateQuoteBody = zod.object({
+  "status": zod.enum(['submitted', 'under_review', 'quote_sent', 'accepted', 'rejected']).optional(),
+  "systemSize": zod.string().nullish(),
+  "priceEstimate": zod.string().nullish(),
+  "adminNote": zod.string().nullish()
+})
+
+export const UpdateQuoteResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string().nullish(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "propertyType": zod.enum(['house', 'commercial']),
+  "monthlyBill": zod.string(),
+  "roofArea": zod.string().nullish(),
+  "systemType": zod.enum(['on-grid', 'hybrid', 'off-grid', 'day-time', 'agri', 'commercial-system']),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['submitted', 'under_review', 'quote_sent', 'accepted', 'rejected']),
+  "systemSize": zod.string().nullish(),
+  "priceEstimate": zod.string().nullish(),
+  "adminNote": zod.string().nullish(),
+  "respondedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Send admin reply to a user
  */
 export const SendAdminReplyParams = zod.object({

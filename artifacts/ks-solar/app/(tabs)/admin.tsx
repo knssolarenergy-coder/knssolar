@@ -7,12 +7,14 @@ import {
   useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
+  useGetQuotes,
   useGetSettings,
   useGetTechnicians,
   useUpdateAdminUserStatus,
   useUpdateBookingStatus,
   useUpdateComplaint,
   useUpdateComplaintStatus,
+  useUpdateQuote,
   useUpdateSetting,
   useUpdateTechnician,
 } from "@workspace/api-client-react";
@@ -81,7 +83,24 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "technicians" | "users" | "settings";
+type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "settings";
+
+const QUOTE_STATUS_COLORS: Record<string, string> = {
+  submitted:    "#3B82F6",
+  under_review: "#F59E0B",
+  quote_sent:   "#8B5CF6",
+  accepted:     "#10B981",
+  rejected:     "#EF4444",
+};
+
+const QUOTE_SYSTEM_TYPE_LABELS: Record<string, string> = {
+  "on-grid": "On-Grid",
+  "hybrid": "Hybrid",
+  "off-grid": "Off-Grid",
+  "day-time": "Day-Time",
+  "agri": "Agri / Tubewell",
+  "commercial-system": "Commercial",
+};
 
 function formatDate(iso: string) {
   try {
@@ -136,6 +155,7 @@ function AdminContent() {
   const [techEdits, setTechEdits] = useState<Record<string, {name: string; phone: string; saving: boolean}>>({});
   const [bookingTechAssigning, setBookingTechAssigning] = useState<Record<string, boolean>>({});
   const [complaintTechPick, setComplaintTechPick] = useState<Record<string, string | null>>({});
+  const [quoteFormEdits, setQuoteFormEdits] = useState<Record<string, { systemSize: string; priceEstimate: string; adminNote: string; saving: boolean }>>({});
 
   // New technician form
   const [newTechName, setNewTechName] = useState("");
@@ -235,6 +255,14 @@ function AdminContent() {
     isRefetching: refetchingTechnicians,
   } = useGetTechnicians();
 
+  const {
+    data: adminQuotes,
+    refetch: refetchQuotes,
+    isRefetching: refetchingQuotes,
+  } = useGetQuotes({
+    query: { queryKey: ["admin-quotes"], enabled: tab === "quotes" },
+  });
+
   // Mutations
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
@@ -247,6 +275,28 @@ function AdminContent() {
     mutation: {
       onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchComplaints(); },
       onError: () => Alert.alert("Error", "Could not update complaint status"),
+    },
+  });
+
+  const { mutate: respondToQuote } = useUpdateQuote({
+    mutation: {
+      onSuccess: (_data, vars) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setQuoteFormEdits(prev => {
+          const n = { ...prev };
+          if (n[vars.id]) n[vars.id] = { ...n[vars.id], saving: false };
+          return n;
+        });
+        refetchQuotes();
+      },
+      onError: (_err, vars) => {
+        setQuoteFormEdits(prev => {
+          const n = { ...prev };
+          if (n[vars.id]) n[vars.id] = { ...n[vars.id], saving: false };
+          return n;
+        });
+        Alert.alert("Error", "Could not update quote");
+      },
     },
   });
 
@@ -549,9 +599,12 @@ function AdminContent() {
   const totalOpenComplaints = (complaints ?? []).filter((c) => c.status === "open").length;
   const pendingUsers = (adminUsers ?? []).filter((u) => u.status === "pending").length;
 
+  const pendingQuotes = (adminQuotes ?? []).filter(q => q.status === "submitted" || q.status === "under_review").length;
+
   const TAB_CONFIG: { id: Tab; icon: keyof typeof Feather.glyphMap; label: string; badge?: number }[] = [
     { id: "bookings", icon: "list", label: `Bookings${bookings ? ` (${bookings.length})` : ""}` },
     { id: "complaints", icon: "alert-circle", label: `Complaints${complaints ? ` (${complaints.length})` : ""}` },
+    { id: "quotes", icon: "package", label: `Quotes${adminQuotes ? ` (${adminQuotes.length})` : ""}`, badge: pendingQuotes },
     { id: "technicians", icon: "tool", label: `Technicians${technicians ? ` (${technicians.length})` : ""}` },
     { id: "users", icon: "users", label: "Users", badge: pendingUsers },
     { id: "settings", icon: "settings", label: "Settings" },
@@ -861,6 +914,139 @@ function AdminContent() {
             }}
           />
         </>
+      )}
+
+      {/* ── Quotes Tab ── */}
+      {tab === "quotes" && (
+        <FlatList
+          data={adminQuotes ?? []}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refetchingQuotes} onRefresh={refetchQuotes} tintColor={colors.secondary} />}
+          ListEmptyComponent={<View style={styles.emptyState}><Feather name="package" size={40} color={colors.mutedForeground} /><Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No quotation requests yet</Text></View>}
+          renderItem={({ item }) => {
+            const sc = QUOTE_STATUS_COLORS[item.status] ?? "#64748B";
+            const isExpanded = expandedId === item.id;
+            const form = quoteFormEdits[item.id] ?? { systemSize: item.systemSize ?? "", priceEstimate: item.priceEstimate ?? "", adminNote: item.adminNote ?? "", saving: false };
+            const sysLabel = QUOTE_SYSTEM_TYPE_LABELS[item.systemType] ?? item.systemType;
+            const statusLabel = (item.status.charAt(0).toUpperCase() + item.status.slice(1)).replace("_", " ");
+
+            function saveQuoteResponse(newStatus?: string) {
+              setQuoteFormEdits(prev => ({ ...prev, [item.id]: { ...form, saving: true } }));
+              respondToQuote({
+                id: item.id,
+                data: {
+                  systemSize: form.systemSize.trim() || undefined,
+                  priceEstimate: form.priceEstimate.trim() || undefined,
+                  adminNote: form.adminNote.trim() || undefined,
+                  ...(newStatus ? { status: newStatus as any } : {}),
+                },
+              });
+            }
+
+            return (
+              <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <TouchableOpacity style={styles.cardHeader} onPress={() => toggleExpand(item.id)} activeOpacity={0.7}>
+                  <View style={[styles.cardIconWrap, { backgroundColor: sc + "18" }]}>
+                    <Feather name="package" size={18} color={sc} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{sysLabel} · {item.city} · {formatDate(item.createdAt)}</Text>
+                  </View>
+                  <View style={{ alignItems: "flex-end", gap: 6 }}>
+                    <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                      <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                      <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
+                    </View>
+                    <Feather name={isExpanded ? "chevron-up" : "chevron-down"} size={14} color={colors.mutedForeground} />
+                  </View>
+                </TouchableOpacity>
+
+                {isExpanded && (
+                  <View style={[styles.expandedSection, { borderTopColor: colors.border }]}>
+                    <Text style={[styles.sectionLabel, { color: colors.secondary }]}>Customer</Text>
+                    <InfoRow icon="user" label="Name" value={item.customerName} colors={colors} />
+                    <InfoRow icon="phone" label="Phone" value={item.phone} colors={colors} />
+                    <InfoRow icon="map-pin" label="City" value={item.city} colors={colors} />
+                    <InfoRow icon="navigation" label="Address" value={item.address} colors={colors} />
+
+                    <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 8 }]}>Requirements</Text>
+                    <InfoRow icon="home" label="Property Type" value={item.propertyType === "house" ? "Residential / House" : "Commercial"} colors={colors} />
+                    <InfoRow icon="zap" label="System Type" value={sysLabel} colors={colors} />
+                    <InfoRow icon="dollar-sign" label="Monthly Bill" value={item.monthlyBill} colors={colors} />
+                    {item.roofArea ? <InfoRow icon="maximize" label="Roof Area" value={item.roofArea} colors={colors} /> : null}
+                    {item.notes ? <InfoRow icon="file-text" label="Notes" value={item.notes} colors={colors} /> : null}
+
+                    <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 8 }]}>Admin Response</Text>
+
+                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border, marginBottom: 8 }]}>
+                      <Feather name="zap" size={13} color={colors.mutedForeground} />
+                      <TextInput
+                        style={[styles.techInput, { color: colors.foreground }]}
+                        value={quoteFormEdits[item.id]?.systemSize ?? item.systemSize ?? ""}
+                        onChangeText={(v) => setQuoteFormEdits(prev => ({ ...prev, [item.id]: { ...form, systemSize: v } }))}
+                        placeholder="Recommended system size (e.g. 10 kW)"
+                        placeholderTextColor={colors.mutedForeground}
+                      />
+                    </View>
+                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border, marginBottom: 8 }]}>
+                      <Feather name="tag" size={13} color={colors.mutedForeground} />
+                      <TextInput
+                        style={[styles.techInput, { color: colors.foreground }]}
+                        value={quoteFormEdits[item.id]?.priceEstimate ?? item.priceEstimate ?? ""}
+                        onChangeText={(v) => setQuoteFormEdits(prev => ({ ...prev, [item.id]: { ...form, priceEstimate: v } }))}
+                        placeholder="Price estimate (e.g. Rs. 950,000)"
+                        placeholderTextColor={colors.mutedForeground}
+                      />
+                    </View>
+                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border, marginBottom: 8 }]}>
+                      <Feather name="message-square" size={13} color={colors.mutedForeground} />
+                      <TextInput
+                        style={[styles.techInput, { color: colors.foreground }]}
+                        value={quoteFormEdits[item.id]?.adminNote ?? item.adminNote ?? ""}
+                        onChangeText={(v) => setQuoteFormEdits(prev => ({ ...prev, [item.id]: { ...form, adminNote: v } }))}
+                        placeholder="Admin note (optional)"
+                        placeholderTextColor={colors.mutedForeground}
+                      />
+                    </View>
+
+                    <TouchableOpacity
+                      style={[styles.techSaveBtn, { backgroundColor: colors.secondary, alignSelf: "flex-start", marginBottom: 4, opacity: form.saving ? 0.6 : 1 }]}
+                      onPress={() => saveQuoteResponse()}
+                      disabled={form.saving}
+                      activeOpacity={0.85}
+                    >
+                      {form.saving
+                        ? <ActivityIndicator size="small" color="#FFFFFF" />
+                        : <><Feather name="save" size={13} color="#FFFFFF" /><Text style={styles.techSaveBtnText}>Save Response</Text></>
+                      }
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
+                  {(["submitted", "under_review", "quote_sent", "accepted", "rejected"] as const).map((s) => {
+                    const c = QUOTE_STATUS_COLORS[s] ?? "#64748B";
+                    const isCurrent = item.status === s;
+                    const slabel = s.replace("_", " ").charAt(0).toUpperCase() + s.replace("_", " ").slice(1);
+                    return (
+                      <TouchableOpacity
+                        key={s}
+                        style={[styles.actionBtn, { backgroundColor: isCurrent ? c : c + "18", borderColor: isCurrent ? c : c + "44" }]}
+                        onPress={() => { if (!isCurrent) respondToQuote({ id: item.id, data: { status: s } }); }}
+                        disabled={isCurrent}
+                      >
+                        <Text style={[styles.actionBtnText, { color: isCurrent ? "#FFFFFF" : c }]}>{slabel}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          }}
+        />
       )}
 
       {/* ── Technicians Tab ── */}

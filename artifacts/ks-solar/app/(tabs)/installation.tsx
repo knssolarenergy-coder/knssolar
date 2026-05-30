@@ -1,10 +1,10 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetSettings } from "@workspace/api-client-react";
+import { useCreateQuote } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
-  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -15,89 +15,117 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/context/AuthContext";
+import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
 
 const hapticSelection = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
 const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
 
-type InstallationType = {
-  id: string;
-  label: string;
-  shortLabel: string;
-  icon: keyof typeof Feather.glyphMap;
-  color: string;
-  desc: string;
-};
+type PropertyType = "house" | "commercial";
+type SystemType = "on-grid" | "hybrid" | "off-grid" | "day-time" | "agri" | "commercial-system";
 
-const INSTALLATION_TYPES: InstallationType[] = [
-  {
-    id: "Hybrid Solar System",
-    label: "Hybrid Solar\nInstallation",
-    shortLabel: "Hybrid Solar",
-    icon: "zap",
-    color: "#8B5CF6",
-    desc: "Grid + battery backup for 24/7 power",
-  },
-  {
-    id: "ON-GRID Solar System",
-    label: "ON-GRID Solar\nInstallation",
-    shortLabel: "ON-GRID Solar",
-    icon: "sun",
-    color: "#F59E0B",
-    desc: "Grid-tied system, reduce electricity bills",
-  },
-  {
-    id: "OFF-GRID Solar System",
-    label: "OFF-GRID Solar\nInstallation",
-    shortLabel: "OFF-GRID Solar",
-    icon: "battery",
-    color: "#10B981",
-    desc: "Fully independent from the grid",
-  },
-  {
-    id: "Only Day Time Solar System",
-    label: "Only Day Time\nSolar Installation",
-    shortLabel: "Day Time Solar",
-    icon: "clock",
-    color: "#0EA5E9",
-    desc: "Daytime-only solar power, no battery needed",
-  },
-  {
-    id: "Agri Solar System",
-    label: "Agri Solar\nInstallation",
-    shortLabel: "Agri Solar",
-    icon: "droplet",
-    color: "#3B82F6",
-    desc: "Tubewell & agricultural power solutions",
-  },
-  {
-    id: "Commercial Solar System",
-    label: "Commercial Solar\nInstallation",
-    shortLabel: "Commercial Solar",
-    icon: "briefcase",
-    color: "#EF4444",
-    desc: "Large-scale commercial & industrial setups",
-  },
+const PROPERTY_TYPES: { id: PropertyType; label: string; icon: keyof typeof Feather.glyphMap; color: string; desc: string }[] = [
+  { id: "house", label: "Residential / House", icon: "home", color: "#1E3A5F", desc: "Single family home, villa, or residential property" },
+  { id: "commercial", label: "Commercial Property", icon: "briefcase", color: "#7C3AED", desc: "Office, factory, shop, or commercial building" },
 ];
 
-const KW_PRESETS = ["3", "5", "7", "10", "15", "20", "25", "30", "50", "100"];
+const SYSTEM_TYPES: { id: SystemType; label: string; icon: keyof typeof Feather.glyphMap; color: string; desc: string }[] = [
+  { id: "on-grid", label: "On-Grid", icon: "sun", color: "#F59E0B", desc: "Grid-tied, reduces electricity bills" },
+  { id: "hybrid", label: "Hybrid", icon: "zap", color: "#8B5CF6", desc: "Grid + battery backup for 24/7 power" },
+  { id: "off-grid", label: "Off-Grid", icon: "battery", color: "#10B981", desc: "Fully independent from the grid" },
+  { id: "day-time", label: "Day-Time Only", icon: "clock", color: "#0EA5E9", desc: "Daytime power, no battery" },
+  { id: "agri", label: "Agri / Tubewell", icon: "droplet", color: "#3B82F6", desc: "Agriculture & tubewell solutions" },
+  { id: "commercial-system", label: "Commercial Scale", icon: "layout", color: "#EF4444", desc: "Large-scale commercial setup" },
+];
 
 export default function InstallationScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const { user } = useAuth();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [selectedType, setSelectedType] = useState<InstallationType | null>(null);
-  const [kilowatt, setKilowatt] = useState("");
-  const [customKw, setCustomKw] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [propertyType, setPropertyType] = useState<PropertyType | null>(null);
+  const [systemType, setSystemType] = useState<SystemType | null>(null);
+  const [monthlyBill, setMonthlyBill] = useState("");
+  const [roofArea, setRoofArea] = useState("");
+  const [notes, setNotes] = useState("");
+  const [customerName, setCustomerName] = useState(user?.name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
-  const { data: settingsData } = useGetSettings();
-  const installationWA = settingsData?.find((s) => s.key === "whatsapp_installation")?.value ?? "";
+  const { mutate: createQuote, isPending: submitting } = useCreateQuote({
+    mutation: {
+      onSuccess: () => {
+        hapticSuccess();
+        setSubmitted(true);
+      },
+      onError: (err: any) => {
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not submit request. Please try again.");
+      },
+    },
+  });
+
+  if (!user) {
+    return (
+      <LoginPrompt
+        icon="tool"
+        title="Solar Installation"
+        message="Login to request a solar installation quotation. Our team will review your requirements and respond with a tailored quote."
+      />
+    );
+  }
+
+  if (submitted) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#7C3AED" }]}>
+          <Text style={styles.headerTitle}>Solar Installation</Text>
+          <Text style={styles.headerSub}>Quotation Request</Text>
+        </View>
+        <ScrollView contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
+          <View style={[styles.successCard, { backgroundColor: colors.card, borderColor: "#10B98140" }]}>
+            <View style={[styles.successIcon, { backgroundColor: "#10B98118" }]}>
+              <Feather name="check-circle" size={48} color="#10B981" />
+            </View>
+            <Text style={[styles.successTitle, { color: colors.foreground }]}>Request Submitted!</Text>
+            <Text style={[styles.successMsg, { color: colors.mutedForeground }]}>
+              Your solar installation quotation request has been received. Our team will review your requirements and respond with a tailored quote shortly.
+            </Text>
+            <View style={[styles.successInfoRow, { backgroundColor: "#7C3AED10", borderColor: "#7C3AED30" }]}>
+              <Feather name="clock" size={14} color="#7C3AED" />
+              <Text style={[styles.successInfoText, { color: colors.mutedForeground }]}>
+                Expected response within <Text style={{ color: "#7C3AED", fontFamily: "Inter_700Bold" }}>24–48 hours</Text>
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={[styles.viewQuotesBtn, { backgroundColor: "#7C3AED" }]}
+            onPress={() => router.push("/(tabs)/bookings" as never)}
+            activeOpacity={0.85}
+          >
+            <Feather name="list" size={16} color="#FFFFFF" />
+            <Text style={styles.viewQuotesBtnText}>View My Quotes</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.newRequestLink}
+            onPress={() => {
+              setSubmitted(false); setStep(1);
+              setPropertyType(null); setSystemType(null);
+              setMonthlyBill(""); setRoofArea(""); setNotes("");
+              setCity(""); setAddress("");
+            }}
+          >
+            <Text style={[styles.newRequestLinkText, { color: colors.mutedForeground }]}>Submit another request</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+  }
 
   function goBack() {
     hapticSelection();
@@ -105,74 +133,47 @@ export default function InstallationScreen() {
     else if (step === 3) setStep(2);
   }
 
-  function handleTypeSelect(type: InstallationType) {
+  function handleStep1Next() {
+    if (!propertyType) { Alert.alert("Required", "Please select a property type"); return; }
+    if (!systemType) { Alert.alert("Required", "Please select a preferred system type"); return; }
     hapticSelection();
-    setSelectedType(type);
-    setTimeout(() => setStep(2), 200);
+    setStep(2);
   }
 
-  function handleKwNext() {
-    const kw = customKw.trim() || kilowatt;
-    if (!kw) {
-      Alert.alert("Required", "Please select or enter your required system size in kW");
-      return;
-    }
+  function handleStep2Next() {
+    if (!monthlyBill.trim()) { Alert.alert("Required", "Please enter your average monthly electricity bill"); return; }
     hapticSelection();
-    if (customKw.trim()) setKilowatt(customKw.trim());
     setStep(3);
   }
 
   function handleSubmit() {
-    if (!customerName.trim()) {
-      Alert.alert("Required", "Please enter your full name");
-      return;
-    }
-    if (!phone.trim()) {
-      Alert.alert("Required", "Please enter your phone number");
-      return;
-    }
-    if (!address.trim()) {
-      Alert.alert("Required", "Please enter your address");
-      return;
-    }
-    if (!installationWA) {
-      Alert.alert("Unavailable", "WhatsApp contact is not configured yet. Please contact us directly.");
-      return;
-    }
+    if (!customerName.trim()) { Alert.alert("Required", "Please enter your full name"); return; }
+    if (!phone.trim()) { Alert.alert("Required", "Please enter your phone number"); return; }
+    if (!city.trim()) { Alert.alert("Required", "Please enter your city"); return; }
+    if (!address.trim()) { Alert.alert("Required", "Please enter your address"); return; }
 
-    hapticSuccess();
-
-    const kw = customKw.trim() || kilowatt;
-    const clean = installationWA.replace(/\D/g, "");
-    const msg =
-      `Hello K&S Solar Energy! ☀️\n\nSolar Installation Inquiry:\n` +
-      `• System Type: ${selectedType?.id}\n` +
-      `• System Size: ${kw} kW\n` +
-      `• Name: ${customerName.trim()}\n` +
-      `• Phone: ${phone.trim()}\n` +
-      `• Address: ${address.trim()}\n\n` +
-      `Please provide a quotation. Thank you!`;
-
-    Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() =>
-      Alert.alert("Error", "Could not open WhatsApp. Please try again."),
-    );
+    createQuote({
+      data: {
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        city: city.trim(),
+        address: address.trim(),
+        propertyType: propertyType!,
+        monthlyBill: monthlyBill.trim(),
+        roofArea: roofArea.trim() || undefined,
+        systemType: systemType!,
+        notes: notes.trim() || undefined,
+      },
+    });
   }
 
-  function handleReset() {
-    hapticSelection();
-    setStep(1);
-    setSelectedType(null);
-    setKilowatt("");
-    setCustomKw("");
-    setCustomerName("");
-    setPhone("");
-    setAddress("");
-  }
+  const selectedProp = PROPERTY_TYPES.find(p => p.id === propertyType);
+  const selectedSys = SYSTEM_TYPES.find(s => s.id === systemType);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* ── Header ── */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.primary }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#7C3AED" }]}>
         <View style={styles.headerRow}>
           {step > 1 ? (
             <TouchableOpacity style={styles.backBtn} onPress={goBack} activeOpacity={0.7}>
@@ -184,209 +185,203 @@ export default function InstallationScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>Solar Installation</Text>
             <Text style={styles.headerSub}>
-              {step === 1
-                ? "Select your installation type"
-                : step === 2
-                  ? "System size (kW)"
-                  : "Contact details"}
+              {step === 1 ? "Property & system type" : step === 2 ? "Requirements" : "Contact details"}
             </Text>
           </View>
           <View style={[styles.stepBadge, { backgroundColor: "#FFFFFF22" }]}>
             <Text style={styles.stepBadgeText}>{step}/3</Text>
           </View>
         </View>
-
-        {/* Progress bar */}
         <View style={[styles.progressBar, { backgroundColor: "#FFFFFF22" }]}>
-          <View style={[styles.progressFill, { width: `${(step / 3) * 100}%`, backgroundColor: "#FFFFFF" }]} />
+          <View style={[styles.progressFill, { width: `${(step / 3) * 100}%` as `${number}%` }]} />
         </View>
       </View>
 
-      {/* ── Step 1: Installation Type ── */}
+      {/* Step 1: Property type + System type */}
       {step === 1 && (
-        <ScrollView
-          contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={[styles.stepTitle, { color: colors.foreground }]}>
-            What type of solar system do you need?
-          </Text>
-          <Text style={[styles.stepHint, { color: colors.mutedForeground }]}>
-            Tap to select and proceed to the next step.
-          </Text>
-          <View style={styles.typeGrid}>
-            {INSTALLATION_TYPES.map((type) => (
-              <TouchableOpacity
-                key={type.id}
-                style={[
-                  styles.typeCard,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: selectedType?.id === type.id ? type.color : colors.border,
-                    borderWidth: selectedType?.id === type.id ? 2 : 1,
-                  },
-                ]}
-                onPress={() => handleTypeSelect(type)}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.typeIconWrap, { backgroundColor: type.color + "18" }]}>
-                  <Feather name={type.icon} size={26} color={type.color} />
-                </View>
-                <Text style={[styles.typeLabel, { color: colors.foreground }]}>{type.label}</Text>
-                <Text style={[styles.typeDesc, { color: colors.mutedForeground }]}>{type.desc}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      )}
-
-      {/* ── Step 2: Kilowatt ── */}
-      {step === 2 && (
-        <KeyboardAwareScrollView
-          contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Selected type recap */}
-          {selectedType && (
-            <View style={[styles.recapPill, { backgroundColor: selectedType.color + "18", borderColor: selectedType.color + "44" }]}>
-              <Feather name={selectedType.icon} size={14} color={selectedType.color} />
-              <Text style={[styles.recapPillText, { color: selectedType.color }]}>{selectedType.shortLabel}</Text>
-              <TouchableOpacity onPress={() => setStep(1)}>
-                <Text style={[styles.recapChange, { color: selectedType.color }]}>Change</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <Text style={[styles.stepTitle, { color: colors.foreground }]}>
-            How many kilowatts (kW) do you need?
-          </Text>
-          <Text style={[styles.stepHint, { color: colors.mutedForeground }]}>
-            Tap a preset or enter a custom value below.
-          </Text>
-
-          {/* Preset buttons */}
-          <View style={styles.kwGrid}>
-            {KW_PRESETS.map((kw) => {
-              const active = kilowatt === kw && !customKw;
+        <ScrollView contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.stepTitle, { color: colors.foreground }]}>What kind of property?</Text>
+          <View style={styles.propertyRow}>
+            {PROPERTY_TYPES.map((p) => {
+              const active = propertyType === p.id;
               return (
                 <TouchableOpacity
-                  key={kw}
-                  style={[
-                    styles.kwBtn,
-                    {
-                      backgroundColor: active ? colors.primary : colors.card,
-                      borderColor: active ? colors.primary : colors.border,
-                    },
-                  ]}
-                  onPress={() => {
-                    hapticSelection();
-                    setKilowatt(kw);
-                    setCustomKw("");
-                  }}
+                  key={p.id}
+                  style={[styles.propertyCard, { backgroundColor: colors.card, borderColor: active ? p.color : colors.border, borderWidth: active ? 2 : 1 }]}
+                  onPress={() => { hapticSelection(); setPropertyType(p.id); }}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.kwBtnText, { color: active ? "#FFFFFF" : colors.foreground }]}>
-                    {kw} kW
-                  </Text>
+                  <View style={[styles.propertyIcon, { backgroundColor: p.color + "18" }]}>
+                    <Feather name={p.icon} size={24} color={p.color} />
+                  </View>
+                  <Text style={[styles.propertyLabel, { color: colors.foreground }]}>{p.label}</Text>
+                  <Text style={[styles.propertyDesc, { color: colors.mutedForeground }]}>{p.desc}</Text>
+                  {active && (
+                    <View style={[styles.propertyCheck, { backgroundColor: p.color }]}>
+                      <Feather name="check" size={10} color="#FFFFFF" />
+                    </View>
+                  )}
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          {/* Custom kW input */}
-          <View style={[styles.customKwCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Custom Size</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="sliders" size={16} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={customKw}
-                onChangeText={(v) => {
-                  setCustomKw(v);
-                  if (v) setKilowatt("");
-                }}
-                placeholder="e.g. 12"
-                placeholderTextColor={colors.mutedForeground}
-                keyboardType="numeric"
-                maxLength={6}
-              />
-              <Text style={[styles.kwUnit, { color: colors.mutedForeground }]}>kW</Text>
+          <Text style={[styles.stepTitle, { color: colors.foreground, marginTop: 8 }]}>Preferred system type</Text>
+          <View style={styles.systemGrid}>
+            {SYSTEM_TYPES.map((s) => {
+              const active = systemType === s.id;
+              return (
+                <TouchableOpacity
+                  key={s.id}
+                  style={[styles.systemCard, { backgroundColor: colors.card, borderColor: active ? s.color : colors.border, borderWidth: active ? 2 : 1 }]}
+                  onPress={() => { hapticSelection(); setSystemType(s.id); }}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.systemIcon, { backgroundColor: s.color + "18" }]}>
+                    <Feather name={s.icon} size={20} color={s.color} />
+                  </View>
+                  <Text style={[styles.systemLabel, { color: colors.foreground }]}>{s.label}</Text>
+                  <Text style={[styles.systemDesc, { color: colors.mutedForeground }]}>{s.desc}</Text>
+                  {active && (
+                    <View style={[styles.systemCheck, { backgroundColor: s.color }]}>
+                      <Feather name="check" size={9} color="#FFFFFF" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#7C3AED" }]} onPress={handleStep1Next} activeOpacity={0.85}>
+            <Text style={styles.nextBtnText}>Continue</Text>
+            <Feather name="arrow-right" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+
+      {/* Step 2: Bill, roof area, notes */}
+      {step === 2 && (
+        <KeyboardAwareScrollView contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.recapRow}>
+            {selectedProp && (
+              <View style={[styles.recapPill, { backgroundColor: selectedProp.color + "15", borderColor: selectedProp.color + "44" }]}>
+                <Feather name={selectedProp.icon} size={12} color={selectedProp.color} />
+                <Text style={[styles.recapText, { color: selectedProp.color }]}>{selectedProp.label}</Text>
+              </View>
+            )}
+            {selectedSys && (
+              <View style={[styles.recapPill, { backgroundColor: selectedSys.color + "15", borderColor: selectedSys.color + "44" }]}>
+                <Feather name={selectedSys.icon} size={12} color={selectedSys.color} />
+                <Text style={[styles.recapText, { color: selectedSys.color }]}>{selectedSys.label}</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={[styles.stepTitle, { color: colors.foreground }]}>Your requirements</Text>
+
+          <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Monthly Electricity Bill <Text style={{ color: "#EF4444" }}>*</Text></Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="dollar-sign" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={monthlyBill}
+                  onChangeText={setMonthlyBill}
+                  placeholder="e.g. Rs. 8,000 / month"
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
+                Roof / Installation Area <Text style={[styles.optional, { color: colors.mutedForeground }]}>(optional)</Text>
+              </Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="maximize" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={roofArea}
+                  onChangeText={setRoofArea}
+                  placeholder="e.g. 1000 sq ft"
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>
+                Additional Notes <Text style={[styles.optional, { color: colors.mutedForeground }]}>(optional)</Text>
+              </Text>
+              <View style={[styles.textAreaRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <TextInput
+                  style={[styles.textArea, { color: colors.foreground }]}
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Any special requirements, existing system info, etc."
+                  placeholderTextColor={colors.mutedForeground}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                />
+              </View>
             </View>
           </View>
 
-          {/* Selected indicator */}
-          {(kilowatt || customKw.trim()) ? (
-            <View style={[styles.selectedKwPill, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}>
-              <Feather name="check-circle" size={14} color={colors.primary} />
-              <Text style={[styles.selectedKwText, { color: colors.primary }]}>
-                Selected: <Text style={{ fontFamily: "Inter_700Bold" }}>{customKw.trim() || kilowatt} kW</Text>
-              </Text>
-            </View>
-          ) : null}
-
-          <TouchableOpacity
-            style={[styles.nextBtn, { backgroundColor: colors.primary }]}
-            onPress={handleKwNext}
-            activeOpacity={0.85}
-          >
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#7C3AED" }]} onPress={handleStep2Next} activeOpacity={0.85}>
             <Text style={styles.nextBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </KeyboardAwareScrollView>
       )}
 
-      {/* ── Step 3: Contact Details ── */}
+      {/* Step 3: Contact + Submit */}
       {step === 3 && (
-        <KeyboardAwareScrollView
-          contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Recap pills */}
+        <KeyboardAwareScrollView contentContainerStyle={[styles.stepContent, { paddingBottom: bottomPad + 32 }]} showsVerticalScrollIndicator={false}>
           <View style={styles.recapRow}>
-            {selectedType && (
-              <View style={[styles.recapPill, { backgroundColor: selectedType.color + "18", borderColor: selectedType.color + "44", flex: 0 }]}>
-                <Feather name={selectedType.icon} size={13} color={selectedType.color} />
-                <Text style={[styles.recapPillText, { color: selectedType.color }]}>{selectedType.shortLabel}</Text>
+            {selectedProp && (
+              <View style={[styles.recapPill, { backgroundColor: selectedProp.color + "15", borderColor: selectedProp.color + "44" }]}>
+                <Feather name={selectedProp.icon} size={12} color={selectedProp.color} />
+                <Text style={[styles.recapText, { color: selectedProp.color }]}>{selectedProp.label}</Text>
               </View>
             )}
-            <View style={[styles.recapPill, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40", flex: 0 }]}>
-              <Feather name="sliders" size={13} color={colors.primary} />
-              <Text style={[styles.recapPillText, { color: colors.primary }]}>
-                {customKw.trim() || kilowatt} kW
-              </Text>
-            </View>
+            {selectedSys && (
+              <View style={[styles.recapPill, { backgroundColor: selectedSys.color + "15", borderColor: selectedSys.color + "44" }]}>
+                <Feather name={selectedSys.icon} size={12} color={selectedSys.color} />
+                <Text style={[styles.recapText, { color: selectedSys.color }]}>{selectedSys.label}</Text>
+              </View>
+            )}
+            {monthlyBill ? (
+              <View style={[styles.recapPill, { backgroundColor: "#10B98115", borderColor: "#10B98140" }]}>
+                <Feather name="dollar-sign" size={12} color="#10B981" />
+                <Text style={[styles.recapText, { color: "#10B981" }]}>{monthlyBill}</Text>
+              </View>
+            ) : null}
           </View>
 
-          <Text style={[styles.stepTitle, { color: colors.foreground }]}>
-            Your contact details
-          </Text>
-          <Text style={[styles.stepHint, { color: colors.mutedForeground }]}>
-            We'll use these details to prepare your quotation.
-          </Text>
+          <Text style={[styles.stepTitle, { color: colors.foreground }]}>Contact details</Text>
 
-          {/* Form */}
           <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {/* Name */}
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Full Name</Text>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Full Name <Text style={{ color: "#EF4444" }}>*</Text></Text>
               <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name="user" size={16} color={colors.mutedForeground} />
+                <Feather name="user" size={15} color={colors.mutedForeground} />
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
                   value={customerName}
                   onChangeText={setCustomerName}
-                  placeholder="Muhammad Ali"
+                  placeholder="Your full name"
                   placeholderTextColor={colors.mutedForeground}
                   autoCapitalize="words"
                 />
               </View>
             </View>
 
-            {/* Phone */}
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Phone Number</Text>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Phone Number <Text style={{ color: "#EF4444" }}>*</Text></Text>
               <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name="phone" size={16} color={colors.mutedForeground} />
+                <Feather name="phone" size={15} color={colors.mutedForeground} />
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
                   value={phone}
@@ -398,48 +393,47 @@ export default function InstallationScreen() {
               </View>
             </View>
 
-            {/* Address */}
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Address / City</Text>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>City <Text style={{ color: "#EF4444" }}>*</Text></Text>
               <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name="map-pin" size={16} color={colors.mutedForeground} />
+                <Feather name="map-pin" size={15} color={colors.mutedForeground} />
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
+                  value={city}
+                  onChangeText={setCity}
+                  placeholder="e.g. Lahore"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground }]}>Address <Text style={{ color: "#EF4444" }}>*</Text></Text>
+              <View style={[styles.textAreaRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <TextInput
+                  style={[styles.textArea, { color: colors.foreground }]}
                   value={address}
                   onChangeText={setAddress}
-                  placeholder="House No, Street, City"
+                  placeholder="House No, Street, Area"
                   placeholderTextColor={colors.mutedForeground}
+                  multiline
+                  numberOfLines={2}
+                  textAlignVertical="top"
                   autoCapitalize="words"
                 />
               </View>
             </View>
           </View>
 
-          {/* WhatsApp info box */}
-          <View style={[styles.waInfoBox, { backgroundColor: "#25D36614", borderColor: "#25D36640" }]}>
-            <Feather name="message-circle" size={16} color="#25D366" />
-            <Text style={[styles.waInfoText, { color: colors.mutedForeground }]}>
-              Tapping "Get Quotation" will open{" "}
-              <Text style={{ color: "#25D366", fontFamily: "Inter_600SemiBold" }}>WhatsApp</Text>{" "}
-              with your inquiry pre-filled. Our team will respond within 24 hours.
-            </Text>
-          </View>
-
-          {/* Submit button */}
           <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: "#25D366" }]}
+            style={[styles.submitBtn, { backgroundColor: "#7C3AED", opacity: submitting ? 0.7 : 1 }]}
             onPress={handleSubmit}
+            disabled={submitting}
             activeOpacity={0.85}
           >
-            <Feather name="message-circle" size={18} color="#FFFFFF" />
-            <Text style={styles.submitBtnText}>Get Quotation via WhatsApp</Text>
-          </TouchableOpacity>
-
-          {/* Reset link */}
-          <TouchableOpacity style={styles.resetLink} onPress={handleReset}>
-            <Text style={[styles.resetLinkText, { color: colors.mutedForeground }]}>
-              Start over
-            </Text>
+            <Feather name="send" size={18} color="#FFFFFF" />
+            <Text style={styles.submitBtnText}>{submitting ? "Submitting…" : "Submit Quotation Request"}</Text>
           </TouchableOpacity>
         </KeyboardAwareScrollView>
       )}
@@ -454,88 +448,87 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   headerTitle: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
   headerSub: { color: "#FFFFFFCC", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
-  stepBadge: {
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
-  },
+  stepBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   stepBadgeText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_700Bold" },
-  progressBar: {
-    height: 4, borderRadius: 2, overflow: "hidden",
-  },
-  progressFill: { height: "100%", borderRadius: 2 },
+  progressBar: { height: 4, borderRadius: 2, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 2, backgroundColor: "#FFFFFF" },
   stepContent: { padding: 20, gap: 16 },
-  stepTitle: { fontSize: 20, fontFamily: "Inter_700Bold", lineHeight: 28 },
-  stepHint: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: -8 },
-  // Step 1 - Type grid
-  typeGrid: { gap: 12 },
-  typeCard: {
-    borderRadius: 16, borderWidth: 1, padding: 16,
-    flexDirection: "row", alignItems: "center", gap: 14,
+  stepTitle: { fontSize: 18, fontFamily: "Inter_700Bold", lineHeight: 26 },
+  propertyRow: { flexDirection: "row", gap: 12 },
+  propertyCard: {
+    flex: 1, borderRadius: 16, padding: 14, gap: 8, position: "relative",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
   },
-  typeIconWrap: {
-    width: 54, height: 54, borderRadius: 16,
+  propertyIcon: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  propertyLabel: { fontSize: 13, fontFamily: "Inter_700Bold", lineHeight: 18 },
+  propertyDesc: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  propertyCheck: {
+    position: "absolute", top: 10, right: 10,
+    width: 18, height: 18, borderRadius: 9,
     alignItems: "center", justifyContent: "center",
   },
-  typeLabel: {
-    fontSize: 14, fontFamily: "Inter_700Bold", lineHeight: 20, flex: 1,
+  systemGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  systemCard: {
+    width: "47%", borderRadius: 14, padding: 12, gap: 6, position: "relative",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
   },
-  typeDesc: {
-    fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16, flex: 1,
+  systemIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  systemLabel: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  systemDesc: { fontSize: 10, fontFamily: "Inter_400Regular", lineHeight: 15 },
+  systemCheck: {
+    position: "absolute", top: 8, right: 8,
+    width: 16, height: 16, borderRadius: 8,
+    alignItems: "center", justifyContent: "center",
   },
-  // Step 2 - kW
-  recapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 4 },
+  recapRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   recapPill: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1,
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, borderWidth: 1,
   },
-  recapPillText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  recapChange: { fontSize: 12, fontFamily: "Inter_600SemiBold", marginLeft: 4, opacity: 0.8 },
-  kwGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  kwBtn: {
-    paddingHorizontal: 16, paddingVertical: 10,
-    borderRadius: 12, borderWidth: 1, minWidth: 72,
-    alignItems: "center",
-  },
-  kwBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  customKwCard: {
-    borderRadius: 14, borderWidth: 1, padding: 14, gap: 10,
-  },
-  fieldGroup: { gap: 8 },
-  fieldLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  inputRow: {
-    flexDirection: "row", alignItems: "center", borderRadius: 12,
-    borderWidth: 1, paddingHorizontal: 12, paddingVertical: 12, gap: 10,
-  },
-  input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0 },
-  kwUnit: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  selectedKwPill: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1,
-    alignSelf: "flex-start",
-  },
-  selectedKwText: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  nextBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 15, borderRadius: 14, marginTop: 4,
-  },
-  nextBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
-  // Step 3 - Contact
+  recapText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   formCard: {
     borderRadius: 18, borderWidth: 1, padding: 16, gap: 16,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
   },
-  waInfoBox: {
-    flexDirection: "row", alignItems: "flex-start", gap: 10,
-    borderRadius: 12, borderWidth: 1, padding: 12,
+  fieldGroup: { gap: 8 },
+  fieldLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  optional: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  inputRow: {
+    flexDirection: "row", alignItems: "center", borderRadius: 12,
+    borderWidth: 1, paddingHorizontal: 12, paddingVertical: 12, gap: 10,
   },
-  waInfoText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  input: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0 },
+  textAreaRow: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 },
+  textArea: { fontSize: 14, fontFamily: "Inter_400Regular", minHeight: 72, padding: 0 },
+  nextBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 15, borderRadius: 14,
+  },
+  nextBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
   submitBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 10, paddingVertical: 16, borderRadius: 14,
+    gap: 8, paddingVertical: 16, borderRadius: 14,
   },
   submitBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
-  resetLink: { alignItems: "center", paddingVertical: 8 },
-  resetLinkText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  successCard: {
+    borderRadius: 20, borderWidth: 1.5, padding: 28, alignItems: "center", gap: 14,
+  },
+  successIcon: { width: 88, height: 88, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  successTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  successMsg: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  successInfoRow: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 10, borderWidth: 1, padding: 12, alignSelf: "stretch",
+  },
+  successInfoText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  viewQuotesBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 15, borderRadius: 14,
+  },
+  viewQuotesBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
+  newRequestLink: { alignItems: "center", paddingVertical: 8 },
+  newRequestLinkText: { fontSize: 13, fontFamily: "Inter_400Regular" },
 });

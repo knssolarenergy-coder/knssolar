@@ -6,6 +6,7 @@ import complaintsRouter from "./complaints.js";
 import settingsRouter from "./settings.js";
 import chatRouter from "./chat.js";
 import techniciansRouter from "./technicians.js";
+import quotesRouter from "./quotes.js";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(complaintsRouter);
 router.use(settingsRouter);
 router.use(chatRouter);
 router.use(techniciansRouter);
+router.use(quotesRouter);
 
 export default router;
