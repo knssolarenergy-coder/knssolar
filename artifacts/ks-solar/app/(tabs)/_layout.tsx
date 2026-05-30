@@ -92,6 +92,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="calculator"
+        options={{
+          href: null,
+          title: "Calculator",
+          tabBarIcon: ({ color }) => <TabIcon name="percent" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="account"
         options={{
           title: "Account",

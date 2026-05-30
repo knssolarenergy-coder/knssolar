@@ -153,6 +153,22 @@ export default function HomeScreen() {
           ))}
         </View>
 
+        {/* Solar Calculator — full width */}
+        <TouchableOpacity
+          style={[styles.serviceFullCard, { backgroundColor: "#F59E0B" }]}
+          onPress={() => router.push("/(tabs)/calculator")}
+          activeOpacity={0.85}
+        >
+          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+            <Feather name="percent" size={26} color="#FFFFFF" />
+          </View>
+          <View style={styles.serviceFullText}>
+            <Text style={styles.serviceCardTitle}>Solar Calculator</Text>
+            <Text style={styles.serviceCardSub}>Estimate system size & savings instantly</Text>
+          </View>
+          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+        </TouchableOpacity>
+
         {/* WhatsApp Support — full width */}
         <TouchableOpacity
           style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
