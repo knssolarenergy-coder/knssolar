@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import {
   getGetAdminUsersQueryKey,
   useAdminResetUserPassword,
@@ -128,6 +128,20 @@ function AdminContent() {
   const [savingInstallationWA, setSavingInstallationWA] = useState(false);
   const [savingSupportWA, setSavingSupportWA] = useState(false);
 
+  // Settings state — Social Links
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [socialFacebook, setSocialFacebook] = useState("");
+  const [socialTiktok, setSocialTiktok] = useState("");
+  const [socialLinkedin, setSocialLinkedin] = useState("");
+  const [socialYoutube, setSocialYoutube] = useState("");
+  const [socialWebsite, setSocialWebsite] = useState("");
+  const [savingSocialInstagram, setSavingSocialInstagram] = useState(false);
+  const [savingSocialFacebook, setSavingSocialFacebook] = useState(false);
+  const [savingSocialTiktok, setSavingSocialTiktok] = useState(false);
+  const [savingSocialLinkedin, setSavingSocialLinkedin] = useState(false);
+  const [savingSocialYoutube, setSavingSocialYoutube] = useState(false);
+  const [savingSocialWebsite, setSavingSocialWebsite] = useState(false);
+
   // Settings state — Contact Info
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -211,6 +225,9 @@ function AdminContent() {
         setSavingInstallationWA(false); setSavingSupportWA(false);
         setSavingContactPhone(false); setSavingContactEmail(false);
         setSavingContactAddress(false); setSavingContactHours(false);
+        setSavingSocialInstagram(false); setSavingSocialFacebook(false);
+        setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
+        setSavingSocialYoutube(false); setSavingSocialWebsite(false);
         refetchSettings();
       },
       onError: () => {
@@ -218,6 +235,9 @@ function AdminContent() {
         setSavingInstallationWA(false); setSavingSupportWA(false);
         setSavingContactPhone(false); setSavingContactEmail(false);
         setSavingContactAddress(false); setSavingContactHours(false);
+        setSavingSocialInstagram(false); setSavingSocialFacebook(false);
+        setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
+        setSavingSocialYoutube(false); setSavingSocialWebsite(false);
         Alert.alert("Error", "Could not update setting");
       },
     },
@@ -246,6 +266,12 @@ function AdminContent() {
       setContactEmail(settingsData.find((s) => s.key === "contact_email")?.value ?? "");
       setContactAddress(settingsData.find((s) => s.key === "contact_address")?.value ?? "");
       setContactHours(settingsData.find((s) => s.key === "contact_hours")?.value ?? "");
+      setSocialInstagram(settingsData.find((s) => s.key === "social_instagram")?.value ?? "");
+      setSocialFacebook(settingsData.find((s) => s.key === "social_facebook")?.value ?? "");
+      setSocialTiktok(settingsData.find((s) => s.key === "social_tiktok")?.value ?? "");
+      setSocialLinkedin(settingsData.find((s) => s.key === "social_linkedin")?.value ?? "");
+      setSocialYoutube(settingsData.find((s) => s.key === "social_youtube")?.value ?? "");
+      setSocialWebsite(settingsData.find((s) => s.key === "social_website")?.value ?? "");
     }
   }, [settingsData]);
 
@@ -836,6 +862,49 @@ function AdminContent() {
               </TouchableOpacity>
             </View>
           </View>
+          {/* Social Links */}
+          <Text style={[styles.settingsSection, { color: colors.secondary, marginTop: 8 }]}>Social Media Links</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Paste full URLs (e.g. https://instagram.com/yourpage). Leave blank to hide that link.
+          </Text>
+
+          {[
+            { key: "social_instagram", label: "Instagram", icon: "instagram" as const, color: "#E1306C", val: socialInstagram, setVal: setSocialInstagram, saving: savingSocialInstagram, setSaving: setSavingSocialInstagram },
+            { key: "social_facebook", label: "Facebook", icon: "facebook-f" as const, color: "#1877F2", val: socialFacebook, setVal: setSocialFacebook, saving: savingSocialFacebook, setSaving: setSavingSocialFacebook },
+            { key: "social_tiktok", label: "TikTok", icon: "tiktok" as const, color: "#010101", val: socialTiktok, setVal: setSocialTiktok, saving: savingSocialTiktok, setSaving: setSavingSocialTiktok },
+            { key: "social_linkedin", label: "LinkedIn", icon: "linkedin-in" as const, color: "#0A66C2", val: socialLinkedin, setVal: setSocialLinkedin, saving: savingSocialLinkedin, setSaving: setSavingSocialLinkedin },
+            { key: "social_youtube", label: "YouTube", icon: "youtube" as const, color: "#FF0000", val: socialYoutube, setVal: setSocialYoutube, saving: savingSocialYoutube, setSaving: setSavingSocialYoutube },
+            { key: "social_website", label: "Website", icon: "globe" as const, color: "#6366F1", val: socialWebsite, setVal: setSocialWebsite, saving: savingSocialWebsite, setSaving: setSavingSocialWebsite },
+          ].map(({ key, label, icon, color, val, setVal, saving, setSaving }) => (
+            <View key={key} style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.settingIconWrap, { backgroundColor: color + "22" }]}>
+                <FontAwesome5 name={icon} size={18} color={color} />
+              </View>
+              <View style={{ flex: 1, gap: 10 }}>
+                <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label} URL</Text>
+                <TextInput
+                  style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  value={val}
+                  onChangeText={setVal}
+                  placeholder={`https://${label.toLowerCase()}.com/yourpage`}
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: color }]}
+                  onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() } }); }}
+                  disabled={saving}
+                  activeOpacity={0.85}
+                >
+                  {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                    <><FontAwesome5 name="save" size={13} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save {label}</Text></>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
           {/* Contact Info */}
           <Text style={[styles.settingsSection, { color: colors.secondary, marginTop: 8 }]}>Contact Us Information</Text>
           <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>

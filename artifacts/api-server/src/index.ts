@@ -56,6 +56,12 @@ async function seedSettings() {
     { key: "contact_email", value: "" },
     { key: "contact_address", value: "" },
     { key: "contact_hours", value: "" },
+    { key: "social_instagram", value: "" },
+    { key: "social_facebook", value: "" },
+    { key: "social_tiktok", value: "" },
+    { key: "social_linkedin", value: "" },
+    { key: "social_youtube", value: "" },
+    { key: "social_website", value: "" },
   ];
   try {
     for (const row of defaults) {

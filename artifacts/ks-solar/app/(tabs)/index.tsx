@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { useGetBookingStats, useGetSettings } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import React from "react";
@@ -41,6 +41,29 @@ export default function HomeScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const supportPhone = settings?.find((s) => s.key === "whatsapp_support")?.value ?? "923001234567";
+
+  const contactPhone = settings?.find((s) => s.key === "contact_phone")?.value ?? "";
+  const contactEmail = settings?.find((s) => s.key === "contact_email")?.value ?? "";
+  const contactAddress = settings?.find((s) => s.key === "contact_address")?.value ?? "";
+  const contactHours = settings?.find((s) => s.key === "contact_hours")?.value ?? "";
+
+  const socialLinks = [
+    { key: "social_instagram", label: "Instagram", icon: "instagram" as const, color: "#E1306C" },
+    { key: "social_facebook", label: "Facebook", icon: "facebook-f" as const, color: "#1877F2" },
+    { key: "social_tiktok", label: "TikTok", icon: "tiktok" as const, color: "#010101" },
+    { key: "social_linkedin", label: "LinkedIn", icon: "linkedin-in" as const, color: "#0A66C2" },
+    { key: "social_youtube", label: "YouTube", icon: "youtube" as const, color: "#FF0000" },
+    { key: "social_website", label: "Website", icon: "globe" as const, color: "#6366F1" },
+  ]
+    .map((s) => ({ ...s, url: settings?.find((x) => x.key === s.key)?.value ?? "" }))
+    .filter((s) => s.url.trim() !== "");
+
+  const contactRows = [
+    contactPhone && { icon: "phone" as const, text: contactPhone },
+    contactEmail && { icon: "mail" as const, text: contactEmail },
+    contactAddress && { icon: "map-pin" as const, text: contactAddress },
+    contactHours && { icon: "clock" as const, text: contactHours },
+  ].filter(Boolean) as { icon: "phone" | "mail" | "map-pin" | "clock"; text: string }[];
 
   const services: ServiceItem[] = [
     {
@@ -206,20 +229,40 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ── Contact ── */}
-      <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
-        <Text style={styles.contactTitle}>Contact Us</Text>
-        {[
-          { icon: "phone" as const, text: "+92 300 0000000" },
-          { icon: "mail" as const, text: "info@kssolar.pk" },
-          { icon: "map-pin" as const, text: "Pakistan" },
-        ].map((c) => (
-          <View key={c.text} style={styles.contactRow}>
-            <Feather name={c.icon} size={15} color="#FFFFFF88" />
-            <Text style={styles.contactText}>{c.text}</Text>
+      {/* ── Social Links ── */}
+      {socialLinks.length > 0 && (
+        <View style={[styles.socialCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 14 }]}>Follow Us</Text>
+          <View style={styles.socialGrid}>
+            {socialLinks.map((s) => (
+              <TouchableOpacity
+                key={s.key}
+                style={[styles.socialBtn, { backgroundColor: s.color + "15", borderColor: s.color + "44" }]}
+                onPress={() => Linking.openURL(s.url).catch(() => {})}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.socialBtnIcon, { backgroundColor: s.color }]}>
+                  <FontAwesome5 name={s.icon} size={16} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.socialBtnLabel, { color: colors.foreground }]}>{s.label}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
-        ))}
-      </View>
+        </View>
+      )}
+
+      {/* ── Contact ── */}
+      {contactRows.length > 0 && (
+        <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
+          <Text style={styles.contactTitle}>Contact Us</Text>
+          {contactRows.map((c) => (
+            <View key={c.text} style={styles.contactRow}>
+              <Feather name={c.icon} size={15} color="#FFFFFF88" />
+              <Text style={styles.contactText}>{c.text}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -277,6 +320,22 @@ const styles = StyleSheet.create({
   whyItem: { flexDirection: "row", alignItems: "center", gap: 12 },
   whyIconCircle: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   whyText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  // Social
+  socialCard: {
+    marginHorizontal: 16, marginBottom: 12, borderRadius: 18, borderWidth: 1, padding: 18,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+  },
+  socialGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  socialBtn: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingVertical: 10, paddingHorizontal: 14,
+    borderRadius: 14, borderWidth: 1, minWidth: "44%", flex: 1,
+  },
+  socialBtnIcon: {
+    width: 32, height: 32, borderRadius: 9,
+    alignItems: "center", justifyContent: "center",
+  },
+  socialBtnLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   // Contact
   contactCard: { marginHorizontal: 16, marginBottom: 16, borderRadius: 18, padding: 18, gap: 10 },
   contactTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
