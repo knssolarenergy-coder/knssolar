@@ -1,6 +1,6 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { Router } from "express";
-import { db, complaints } from "@workspace/db";
+import { db, complaints, users } from "@workspace/db";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 
 const router = Router();
@@ -194,7 +194,16 @@ router.patch("/complaints/:id", requireAuth, async (req, res) => {
     }
     const { technicianId } = req.body;
     if (technicianId !== undefined) {
-      updates.technicianId = technicianId === null || technicianId === "" ? null : String(technicianId);
+      const newTechId = technicianId === null || technicianId === "" ? null : String(technicianId);
+      if (newTechId !== null) {
+        const [tech] = await db.select().from(users)
+          .where(and(eq(users.id, newTechId), eq(users.role, "technician"), eq(users.status, "approved")));
+        if (!tech) {
+          res.status(400).json({ error: "Assignee must be an active technician" });
+          return;
+        }
+      }
+      updates.technicianId = newTechId;
     }
 
     if (Object.keys(updates).length === 0) {

@@ -463,7 +463,7 @@ export const UpdateAdminUserStatusResponse = zod.object({
 
 
 /**
- * @summary Get all active technicians
+ * @summary Get all technicians (admin only)
  */
 export const GetTechniciansResponseItem = zod.object({
   "id": zod.string(),

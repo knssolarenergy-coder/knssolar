@@ -1692,7 +1692,7 @@ export const getGetTechniciansUrl = () => {
 }
 
 /**
- * @summary Get all active technicians
+ * @summary Get all technicians (admin only)
  */
 export const getTechnicians = async ( options?: RequestInit): Promise<Technician[]> => {
 
@@ -1739,7 +1739,7 @@ export type GetTechniciansQueryError = ErrorType<void>
 
 
 /**
- * @summary Get all active technicians
+ * @summary Get all technicians (admin only)
  */
 
 export function useGetTechnicians<TData = Awaited<ReturnType<typeof getTechnicians>>, TError = ErrorType<void>>(

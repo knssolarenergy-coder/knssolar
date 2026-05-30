@@ -22,8 +22,8 @@ function sanitizeTechnician(user: typeof users.$inferSelect) {
   };
 }
 
-// GET /technicians — list all technicians (any authenticated user, for dropdowns)
-router.get("/technicians", requireAuth, async (req, res) => {
+// GET /technicians — list all technicians (admin only)
+router.get("/technicians", requireAuth, requireAdmin, async (req, res) => {
   try {
     const techs = await db.select().from(users)
       .where(eq(users.role, "technician"))
@@ -142,6 +142,15 @@ router.patch("/bookings/:id/technician", requireAuth, requireAdmin, async (req, 
     }
 
     const newTechId = technicianId === null || technicianId === "" ? null : String(technicianId);
+
+    if (newTechId !== null) {
+      const [tech] = await db.select().from(users)
+        .where(and(eq(users.id, newTechId), eq(users.role, "technician"), eq(users.status, "approved")));
+      if (!tech) {
+        res.status(400).json({ error: "Assignee must be an active technician" });
+        return;
+      }
+    }
 
     const [updated] = await db.update(bookings)
       .set({ technicianId: newTechId })
