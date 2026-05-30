@@ -9,6 +9,7 @@ import type { UpdateTechnicianRequestStatus } from './updateTechnicianRequestSta
 
 export interface UpdateTechnicianRequest {
   name?: string;
+  email?: string;
   phone?: string;
   specialty?: string | null;
   status?: UpdateTechnicianRequestStatus;

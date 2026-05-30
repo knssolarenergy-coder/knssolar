@@ -81,7 +81,7 @@ router.post("/technicians", requireAuth, requireAdmin, async (req, res) => {
 // PATCH /technicians/:id — update or deactivate technician (admin only)
 router.patch("/technicians/:id", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { name, phone, specialty, status } = req.body;
+    const { name, email, phone, specialty, status } = req.body;
 
     const [existing] = await db.select().from(users)
       .where(and(eq(users.id, String(req.params.id)), eq(users.role, "technician")));
@@ -97,6 +97,19 @@ router.patch("/technicians/:id", requireAuth, requireAdmin, async (req, res) => 
     if (specialty !== undefined) updates.specialty = specialty === null ? null : String(specialty).trim();
     if (status === "active") updates.status = "approved";
     if (status === "inactive") updates.status = "rejected";
+
+    if (email !== undefined) {
+      const normalizedEmail = String(email).toLowerCase().trim();
+      if (normalizedEmail !== existing.email) {
+        const [emailConflict] = await db.select().from(users)
+          .where(and(eq(users.email, normalizedEmail), ne(users.id, String(req.params.id))));
+        if (emailConflict) {
+          res.status(400).json({ error: "Email already in use" });
+          return;
+        }
+        updates.email = normalizedEmail;
+      }
+    }
 
     if (Object.keys(updates).length === 0) {
       res.json(sanitizeTechnician(existing));

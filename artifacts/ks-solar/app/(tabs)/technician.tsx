@@ -105,9 +105,9 @@ export default function TechnicianScreen() {
             <Text style={styles.statNum}>{bookings?.length ?? 0}</Text>
             <Text style={styles.statLabel}>Bookings</Text>
           </View>
-          <View style={[styles.statPill, { backgroundColor: "#3B82F633" }]}>
-            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "confirmed").length}</Text>
-            <Text style={styles.statLabel}>Confirmed</Text>
+          <View style={[styles.statPill, { backgroundColor: "#8B5CF633" }]}>
+            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "in_progress").length}</Text>
+            <Text style={styles.statLabel}>In Progress</Text>
           </View>
           <View style={[styles.statPill, { backgroundColor: "#FFFFFF18" }]}>
             <Text style={styles.statNum}>{complaints?.length ?? 0}</Text>
@@ -175,6 +175,16 @@ export default function TechnicianScreen() {
                   </View>
                 </View>
                 <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
+                  {item.status !== "in_progress" && item.status !== "completed" && item.status !== "cancelled" && (
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: "#8B5CF618", borderColor: "#8B5CF644" }]}
+                      onPress={() => changeBookingStatus(item.id, "in_progress")}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="play" size={13} color="#8B5CF6" />
+                      <Text style={[styles.actionBtnText, { color: "#8B5CF6" }]}>Start Job</Text>
+                    </TouchableOpacity>
+                  )}
                   {item.status !== "completed" && item.status !== "cancelled" && (
                     <TouchableOpacity
                       style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}

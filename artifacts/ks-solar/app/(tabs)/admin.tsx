@@ -147,6 +147,14 @@ function AdminContent() {
   const [savingNewTech, setSavingNewTech] = useState(false);
   const [showAddTechForm, setShowAddTechForm] = useState(false);
 
+  // Edit technician state
+  const [editingTechId, setEditingTechId] = useState<string | null>(null);
+  const [editTechName, setEditTechName] = useState("");
+  const [editTechEmail, setEditTechEmail] = useState("");
+  const [editTechPhone, setEditTechPhone] = useState("");
+  const [editTechSpecialty, setEditTechSpecialty] = useState("");
+  const [savingEditTech, setSavingEditTech] = useState(false);
+
   // Settings state — WhatsApp
   const [bookingWA, setBookingWA] = useState("");
   const [complaintWA, setComplaintWA] = useState("");
@@ -340,6 +348,21 @@ function AdminContent() {
         refetchTechnicians();
       },
       onError: () => Alert.alert("Error", "Could not update technician"),
+    },
+  });
+
+  const { mutate: updateTechnicianProfile } = useUpdateTechnician({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setEditingTechId(null);
+        setSavingEditTech(false);
+        refetchTechnicians();
+      },
+      onError: (err: any) => {
+        setSavingEditTech(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not save changes");
+      },
     },
   });
 
@@ -927,6 +950,25 @@ function AdminContent() {
                 </View>
                 <View style={[styles.userActionRow, { borderTopColor: colors.border }]}>
                   <TouchableOpacity
+                    style={[styles.userActionBtn, { backgroundColor: "#6366F118", borderColor: "#6366F144" }]}
+                    onPress={() => {
+                      hapticSelection();
+                      if (editingTechId === item.id) {
+                        setEditingTechId(null);
+                      } else {
+                        setEditingTechId(item.id);
+                        setEditTechName(item.name);
+                        setEditTechEmail(item.email);
+                        setEditTechPhone(item.phone);
+                        setEditTechSpecialty(item.specialty ?? "");
+                      }
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name={editingTechId === item.id ? "x" : "edit-2"} size={14} color="#6366F1" />
+                    <Text style={[styles.userActionBtnText, { color: "#6366F1" }]}>{editingTechId === item.id ? "Cancel" : "Edit"}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
                     style={[styles.userActionBtn, { backgroundColor: isActive ? "#EF444418" : "#10B98118", borderColor: isActive ? "#EF444444" : "#10B98144" }]}
                     onPress={() => Alert.alert(isActive ? "Deactivate" : "Activate", `${isActive ? "Deactivate" : "Activate"} ${item.name}?`, [
                       { text: "Cancel", style: "cancel" },
@@ -938,6 +980,57 @@ function AdminContent() {
                     <Text style={[styles.userActionBtnText, { color: isActive ? "#EF4444" : "#10B981" }]}>{isActive ? "Deactivate" : "Activate"}</Text>
                   </TouchableOpacity>
                 </View>
+                {editingTechId === item.id && (
+                  <View style={[styles.resetPassBox, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
+                    <Text style={[styles.resetPassLabel, { color: colors.foreground }]}>Edit — {item.name}</Text>
+                    {[
+                      { label: "Full Name", value: editTechName, set: setEditTechName, icon: "user" as const, kbd: "default" as const },
+                      { label: "Email", value: editTechEmail, set: setEditTechEmail, icon: "mail" as const, kbd: "email-address" as const },
+                      { label: "Phone", value: editTechPhone, set: setEditTechPhone, icon: "phone" as const, kbd: "phone-pad" as const },
+                      { label: "Specialty", value: editTechSpecialty, set: setEditTechSpecialty, icon: "tool" as const, kbd: "default" as const },
+                    ].map(({ label, value, set, icon, kbd }) => (
+                      <View key={label} style={[styles.resetPassRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Feather name={icon} size={14} color={colors.mutedForeground} />
+                        <TextInput
+                          style={[styles.resetPassInput, { color: colors.foreground }]}
+                          value={value}
+                          onChangeText={set}
+                          placeholder={label}
+                          placeholderTextColor={colors.mutedForeground}
+                          keyboardType={kbd}
+                          autoCapitalize={kbd === "email-address" ? "none" : "words"}
+                        />
+                      </View>
+                    ))}
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                      <TouchableOpacity
+                        style={[styles.userActionBtn, { flex: 1, backgroundColor: "#6366F1", borderColor: "#6366F1" }]}
+                        onPress={() => {
+                          if (!editTechName || !editTechEmail || !editTechPhone) {
+                            Alert.alert("Required", "Name, email and phone are required");
+                            return;
+                          }
+                          setSavingEditTech(true);
+                          updateTechnicianProfile({ id: item.id, data: { name: editTechName.trim(), email: editTechEmail.trim(), phone: editTechPhone.trim(), specialty: editTechSpecialty.trim() || undefined } });
+                        }}
+                        disabled={savingEditTech}
+                        activeOpacity={0.85}
+                      >
+                        {savingEditTech
+                          ? <ActivityIndicator size="small" color="#FFFFFF" />
+                          : <><Feather name="save" size={14} color="#FFFFFF" /><Text style={[styles.userActionBtnText, { color: "#FFFFFF" }]}>Save Changes</Text></>
+                        }
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.userActionBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                        onPress={() => setEditingTechId(null)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={[styles.userActionBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
               </View>
             );
           }}

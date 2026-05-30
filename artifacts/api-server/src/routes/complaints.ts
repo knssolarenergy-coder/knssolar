@@ -118,9 +118,17 @@ router.post("/complaints/guest", async (req, res) => {
   }
 });
 
-// PATCH /complaints/:id — update status and/or technician info (admin only)
-router.patch("/complaints/:id", requireAuth, requireAdmin, async (req, res) => {
+// PATCH /complaints/:id — update status and/or technician info (admin, or assigned technician for status only)
+router.patch("/complaints/:id", requireAuth, async (req, res) => {
   try {
+    const isTech = req.auth!.isTechnician;
+    const isAdmin = req.auth!.isAdmin;
+
+    if (!isAdmin && !isTech) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
     const { status, technicianName, technicianPhone } = req.body;
 
     if (status !== undefined && !ALLOWED_STATUSES.includes(String(status))) {
@@ -136,10 +144,36 @@ router.patch("/complaints/:id", requireAuth, requireAdmin, async (req, res) => {
       return;
     }
 
+    // Technicians: only allow status update on complaints assigned to them
+    if (isTech && !isAdmin) {
+      if (existing.technicianId !== req.auth!.userId) {
+        res.status(403).json({ error: "You can only update complaints assigned to you" });
+        return;
+      }
+      const TECH_ALLOWED = ["in_progress", "resolved"];
+      if (status === undefined || !TECH_ALLOWED.includes(String(status))) {
+        res.status(400).json({ error: "Technicians can only set status to in_progress or resolved" });
+        return;
+      }
+      // Technicians may only update status, nothing else
+      const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
+      const [updated] = await db.update(complaints)
+        .set({
+          status: String(status),
+          statusHistory: existing.status !== String(status)
+            ? [...history, { status: String(status), changedAt: new Date().toISOString() }]
+            : history,
+        })
+        .where(eq(complaints.id, String(req.params.id)))
+        .returning();
+      res.json(updated);
+      return;
+    }
+
+    // Admin path — full update
     const updates: Record<string, unknown> = {};
     if (status !== undefined) {
       updates.status = String(status);
-      // Append to status history if status changed
       if (existing.status !== String(status)) {
         const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
         updates.statusHistory = [

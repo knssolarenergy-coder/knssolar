@@ -130,7 +130,7 @@ export const GetBookingsResponseItem = zod.object({
   "preferredDate": zod.string(),
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
-  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -175,7 +175,7 @@ export const GetBookingByIdResponse = zod.object({
   "preferredDate": zod.string(),
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
-  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -204,7 +204,7 @@ export const UpdateBookingStatusResponse = zod.object({
   "preferredDate": zod.string(),
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
-  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
@@ -502,6 +502,7 @@ export const UpdateTechnicianParams = zod.object({
 
 export const UpdateTechnicianBody = zod.object({
   "name": zod.string().optional(),
+  "email": zod.string().optional(),
   "phone": zod.string().optional(),
   "specialty": zod.string().nullish(),
   "status": zod.enum(['active', 'inactive']).optional()
@@ -541,7 +542,7 @@ export const AssignBookingTechnicianResponse = zod.object({
   "preferredDate": zod.string(),
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
-  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })

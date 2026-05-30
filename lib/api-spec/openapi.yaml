@@ -989,7 +989,7 @@ components:
           type: string
         status:
           type: string
-          enum: [pending, confirmed, completed, cancelled]
+          enum: [pending, confirmed, in_progress, completed, cancelled]
         technicianId:
           type: string
           nullable: true
@@ -1182,6 +1182,8 @@ components:
       type: object
       properties:
         name:
+          type: string
+        email:
           type: string
         phone:
           type: string

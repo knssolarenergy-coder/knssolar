@@ -154,6 +154,7 @@ export type BookingStatus = typeof BookingStatus[keyof typeof BookingStatus];
 export const BookingStatus = {
   pending: 'pending',
   confirmed: 'confirmed',
+  in_progress: 'in_progress',
   completed: 'completed',
   cancelled: 'cancelled',
 } as const;
@@ -271,6 +272,7 @@ export const UpdateTechnicianRequestStatus = {
 
 export interface UpdateTechnicianRequest {
   name?: string;
+  email?: string;
   phone?: string;
   specialty?: string | null;
   status?: UpdateTechnicianRequestStatus;

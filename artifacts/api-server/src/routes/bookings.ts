@@ -104,9 +104,9 @@ router.patch("/bookings/:id/status", requireAuth, async (req, res) => {
     const { status } = req.body;
     const isTech = req.auth!.isTechnician;
 
-    // Admins can set any status; technicians can only set completed on their assigned bookings
-    const allowedAdmin = ["pending", "confirmed", "completed", "cancelled"];
-    const allowedTech = ["completed"];
+    // Admins can set any status; technicians can only set in_progress or completed on their assigned bookings
+    const allowedAdmin = ["pending", "confirmed", "in_progress", "completed", "cancelled"];
+    const allowedTech = ["in_progress", "completed"];
 
     if (req.auth!.isAdmin) {
       if (!status || !allowedAdmin.includes(status)) {
@@ -115,7 +115,7 @@ router.patch("/bookings/:id/status", requireAuth, async (req, res) => {
       }
     } else if (isTech) {
       if (!status || !allowedTech.includes(status)) {
-        res.status(400).json({ error: "Technicians can only mark bookings as completed" });
+        res.status(400).json({ error: "Technicians can only set bookings to in_progress or completed" });
         return;
       }
       // Verify technician owns this booking assignment
