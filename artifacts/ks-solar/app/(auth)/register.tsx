@@ -94,6 +94,8 @@ export default function RegisterScreen() {
       hapticNotify(Haptics.NotificationFeedbackType.Success);
       if (isPending) {
         setSubmitted(true);
+      } else {
+        router.replace("/(tabs)");
       }
     } catch (err: any) {
       hapticNotify(Haptics.NotificationFeedbackType.Error);

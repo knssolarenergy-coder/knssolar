@@ -36,6 +36,7 @@ export default function LoginScreen() {
     try {
       await login(email.trim().toLowerCase(), password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace("/(tabs)");
     } catch (err: any) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Login Failed", err.message ?? "Invalid email or password");

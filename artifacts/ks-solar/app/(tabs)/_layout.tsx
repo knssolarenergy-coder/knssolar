@@ -22,6 +22,10 @@ export default function TabLayout() {
     );
   }
 
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
