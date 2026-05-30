@@ -19,6 +19,7 @@ export interface Complaint {
   status: string;
   technicianName?: string | null;
   technicianPhone?: string | null;
+  technicianId?: string | null;
   statusHistory?: ComplaintStatusHistoryItem[] | null;
   createdAt: Date;
 }

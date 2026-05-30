@@ -22,5 +22,6 @@ export interface Booking {
   preferredTime: BookingPreferredTime;
   notes?: string;
   status: BookingStatus;
+  technicianId?: string | null;
   createdAt: Date;
 }

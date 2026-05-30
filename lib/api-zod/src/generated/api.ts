@@ -50,6 +50,8 @@ export const LoginResponse = zod.object({
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
   "status": zod.string(),
+  "role": zod.enum(['customer', 'technician']),
+  "specialty": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 })
@@ -67,6 +69,8 @@ export const GetMeResponse = zod.object({
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
   "status": zod.string(),
+  "role": zod.enum(['customer', 'technician']),
+  "specialty": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -88,6 +92,8 @@ export const UpdateMeResponse = zod.object({
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
   "status": zod.string(),
+  "role": zod.enum(['customer', 'technician']),
+  "specialty": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -125,6 +131,7 @@ export const GetBookingsResponseItem = zod.object({
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const GetBookingsResponse = zod.array(GetBookingsResponseItem)
@@ -169,6 +176,7 @@ export const GetBookingByIdResponse = zod.object({
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -197,6 +205,7 @@ export const UpdateBookingStatusResponse = zod.object({
   "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -228,6 +237,7 @@ export const GetComplaintsResponseItem = zod.object({
   "status": zod.string(),
   "technicianName": zod.string().nullish(),
   "technicianPhone": zod.string().nullish(),
+  "technicianId": zod.string().nullish(),
   "statusHistory": zod.array(zod.object({
   "status": zod.string(),
   "changedAt": zod.string()
@@ -282,6 +292,7 @@ export const GetComplaintByIdResponse = zod.object({
   "status": zod.string(),
   "technicianName": zod.string().nullish(),
   "technicianPhone": zod.string().nullish(),
+  "technicianId": zod.string().nullish(),
   "statusHistory": zod.array(zod.object({
   "status": zod.string(),
   "changedAt": zod.string()
@@ -300,7 +311,8 @@ export const UpdateComplaintParams = zod.object({
 export const UpdateComplaintBody = zod.object({
   "status": zod.enum(['submitted', 'in_progress', 'resolved', 'closed']).optional(),
   "technicianName": zod.string().nullish(),
-  "technicianPhone": zod.string().nullish()
+  "technicianPhone": zod.string().nullish(),
+  "technicianId": zod.string().nullish()
 })
 
 export const UpdateComplaintResponse = zod.object({
@@ -315,6 +327,7 @@ export const UpdateComplaintResponse = zod.object({
   "status": zod.string(),
   "technicianName": zod.string().nullish(),
   "technicianPhone": zod.string().nullish(),
+  "technicianId": zod.string().nullish(),
   "statusHistory": zod.array(zod.object({
   "status": zod.string(),
   "changedAt": zod.string()
@@ -346,6 +359,7 @@ export const UpdateComplaintStatusResponse = zod.object({
   "status": zod.string(),
   "technicianName": zod.string().nullish(),
   "technicianPhone": zod.string().nullish(),
+  "technicianId": zod.string().nullish(),
   "statusHistory": zod.array(zod.object({
   "status": zod.string(),
   "changedAt": zod.string()
@@ -395,6 +409,8 @@ export const GetAdminUsersResponseItem = zod.object({
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
   "status": zod.enum(['pending', 'approved', 'rejected']),
+  "role": zod.string(),
+  "specialty": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 export const GetAdminUsersResponse = zod.array(GetAdminUsersResponseItem)
@@ -440,6 +456,93 @@ export const UpdateAdminUserStatusResponse = zod.object({
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
   "status": zod.enum(['pending', 'approved', 'rejected']),
+  "role": zod.string(),
+  "specialty": zod.string().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get all active technicians
+ */
+export const GetTechniciansResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "specialty": zod.string().nullish(),
+  "status": zod.enum(['active', 'inactive']),
+  "createdAt": zod.coerce.date()
+})
+export const GetTechniciansResponse = zod.array(GetTechniciansResponseItem)
+
+
+/**
+ * @summary Create a new technician account (admin only)
+ */
+export const createTechnicianBodyPasswordMin = 6;
+
+
+
+export const CreateTechnicianBody = zod.object({
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string(),
+  "password": zod.string().min(createTechnicianBodyPasswordMin),
+  "specialty": zod.string().optional()
+})
+
+
+/**
+ * @summary Update technician info or deactivate (admin only)
+ */
+export const UpdateTechnicianParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateTechnicianBody = zod.object({
+  "name": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "specialty": zod.string().nullish(),
+  "status": zod.enum(['active', 'inactive']).optional()
+})
+
+export const UpdateTechnicianResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "specialty": zod.string().nullish(),
+  "status": zod.enum(['active', 'inactive']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Assign a technician to a booking (admin only)
+ */
+export const AssignBookingTechnicianParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AssignBookingTechnicianBody = zod.object({
+  "technicianId": zod.string().nullable()
+})
+
+export const AssignBookingTechnicianResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "panelCount": zod.number(),
+  "panelType": zod.enum(['residential', 'commercial']),
+  "preferredDate": zod.string(),
+  "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
+  "notes": zod.string().optional(),
+  "status": zod.enum(['pending', 'confirmed', 'completed', 'cancelled']),
+  "technicianId": zod.string().nullish(),
   "createdAt": zod.coerce.date()
 })
 

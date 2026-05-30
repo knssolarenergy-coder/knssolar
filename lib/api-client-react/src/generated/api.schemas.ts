@@ -22,6 +22,14 @@ export interface LoginRequest {
   password: string;
 }
 
+export type UserProfileRole = typeof UserProfileRole[keyof typeof UserProfileRole];
+
+
+export const UserProfileRole = {
+  customer: 'customer',
+  technician: 'technician',
+} as const;
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -31,6 +39,8 @@ export interface UserProfile {
   isMaster: boolean;
   inverterBrand?: string | null;
   status: string;
+  role: UserProfileRole;
+  specialty?: string | null;
   createdAt: string;
 }
 
@@ -62,6 +72,8 @@ export interface AdminUser {
   isMaster: boolean;
   inverterBrand?: string | null;
   status: AdminUserStatus;
+  role: string;
+  specialty?: string | null;
   createdAt: string;
 }
 
@@ -159,6 +171,7 @@ export interface Booking {
   preferredTime: BookingPreferredTime;
   notes?: string;
   status: BookingStatus;
+  technicianId?: string | null;
   createdAt: string;
 }
 
@@ -221,6 +234,52 @@ export interface SendMessageRequest {
   message: string;
 }
 
+export type TechnicianStatus = typeof TechnicianStatus[keyof typeof TechnicianStatus];
+
+
+export const TechnicianStatus = {
+  active: 'active',
+  inactive: 'inactive',
+} as const;
+
+export interface Technician {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  specialty?: string | null;
+  status: TechnicianStatus;
+  createdAt: string;
+}
+
+export interface CreateTechnicianRequest {
+  name: string;
+  email: string;
+  phone: string;
+  /** @minLength 6 */
+  password: string;
+  specialty?: string;
+}
+
+export type UpdateTechnicianRequestStatus = typeof UpdateTechnicianRequestStatus[keyof typeof UpdateTechnicianRequestStatus];
+
+
+export const UpdateTechnicianRequestStatus = {
+  active: 'active',
+  inactive: 'inactive',
+} as const;
+
+export interface UpdateTechnicianRequest {
+  name?: string;
+  phone?: string;
+  specialty?: string | null;
+  status?: UpdateTechnicianRequestStatus;
+}
+
+export interface AssignTechnicianRequest {
+  technicianId: string | null;
+}
+
 export type UpdateComplaintRequestStatus = typeof UpdateComplaintRequestStatus[keyof typeof UpdateComplaintRequestStatus];
 
 
@@ -235,6 +294,7 @@ export interface UpdateComplaintRequest {
   status?: UpdateComplaintRequestStatus;
   technicianName?: string | null;
   technicianPhone?: string | null;
+  technicianId?: string | null;
 }
 
 export type ComplaintStatusHistoryItem = {
@@ -254,6 +314,7 @@ export interface Complaint {
   status: string;
   technicianName?: string | null;
   technicianPhone?: string | null;
+  technicianId?: string | null;
   statusHistory?: ComplaintStatusHistoryItem[] | null;
   createdAt: string;
 }

@@ -13,7 +13,9 @@ router.get("/bookings/stats/summary", requireAuth, async (req, res) => {
   try {
     const all = req.auth!.isAdmin
       ? await db.select().from(bookings).orderBy(sql`${bookings.createdAt} DESC`)
-      : await db.select().from(bookings).where(eq(bookings.userId, req.auth!.userId));
+      : req.auth!.isTechnician
+        ? await db.select().from(bookings).where(eq(bookings.technicianId, req.auth!.userId))
+        : await db.select().from(bookings).where(eq(bookings.userId, req.auth!.userId));
 
     const now = new Date();
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -34,9 +36,13 @@ router.get("/bookings", requireAuth, async (req, res) => {
   try {
     const result = req.auth!.isAdmin
       ? await db.select().from(bookings).orderBy(sql`${bookings.createdAt} DESC`)
-      : await db.select().from(bookings)
-          .where(eq(bookings.userId, req.auth!.userId))
-          .orderBy(sql`${bookings.createdAt} DESC`);
+      : req.auth!.isTechnician
+        ? await db.select().from(bookings)
+            .where(eq(bookings.technicianId, req.auth!.userId))
+            .orderBy(sql`${bookings.createdAt} DESC`)
+        : await db.select().from(bookings)
+            .where(eq(bookings.userId, req.auth!.userId))
+            .orderBy(sql`${bookings.createdAt} DESC`);
     res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to get bookings");
@@ -51,7 +57,7 @@ router.get("/bookings/:id", requireAuth, async (req, res) => {
       res.status(404).json({ error: "Booking not found" });
       return;
     }
-    if (!req.auth!.isAdmin && booking.userId !== req.auth!.userId) {
+    if (!req.auth!.isAdmin && booking.userId !== req.auth!.userId && booking.technicianId !== req.auth!.userId) {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
@@ -93,12 +99,33 @@ router.post("/bookings", requireAuth, async (req, res) => {
   }
 });
 
-router.patch("/bookings/:id/status", requireAuth, requireAdmin, async (req, res) => {
+router.patch("/bookings/:id/status", requireAuth, async (req, res) => {
   try {
     const { status } = req.body;
-    const allowed = ["pending", "confirmed", "completed", "cancelled"];
-    if (!status || !allowed.includes(status)) {
-      res.status(400).json({ error: "Invalid status" });
+    const isTech = req.auth!.isTechnician;
+
+    // Admins can set any status; technicians can only set completed on their assigned bookings
+    const allowedAdmin = ["pending", "confirmed", "completed", "cancelled"];
+    const allowedTech = ["completed"];
+
+    if (req.auth!.isAdmin) {
+      if (!status || !allowedAdmin.includes(status)) {
+        res.status(400).json({ error: "Invalid status" });
+        return;
+      }
+    } else if (isTech) {
+      if (!status || !allowedTech.includes(status)) {
+        res.status(400).json({ error: "Technicians can only mark bookings as completed" });
+        return;
+      }
+      // Verify technician owns this booking assignment
+      const [booking] = await db.select().from(bookings).where(eq(bookings.id, String(req.params.id)));
+      if (!booking || booking.technicianId !== req.auth!.userId) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+    } else {
+      res.status(403).json({ error: "Forbidden — admin only" });
       return;
     }
 

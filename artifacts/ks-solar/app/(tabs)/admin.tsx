@@ -2,15 +2,19 @@ import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import {
   getGetAdminUsersQueryKey,
   useAdminResetUserPassword,
+  useAssignBookingTechnician,
+  useCreateTechnician,
   useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
   useGetSettings,
+  useGetTechnicians,
   useUpdateAdminUserStatus,
   useUpdateBookingStatus,
   useUpdateComplaint,
   useUpdateComplaintStatus,
   useUpdateSetting,
+  useUpdateTechnician,
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
@@ -77,7 +81,7 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "users" | "settings";
+type Tab = "bookings" | "complaints" | "technicians" | "users" | "settings";
 
 function formatDate(iso: string) {
   try {
@@ -130,6 +134,18 @@ function AdminContent() {
   const [userFilter, setUserFilter] = useState<UserFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [techEdits, setTechEdits] = useState<Record<string, {name: string; phone: string; saving: boolean}>>({});
+  const [bookingTechAssigning, setBookingTechAssigning] = useState<Record<string, boolean>>({});
+  const [complaintTechPick, setComplaintTechPick] = useState<Record<string, string | null>>({});
+
+  // New technician form
+  const [newTechName, setNewTechName] = useState("");
+  const [newTechEmail, setNewTechEmail] = useState("");
+  const [newTechPhone, setNewTechPhone] = useState("");
+  const [newTechPassword, setNewTechPassword] = useState("");
+  const [newTechSpecialty, setNewTechSpecialty] = useState("");
+  const [showNewTechPass, setShowNewTechPass] = useState(false);
+  const [savingNewTech, setSavingNewTech] = useState(false);
+  const [showAddTechForm, setShowAddTechForm] = useState(false);
 
   // Settings state — WhatsApp
   const [bookingWA, setBookingWA] = useState("");
@@ -204,6 +220,12 @@ function AdminContent() {
   });
 
   const { data: settingsData, refetch: refetchSettings } = useGetSettings();
+
+  const {
+    data: technicians,
+    refetch: refetchTechnicians,
+    isRefetching: refetchingTechnicians,
+  } = useGetTechnicians();
 
   // Mutations
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
@@ -282,6 +304,45 @@ function AdminContent() {
     },
   });
 
+  const { mutate: assignBookingTechnician } = useAssignBookingTechnician({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        refetchBookings();
+      },
+      onError: () => Alert.alert("Error", "Could not assign technician"),
+      onSettled: (_data, _err, vars) => {
+        setBookingTechAssigning(prev => ({ ...prev, [vars.id]: false }));
+      },
+    },
+  });
+
+  const { mutate: createTechnician } = useCreateTechnician({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setNewTechName(""); setNewTechEmail(""); setNewTechPhone("");
+        setNewTechPassword(""); setNewTechSpecialty(""); setShowAddTechForm(false);
+        refetchTechnicians();
+        setSavingNewTech(false);
+      },
+      onError: (err: any) => {
+        setSavingNewTech(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not create technician");
+      },
+    },
+  });
+
+  const { mutate: updateTechnicianStatus } = useUpdateTechnician({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        refetchTechnicians();
+      },
+      onError: () => Alert.alert("Error", "Could not update technician"),
+    },
+  });
+
   // Sync settings into local state once loaded
   useEffect(() => {
     if (settingsData) {
@@ -349,7 +410,46 @@ function AdminContent() {
     const edits = techEdits[id];
     if (!edits) return;
     setTechEdits(prev => ({ ...prev, [id]: { ...prev[id], saving: true } }));
-    updateComplaint({ id, data: { technicianName: edits.name || null, technicianPhone: edits.phone || null } });
+    const pickedTechId = complaintTechPick[id];
+    updateComplaint({
+      id,
+      data: {
+        technicianName: edits.name || null,
+        technicianPhone: edits.phone || null,
+        ...(pickedTechId !== undefined ? { technicianId: pickedTechId } : {}),
+      },
+    });
+  }
+
+  function pickComplaintTechnician(complaintId: string, techId: string | null) {
+    hapticSelection();
+    setComplaintTechPick(prev => ({ ...prev, [complaintId]: techId }));
+    const tech = (technicians ?? []).find(t => t.id === techId);
+    if (tech) {
+      setTechEdits(prev => ({
+        ...prev,
+        [complaintId]: { ...(prev[complaintId] ?? { saving: false }), name: tech.name, phone: tech.phone },
+      }));
+    }
+  }
+
+  function assignTechToBooking(bookingId: string, techId: string | null) {
+    hapticSelection();
+    setBookingTechAssigning(prev => ({ ...prev, [bookingId]: true }));
+    assignBookingTechnician({ id: bookingId, data: { technicianId: techId } });
+  }
+
+  function handleCreateTechnician() {
+    if (!newTechName || !newTechEmail || !newTechPhone || !newTechPassword) {
+      Alert.alert("Required", "Name, email, phone and password are required");
+      return;
+    }
+    if (newTechPassword.length < 6) {
+      Alert.alert("Too Short", "Password must be at least 6 characters");
+      return;
+    }
+    setSavingNewTech(true);
+    createTechnician({ data: { name: newTechName.trim(), email: newTechEmail.trim().toLowerCase(), phone: newTechPhone.trim(), password: newTechPassword, specialty: newTechSpecialty.trim() || undefined } });
   }
 
   function openResetPassword(id: string, name: string) {
@@ -429,6 +529,7 @@ function AdminContent() {
   const TAB_CONFIG: { id: Tab; icon: keyof typeof Feather.glyphMap; label: string; badge?: number }[] = [
     { id: "bookings", icon: "list", label: `Bookings${bookings ? ` (${bookings.length})` : ""}` },
     { id: "complaints", icon: "alert-circle", label: `Complaints${complaints ? ` (${complaints.length})` : ""}` },
+    { id: "technicians", icon: "tool", label: `Technicians${technicians ? ` (${technicians.length})` : ""}` },
     { id: "users", icon: "users", label: "Users", badge: pendingUsers },
     { id: "settings", icon: "settings", label: "Settings" },
   ];
@@ -557,6 +658,36 @@ function AdminContent() {
                       <InfoRow icon="clock" label="Preferred Time" value={item.preferredTime.charAt(0).toUpperCase() + item.preferredTime.slice(1)} colors={colors} />
                       {item.notes ? <InfoRow icon="file-text" label="Notes" value={item.notes} colors={colors} /> : null}
                       <InfoRow icon="calendar" label="Booked On" value={formatDate(item.createdAt)} colors={colors} />
+                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 8 }]}>Assign Technician</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }} contentContainerStyle={styles.techPickerRow}>
+                        {bookingTechAssigning[item.id]
+                          ? <ActivityIndicator size="small" color={colors.secondary} style={{ marginRight: 8 }} />
+                          : null}
+                        <TouchableOpacity
+                          style={[styles.techPill, { backgroundColor: !item.technicianId ? colors.secondary : colors.muted, borderColor: !item.technicianId ? colors.secondary : colors.border }]}
+                          onPress={() => assignTechToBooking(item.id, null)}
+                          disabled={bookingTechAssigning[item.id]}
+                        >
+                          <Text style={[styles.techPillText, { color: !item.technicianId ? "#FFFFFF" : colors.mutedForeground }]}>None</Text>
+                        </TouchableOpacity>
+                        {(technicians ?? []).filter(t => t.status === "active").map((t) => {
+                          const isAssigned = item.technicianId === t.id;
+                          return (
+                            <TouchableOpacity
+                              key={t.id}
+                              style={[styles.techPill, { backgroundColor: isAssigned ? colors.secondary : colors.muted, borderColor: isAssigned ? colors.secondary : colors.border }]}
+                              onPress={() => assignTechToBooking(item.id, t.id)}
+                              disabled={bookingTechAssigning[item.id]}
+                            >
+                              <Feather name="user" size={11} color={isAssigned ? "#FFFFFF" : colors.mutedForeground} />
+                              <Text style={[styles.techPillText, { color: isAssigned ? "#FFFFFF" : colors.foreground }]}>{t.name}{t.specialty ? ` · ${t.specialty}` : ""}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                        {(technicians ?? []).filter(t => t.status === "active").length === 0 && !bookingTechAssigning[item.id] && (
+                          <Text style={[styles.techPillText, { color: colors.mutedForeground, paddingHorizontal: 4 }]}>No active technicians</Text>
+                        )}
+                      </ScrollView>
                     </View>
                   )}
                   <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
@@ -636,7 +767,25 @@ function AdminContent() {
                         <Text style={[styles.messageLabel, { color: colors.mutedForeground }]}>Complaint Message</Text>
                         <Text style={[styles.messageText, { color: colors.foreground }]}>{item.message}</Text>
                       </View>
-                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 12 }]}>Assigned Technician</Text>
+                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 12 }]}>Assign Technician</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }} contentContainerStyle={styles.techPickerRow}>
+                        <TouchableOpacity
+                          style={[styles.techPill, { backgroundColor: (complaintTechPick[item.id] === null || (!complaintTechPick[item.id] && !item.technicianId)) ? colors.secondary : colors.muted, borderColor: (complaintTechPick[item.id] === null || (!complaintTechPick[item.id] && !item.technicianId)) ? colors.secondary : colors.border }]}
+                          onPress={() => { pickComplaintTechnician(item.id, null); setTechEdits(prev => ({ ...prev, [item.id]: { ...(prev[item.id] ?? { saving: false }), name: "", phone: "" } })); }}
+                        >
+                          <Text style={[styles.techPillText, { color: (complaintTechPick[item.id] === null || (!complaintTechPick[item.id] && !item.technicianId)) ? "#FFFFFF" : colors.mutedForeground }]}>None</Text>
+                        </TouchableOpacity>
+                        {(technicians ?? []).filter(t => t.status === "active").map((t) => {
+                          const currentId = complaintTechPick[item.id] !== undefined ? complaintTechPick[item.id] : item.technicianId;
+                          const isSelected = currentId === t.id;
+                          return (
+                            <TouchableOpacity key={t.id} style={[styles.techPill, { backgroundColor: isSelected ? colors.secondary : colors.muted, borderColor: isSelected ? colors.secondary : colors.border }]} onPress={() => pickComplaintTechnician(item.id, t.id)}>
+                              <Feather name="user" size={11} color={isSelected ? "#FFFFFF" : colors.mutedForeground} />
+                              <Text style={[styles.techPillText, { color: isSelected ? "#FFFFFF" : colors.foreground }]}>{t.name}{t.specialty ? ` · ${t.specialty}` : ""}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
                       <View style={[styles.techRow, { borderColor: colors.border }]}>
                         <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
                           <Feather name="user" size={13} color={colors.mutedForeground} />
@@ -689,6 +838,110 @@ function AdminContent() {
             }}
           />
         </>
+      )}
+
+      {/* ── Technicians Tab ── */}
+      {tab === "technicians" && (
+        <FlatList
+          data={technicians ?? []}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottomPad + 100 }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refetchingTechnicians} onRefresh={refetchTechnicians} tintColor={colors.secondary} />}
+          ListHeaderComponent={
+            <View style={{ gap: 12 }}>
+              <TouchableOpacity
+                style={[styles.addTechBtn, { backgroundColor: colors.secondary }]}
+                onPress={() => { hapticSelection(); setShowAddTechForm(v => !v); }}
+                activeOpacity={0.85}
+              >
+                <Feather name={showAddTechForm ? "x" : "user-plus"} size={16} color="#FFFFFF" />
+                <Text style={styles.addTechBtnText}>{showAddTechForm ? "Cancel" : "Add New Technician"}</Text>
+              </TouchableOpacity>
+              {showAddTechForm && (
+                <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.secondary + "44", padding: 14 }]}>
+                  <Text style={[styles.sectionLabel, { color: colors.secondary, marginBottom: 12 }]}>New Technician</Text>
+                  {[
+                    { label: "Full Name *", value: newTechName, set: setNewTechName, placeholder: "e.g. Ali Raza", kbd: "default" as const, icon: "user" as const },
+                    { label: "Email *", value: newTechEmail, set: setNewTechEmail, placeholder: "ali@example.com", kbd: "email-address" as const, icon: "mail" as const },
+                    { label: "Phone *", value: newTechPhone, set: setNewTechPhone, placeholder: "03001234567", kbd: "phone-pad" as const, icon: "phone" as const },
+                    { label: "Specialty (optional)", value: newTechSpecialty, set: setNewTechSpecialty, placeholder: "e.g. Inverter Repair", kbd: "default" as const, icon: "tool" as const },
+                  ].map(({ label, value, set, placeholder, kbd, icon }) => (
+                    <View key={label} style={{ marginBottom: 10 }}>
+                      <Text style={[styles.settingLabel, { color: colors.foreground, fontSize: 12, marginBottom: 4 }]}>{label}</Text>
+                      <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                        <Feather name={icon} size={13} color={colors.mutedForeground} />
+                        <TextInput style={[styles.techInput, { color: colors.foreground }]} value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor={colors.mutedForeground} keyboardType={kbd} autoCapitalize={kbd === "email-address" ? "none" : "words"} />
+                      </View>
+                    </View>
+                  ))}
+                  <View style={{ marginBottom: 10 }}>
+                    <Text style={[styles.settingLabel, { color: colors.foreground, fontSize: 12, marginBottom: 4 }]}>Password *</Text>
+                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                      <Feather name="lock" size={13} color={colors.mutedForeground} />
+                      <TextInput style={[styles.techInput, { color: colors.foreground }]} value={newTechPassword} onChangeText={setNewTechPassword} placeholder="Min 6 characters" placeholderTextColor={colors.mutedForeground} secureTextEntry={!showNewTechPass} autoCapitalize="none" />
+                      <TouchableOpacity onPress={() => setShowNewTechPass(v => !v)}>
+                        <Feather name={showNewTechPass ? "eye-off" : "eye"} size={13} color={colors.mutedForeground} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.saveBtn, { backgroundColor: savingNewTech ? colors.mutedForeground : colors.secondary }]}
+                    onPress={handleCreateTechnician}
+                    disabled={savingNewTech}
+                    activeOpacity={0.85}
+                  >
+                    {savingNewTech ? <ActivityIndicator size="small" color="#FFFFFF" /> : <><Feather name="user-plus" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Create Technician</Text></>}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Feather name="tool" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No technicians yet</Text>
+              <Text style={[styles.emptyText, { color: colors.mutedForeground, fontSize: 13 }]}>Tap "Add New Technician" to create one</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const isActive = item.status === "active";
+            const sc = isActive ? "#10B981" : "#EF4444";
+            return (
+              <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.cardHeader}>
+                  <View style={[styles.cardIconWrap, { backgroundColor: sc + "18" }]}>
+                    <Feather name="tool" size={18} color={sc} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.name}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.email}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                      {item.specialty ? `${item.specialty} · ` : ""}{item.phone}
+                    </Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                    <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                    <Text style={[styles.statusBadgeText, { color: sc }]}>{isActive ? "Active" : "Inactive"}</Text>
+                  </View>
+                </View>
+                <View style={[styles.userActionRow, { borderTopColor: colors.border }]}>
+                  <TouchableOpacity
+                    style={[styles.userActionBtn, { backgroundColor: isActive ? "#EF444418" : "#10B98118", borderColor: isActive ? "#EF444444" : "#10B98144" }]}
+                    onPress={() => Alert.alert(isActive ? "Deactivate" : "Activate", `${isActive ? "Deactivate" : "Activate"} ${item.name}?`, [
+                      { text: "Cancel", style: "cancel" },
+                      { text: "Confirm", onPress: () => updateTechnicianStatus({ id: item.id, data: { status: isActive ? "inactive" : "active" } }) },
+                    ])}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name={isActive ? "user-x" : "user-check"} size={14} color={isActive ? "#EF4444" : "#10B981"} />
+                    <Text style={[styles.userActionBtnText, { color: isActive ? "#EF4444" : "#10B981" }]}>{isActive ? "Deactivate" : "Activate"}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            );
+          }}
+        />
       )}
 
       {/* ── Users Tab ── */}
@@ -1134,6 +1387,17 @@ const styles = StyleSheet.create({
   messageBox: { borderRadius: 10, borderWidth: 1, padding: 12, marginBottom: 12, gap: 6 },
   messageLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   messageText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  techPickerRow: { gap: 8, paddingVertical: 4, alignItems: "center" },
+  techPill: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1,
+  },
+  techPillText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  addTechBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 12, borderRadius: 12, marginBottom: 4,
+  },
+  addTechBtnText: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
   techRow: { gap: 8, borderRadius: 10, borderWidth: 0, marginBottom: 8 },
   techInputWrap: {
     flexDirection: "row", alignItems: "center", gap: 8,

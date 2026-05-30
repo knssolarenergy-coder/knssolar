@@ -16,9 +16,13 @@ router.get("/complaints", requireAuth, async (req, res) => {
   try {
     const result = req.auth!.isAdmin
       ? await db.select().from(complaints).orderBy(sql`${complaints.createdAt} DESC`)
-      : await db.select().from(complaints)
-          .where(eq(complaints.userId, req.auth!.userId))
-          .orderBy(sql`${complaints.createdAt} DESC`);
+      : req.auth!.isTechnician
+        ? await db.select().from(complaints)
+            .where(eq(complaints.technicianId, req.auth!.userId))
+            .orderBy(sql`${complaints.createdAt} DESC`)
+        : await db.select().from(complaints)
+            .where(eq(complaints.userId, req.auth!.userId))
+            .orderBy(sql`${complaints.createdAt} DESC`);
     res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to get complaints");
@@ -149,6 +153,10 @@ router.patch("/complaints/:id", requireAuth, requireAdmin, async (req, res) => {
     }
     if (technicianPhone !== undefined) {
       updates.technicianPhone = technicianPhone === null ? null : String(technicianPhone);
+    }
+    const { technicianId } = req.body;
+    if (technicianId !== undefined) {
+      updates.technicianId = technicianId === null || technicianId === "" ? null : String(technicianId);
     }
 
     if (Object.keys(updates).length === 0) {

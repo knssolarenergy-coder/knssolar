@@ -12,6 +12,8 @@ export const users = pgTable("users", {
   isMaster: boolean("is_master").notNull().default(false),
   inverterBrand: text("inverter_brand"),
   status: text("status").notNull().default("pending"),
+  role: text("role").notNull().default("customer"),
+  specialty: text("specialty"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -28,6 +30,7 @@ export const bookings = pgTable("bookings", {
   preferredTime: text("preferred_time").notNull(),
   notes: text("notes"),
   status: text("status").notNull().default("pending"),
+  technicianId: text("technician_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -43,6 +46,7 @@ export const complaints = pgTable("complaints", {
   status: text("status").notNull().default("submitted"),
   technicianName: text("technician_name"),
   technicianPhone: text("technician_phone"),
+  technicianId: text("technician_id"),
   statusHistory: jsonb("status_history").$type<Array<{status: string; changedAt: string}>>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -65,6 +69,7 @@ export const chatMessages = pgTable("chat_messages", {
 export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   status: true,
+  technicianId: true,
   createdAt: true,
 });
 

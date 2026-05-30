@@ -5,6 +5,7 @@
  * K&S Solar Energy API
  * OpenAPI spec version: 0.1.0
  */
+import type { UserProfileRole } from './userProfileRole';
 
 export interface UserProfile {
   id: string;
@@ -15,5 +16,7 @@ export interface UserProfile {
   isMaster: boolean;
   inverterBrand?: string | null;
   status: string;
+  role: UserProfileRole;
+  specialty?: string | null;
   createdAt: Date;
 }

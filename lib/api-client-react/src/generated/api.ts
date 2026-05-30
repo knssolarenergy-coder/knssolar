@@ -22,6 +22,7 @@ import type {
 import type {
   AdminResetPasswordRequest,
   AdminUser,
+  AssignTechnicianRequest,
   AuthResponse,
   Booking,
   BookingStats,
@@ -31,6 +32,7 @@ import type {
   Complaint,
   CreateBookingRequest,
   CreateComplaintRequest,
+  CreateTechnicianRequest,
   HealthStatus,
   LoginRequest,
   RegisterPendingResponse,
@@ -38,10 +40,12 @@ import type {
   SendMessageRequest,
   Setting,
   SuccessResponse,
+  Technician,
   UpdateComplaintRequest,
   UpdateProfileRequest,
   UpdateSettingRequest,
   UpdateStatusRequest,
+  UpdateTechnicianRequest,
   UserProfile
 } from './api.schemas';
 
@@ -1677,6 +1681,298 @@ export const useUpdateAdminUserStatus = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateAdminUserStatusMutationOptions(options));
+    }
+
+export const getGetTechniciansUrl = () => {
+
+
+
+
+  return `/api/technicians`
+}
+
+/**
+ * @summary Get all active technicians
+ */
+export const getTechnicians = async ( options?: RequestInit): Promise<Technician[]> => {
+
+  return customFetch<Technician[]>(getGetTechniciansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTechniciansQueryKey = () => {
+    return [
+    `/api/technicians`
+    ] as const;
+    }
+
+
+export const getGetTechniciansQueryOptions = <TData = Awaited<ReturnType<typeof getTechnicians>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicians>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTechniciansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTechnicians>>> = ({ signal }) => getTechnicians({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTechnicians>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTechniciansQueryResult = NonNullable<Awaited<ReturnType<typeof getTechnicians>>>
+export type GetTechniciansQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get all active technicians
+ */
+
+export function useGetTechnicians<TData = Awaited<ReturnType<typeof getTechnicians>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicians>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTechniciansQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateTechnicianUrl = () => {
+
+
+
+
+  return `/api/technicians`
+}
+
+/**
+ * @summary Create a new technician account (admin only)
+ */
+export const createTechnician = async (createTechnicianRequest: CreateTechnicianRequest, options?: RequestInit): Promise<Technician> => {
+
+  return customFetch<Technician>(getCreateTechnicianUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createTechnicianRequest,)
+  }
+);}
+
+
+
+
+export const getCreateTechnicianMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTechnician>>, TError,{data: BodyType<CreateTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTechnician>>, TError,{data: BodyType<CreateTechnicianRequest>}, TContext> => {
+
+const mutationKey = ['createTechnician'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTechnician>>, {data: BodyType<CreateTechnicianRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createTechnician(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTechnicianMutationResult = NonNullable<Awaited<ReturnType<typeof createTechnician>>>
+    export type CreateTechnicianMutationBody = BodyType<CreateTechnicianRequest>
+    export type CreateTechnicianMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a new technician account (admin only)
+ */
+export const useCreateTechnician = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTechnician>>, TError,{data: BodyType<CreateTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTechnician>>,
+        TError,
+        {data: BodyType<CreateTechnicianRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateTechnicianMutationOptions(options));
+    }
+
+export const getUpdateTechnicianUrl = (id: string,) => {
+
+
+
+
+  return `/api/technicians/${id}`
+}
+
+/**
+ * @summary Update technician info or deactivate (admin only)
+ */
+export const updateTechnician = async (id: string,
+    updateTechnicianRequest: UpdateTechnicianRequest, options?: RequestInit): Promise<Technician> => {
+
+  return customFetch<Technician>(getUpdateTechnicianUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateTechnicianRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateTechnicianMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTechnician>>, TError,{id: string;data: BodyType<UpdateTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTechnician>>, TError,{id: string;data: BodyType<UpdateTechnicianRequest>}, TContext> => {
+
+const mutationKey = ['updateTechnician'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTechnician>>, {id: string;data: BodyType<UpdateTechnicianRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateTechnician(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTechnicianMutationResult = NonNullable<Awaited<ReturnType<typeof updateTechnician>>>
+    export type UpdateTechnicianMutationBody = BodyType<UpdateTechnicianRequest>
+    export type UpdateTechnicianMutationError = ErrorType<void>
+
+    /**
+ * @summary Update technician info or deactivate (admin only)
+ */
+export const useUpdateTechnician = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTechnician>>, TError,{id: string;data: BodyType<UpdateTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTechnician>>,
+        TError,
+        {id: string;data: BodyType<UpdateTechnicianRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateTechnicianMutationOptions(options));
+    }
+
+export const getAssignBookingTechnicianUrl = (id: string,) => {
+
+
+
+
+  return `/api/bookings/${id}/technician`
+}
+
+/**
+ * @summary Assign a technician to a booking (admin only)
+ */
+export const assignBookingTechnician = async (id: string,
+    assignTechnicianRequest: AssignTechnicianRequest, options?: RequestInit): Promise<Booking> => {
+
+  return customFetch<Booking>(getAssignBookingTechnicianUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignTechnicianRequest,)
+  }
+);}
+
+
+
+
+export const getAssignBookingTechnicianMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext> => {
+
+const mutationKey = ['assignBookingTechnician'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignBookingTechnician>>, {id: string;data: BodyType<AssignTechnicianRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignBookingTechnician(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignBookingTechnicianMutationResult = NonNullable<Awaited<ReturnType<typeof assignBookingTechnician>>>
+    export type AssignBookingTechnicianMutationBody = BodyType<AssignTechnicianRequest>
+    export type AssignBookingTechnicianMutationError = ErrorType<void>
+
+    /**
+ * @summary Assign a technician to a booking (admin only)
+ */
+export const useAssignBookingTechnician = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignBookingTechnician>>,
+        TError,
+        {id: string;data: BodyType<AssignTechnicianRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignBookingTechnicianMutationOptions(options));
     }
 
 export const getGetChatMessagesUrl = () => {

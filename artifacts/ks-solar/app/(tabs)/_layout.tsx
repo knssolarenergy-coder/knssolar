@@ -68,7 +68,16 @@ export default function TabLayout() {
         name="bookings"
         options={{
           title: "My Orders",
+          href: user?.role === "technician" ? null : undefined,
           tabBarIcon: ({ color }) => <TabIcon name="list" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="technician"
+        options={{
+          title: "My Jobs",
+          href: user?.role === "technician" && !user?.isAdmin ? undefined : null,
+          tabBarIcon: ({ color }) => <TabIcon name="tool" color={color} />,
         }}
       />
       <Tabs.Screen

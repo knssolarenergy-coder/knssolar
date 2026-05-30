@@ -11,4 +11,5 @@ export interface UpdateComplaintRequest {
   status?: UpdateComplaintRequestStatus;
   technicianName?: string | null;
   technicianPhone?: string | null;
+  technicianId?: string | null;
 }

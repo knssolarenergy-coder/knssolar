@@ -16,5 +16,7 @@ export interface AdminUser {
   isMaster: boolean;
   inverterBrand?: string | null;
   status: AdminUserStatus;
+  role: string;
+  specialty?: string | null;
   createdAt: Date;
 }

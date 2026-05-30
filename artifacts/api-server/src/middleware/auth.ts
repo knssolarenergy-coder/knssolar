@@ -30,3 +30,11 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   }
   next();
 }
+
+export function requireTechnician(req: Request, res: Response, next: NextFunction) {
+  if (!req.auth?.isTechnician && !req.auth?.isAdmin) {
+    res.status(403).json({ error: "Forbidden — technician or admin only" });
+    return;
+  }
+  next();
+}

@@ -19,6 +19,8 @@ export interface UserProfile {
   isMaster: boolean;
   inverterBrand: string | null;
   status: string;
+  role: string;
+  specialty: string | null;
   createdAt: string;
 }
 

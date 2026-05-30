@@ -22,6 +22,8 @@ tags:
     description: Support chat
   - name: users
     description: User management (admin)
+  - name: technicians
+    description: Technician management (admin)
 
 paths:
   /healthz:
@@ -520,6 +522,110 @@ paths:
         "404":
           description: User not found
 
+  /technicians:
+    get:
+      operationId: getTechnicians
+      tags: [technicians]
+      summary: Get all active technicians
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of technicians
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Technician"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createTechnician
+      tags: [technicians]
+      summary: Create a new technician account (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTechnicianRequest"
+      responses:
+        "201":
+          description: Technician created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Technician"
+        "400":
+          description: Validation error or email already exists
+        "403":
+          description: Forbidden
+
+  /technicians/{id}:
+    patch:
+      operationId: updateTechnician
+      tags: [technicians]
+      summary: Update technician info or deactivate (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTechnicianRequest"
+      responses:
+        "200":
+          description: Technician updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Technician"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /bookings/{id}/technician:
+    patch:
+      operationId: assignBookingTechnician
+      tags: [bookings]
+      summary: Assign a technician to a booking (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignTechnicianRequest"
+      responses:
+        "200":
+          description: Technician assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
   /chat/messages:
     get:
       operationId: getChatMessages
@@ -712,6 +818,12 @@ components:
           nullable: true
         status:
           type: string
+        role:
+          type: string
+          enum: [customer, technician]
+        specialty:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -723,6 +835,7 @@ components:
         - isAdmin
         - isMaster
         - status
+        - role
         - createdAt
 
     AdminUser:
@@ -746,6 +859,11 @@ components:
         status:
           type: string
           enum: [pending, approved, rejected]
+        role:
+          type: string
+        specialty:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -757,6 +875,7 @@ components:
         - isAdmin
         - isMaster
         - status
+        - role
         - createdAt
 
     SuccessResponse:
@@ -871,6 +990,9 @@ components:
         status:
           type: string
           enum: [pending, confirmed, completed, cancelled]
+        technicianId:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -1007,6 +1129,78 @@ components:
       required:
         - message
 
+    Technician:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        specialty:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - status
+        - createdAt
+
+    CreateTechnicianRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        specialty:
+          type: string
+      required:
+        - name
+        - email
+        - phone
+        - password
+
+    UpdateTechnicianRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        specialty:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive]
+
+    AssignTechnicianRequest:
+      type: object
+      properties:
+        technicianId:
+          type: string
+          nullable: true
+      required:
+        - technicianId
+
     UpdateComplaintRequest:
       type: object
       properties:
@@ -1017,6 +1211,9 @@ components:
           type: string
           nullable: true
         technicianPhone:
+          type: string
+          nullable: true
+        technicianId:
           type: string
           nullable: true
 
@@ -1045,6 +1242,9 @@ components:
           type: string
           nullable: true
         technicianPhone:
+          type: string
+          nullable: true
+        technicianId:
           type: string
           nullable: true
         statusHistory:

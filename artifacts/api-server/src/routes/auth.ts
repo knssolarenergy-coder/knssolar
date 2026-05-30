@@ -21,6 +21,8 @@ function sanitizeUser(user: typeof users.$inferSelect) {
     isMaster: user.isMaster,
     inverterBrand: user.inverterBrand ?? null,
     status: user.status,
+    role: user.role,
+    specialty: user.specialty ?? null,
     createdAt: user.createdAt,
   };
 }
@@ -35,6 +37,8 @@ function sanitizeAdminUser(user: typeof users.$inferSelect) {
     isMaster: user.isMaster,
     inverterBrand: user.inverterBrand ?? null,
     status: user.status,
+    role: user.role,
+    specialty: user.specialty ?? null,
     createdAt: user.createdAt,
   };
 }
@@ -112,7 +116,7 @@ router.post("/auth/login", async (req, res) => {
       return;
     }
 
-    const token = signToken({ userId: user.id, isAdmin: user.isAdmin });
+    const token = signToken({ userId: user.id, isAdmin: user.isAdmin, isTechnician: user.role === "technician" });
     res.json({ token, user: sanitizeUser(user) });
   } catch (err) {
     req.log.error({ err }, "Login failed");
