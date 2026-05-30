@@ -38,6 +38,7 @@ import type {
   SendMessageRequest,
   Setting,
   SuccessResponse,
+  UpdateComplaintRequest,
   UpdateProfileRequest,
   UpdateSettingRequest,
   UpdateStatusRequest,
@@ -1085,6 +1086,155 @@ export const useCreateGuestComplaint = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateGuestComplaintMutationOptions(options));
+    }
+
+export const getGetComplaintByIdUrl = (id: string,) => {
+
+
+
+
+  return `/api/complaints/${id}`
+}
+
+/**
+ * @summary Get complaint by ID
+ */
+export const getComplaintById = async (id: string, options?: RequestInit): Promise<Complaint> => {
+
+  return customFetch<Complaint>(getGetComplaintByIdUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetComplaintByIdQueryKey = (id: string,) => {
+    return [
+    `/api/complaints/${id}`
+    ] as const;
+    }
+
+
+export const getGetComplaintByIdQueryOptions = <TData = Awaited<ReturnType<typeof getComplaintById>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getComplaintById>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetComplaintByIdQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getComplaintById>>> = ({ signal }) => getComplaintById(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getComplaintById>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetComplaintByIdQueryResult = NonNullable<Awaited<ReturnType<typeof getComplaintById>>>
+export type GetComplaintByIdQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get complaint by ID
+ */
+
+export function useGetComplaintById<TData = Awaited<ReturnType<typeof getComplaintById>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getComplaintById>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetComplaintByIdQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateComplaintUrl = (id: string,) => {
+
+
+
+
+  return `/api/complaints/${id}`
+}
+
+/**
+ * @summary Update complaint status and/or technician info (admin only)
+ */
+export const updateComplaint = async (id: string,
+    updateComplaintRequest: UpdateComplaintRequest, options?: RequestInit): Promise<Complaint> => {
+
+  return customFetch<Complaint>(getUpdateComplaintUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateComplaintRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateComplaintMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateComplaint>>, TError,{id: string;data: BodyType<UpdateComplaintRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateComplaint>>, TError,{id: string;data: BodyType<UpdateComplaintRequest>}, TContext> => {
+
+const mutationKey = ['updateComplaint'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateComplaint>>, {id: string;data: BodyType<UpdateComplaintRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateComplaint(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateComplaintMutationResult = NonNullable<Awaited<ReturnType<typeof updateComplaint>>>
+    export type UpdateComplaintMutationBody = BodyType<UpdateComplaintRequest>
+    export type UpdateComplaintMutationError = ErrorType<void>
+
+    /**
+ * @summary Update complaint status and/or technician info (admin only)
+ */
+export const useUpdateComplaint = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateComplaint>>, TError,{id: string;data: BodyType<UpdateComplaintRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateComplaint>>,
+        TError,
+        {id: string;data: BodyType<UpdateComplaintRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateComplaintMutationOptions(options));
     }
 
 export const getUpdateComplaintStatusUrl = (id: string,) => {

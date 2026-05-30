@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db, complaints } from "@workspace/db";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
@@ -8,6 +8,9 @@ const router = Router();
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
+
+const VALID_SUBJECTS = ["Hybrid System", "OnGrid System", "Off-Grid System", "Tubewell System"];
+const ALLOWED_STATUSES = ["submitted", "in_progress", "resolved", "closed"];
 
 router.get("/complaints", requireAuth, async (req, res) => {
   try {
@@ -23,6 +26,29 @@ router.get("/complaints", requireAuth, async (req, res) => {
   }
 });
 
+router.get("/complaints/:id", requireAuth, async (req, res) => {
+  try {
+    const [complaint] = await db.select().from(complaints)
+      .where(eq(complaints.id, String(req.params.id)));
+
+    if (!complaint) {
+      res.status(404).json({ error: "Complaint not found" });
+      return;
+    }
+
+    // Customers can only view their own complaints
+    if (!req.auth!.isAdmin && complaint.userId !== req.auth!.userId) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    res.json(complaint);
+  } catch (err) {
+    req.log.error({ err }, "Failed to get complaint");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/complaints", requireAuth, async (req, res) => {
   try {
     const { subject, customerName, phone, address, message, bookingId } = req.body;
@@ -31,7 +57,6 @@ router.post("/complaints", requireAuth, async (req, res) => {
       return;
     }
 
-    const VALID_SUBJECTS = ["Hybrid System", "OnGrid System", "Off-Grid System", "Tubewell System"];
     if (!VALID_SUBJECTS.includes(String(subject))) {
       res.status(400).json({ error: "Invalid system type" });
       return;
@@ -46,7 +71,8 @@ router.post("/complaints", requireAuth, async (req, res) => {
       phone: String(phone),
       address: String(address),
       message: String(message),
-      status: "open",
+      status: "submitted",
+      statusHistory: [{ status: "submitted", changedAt: new Date().toISOString() }],
     }).returning();
 
     res.status(201).json(complaint);
@@ -64,7 +90,6 @@ router.post("/complaints/guest", async (req, res) => {
       return;
     }
 
-    const VALID_SUBJECTS = ["Hybrid System", "OnGrid System", "Off-Grid System", "Tubewell System"];
     if (!VALID_SUBJECTS.includes(String(subject))) {
       res.status(400).json({ error: "Invalid system type" });
       return;
@@ -78,7 +103,8 @@ router.post("/complaints/guest", async (req, res) => {
       phone: String(phone),
       address: String(address),
       message: String(message),
-      status: "open",
+      status: "submitted",
+      statusHistory: [{ status: "submitted", changedAt: new Date().toISOString() }],
     }).returning();
 
     res.status(201).json(complaint);
@@ -88,24 +114,89 @@ router.post("/complaints/guest", async (req, res) => {
   }
 });
 
+// PATCH /complaints/:id — update status and/or technician info (admin only)
+router.patch("/complaints/:id", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { status, technicianName, technicianPhone } = req.body;
+
+    if (status !== undefined && !ALLOWED_STATUSES.includes(String(status))) {
+      res.status(400).json({ error: `Invalid status. Allowed: ${ALLOWED_STATUSES.join(", ")}` });
+      return;
+    }
+
+    const [existing] = await db.select().from(complaints)
+      .where(eq(complaints.id, String(req.params.id)));
+
+    if (!existing) {
+      res.status(404).json({ error: "Complaint not found" });
+      return;
+    }
+
+    const updates: Record<string, unknown> = {};
+    if (status !== undefined) {
+      updates.status = String(status);
+      // Append to status history if status changed
+      if (existing.status !== String(status)) {
+        const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
+        updates.statusHistory = [
+          ...history,
+          { status: String(status), changedAt: new Date().toISOString() },
+        ];
+      }
+    }
+    if (technicianName !== undefined) {
+      updates.technicianName = technicianName === null ? null : String(technicianName);
+    }
+    if (technicianPhone !== undefined) {
+      updates.technicianPhone = technicianPhone === null ? null : String(technicianPhone);
+    }
+
+    if (Object.keys(updates).length === 0) {
+      res.json(existing);
+      return;
+    }
+
+    const [updated] = await db.update(complaints)
+      .set(updates)
+      .where(eq(complaints.id, String(req.params.id)))
+      .returning();
+
+    res.json(updated);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update complaint");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Legacy PATCH /complaints/:id/status — kept for backward compat
 router.patch("/complaints/:id/status", requireAuth, requireAdmin, async (req, res) => {
   try {
     const { status } = req.body;
-    const allowed = ["open", "in_review", "resolved", "closed"];
+    const allowed = [...ALLOWED_STATUSES, "open", "in_review"];
     if (!status || !allowed.includes(status)) {
       res.status(400).json({ error: "Invalid status" });
       return;
     }
 
-    const [complaint] = await db.update(complaints)
-      .set({ status: String(status) })
-      .where(eq(complaints.id, String(req.params.id)))
-      .returning();
+    const [existing] = await db.select().from(complaints)
+      .where(eq(complaints.id, String(req.params.id)));
 
-    if (!complaint) {
+    if (!existing) {
       res.status(404).json({ error: "Complaint not found" });
       return;
     }
+
+    const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
+    const [complaint] = await db.update(complaints)
+      .set({
+        status: String(status),
+        statusHistory: existing.status !== String(status)
+          ? [...history, { status: String(status), changedAt: new Date().toISOString() }]
+          : history,
+      })
+      .where(eq(complaints.id, String(req.params.id)))
+      .returning();
+
     res.json(complaint);
   } catch (err) {
     req.log.error({ err }, "Failed to update complaint status");

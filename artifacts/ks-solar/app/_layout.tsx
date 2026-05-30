@@ -52,6 +52,7 @@ export default function RootLayout() {
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="(auth)" />
+                  <Stack.Screen name="complaint-detail" />
                 </Stack>
               </AuthProvider>
             </KeyboardProvider>

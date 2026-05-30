@@ -310,6 +310,60 @@ paths:
         "400":
           description: Bad request
 
+  /complaints/{id}:
+    get:
+      operationId: getComplaintById
+      tags: [complaints]
+      summary: Get complaint by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Complaint details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    patch:
+      operationId: updateComplaint
+      tags: [complaints]
+      summary: Update complaint status and/or technician info (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateComplaintRequest"
+      responses:
+        "200":
+          description: Complaint updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
   /complaints/{id}/status:
     patch:
       operationId: updateComplaintStatus
@@ -953,6 +1007,19 @@ components:
       required:
         - message
 
+    UpdateComplaintRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [submitted, in_progress, resolved, closed]
+        technicianName:
+          type: string
+          nullable: true
+        technicianPhone:
+          type: string
+          nullable: true
+
     Complaint:
       type: object
       properties:
@@ -974,7 +1041,25 @@ components:
           type: string
         status:
           type: string
-          enum: [open, in_review, resolved, closed]
+        technicianName:
+          type: string
+          nullable: true
+        technicianPhone:
+          type: string
+          nullable: true
+        statusHistory:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+              changedAt:
+                type: string
+            required:
+              - status
+              - changedAt
         createdAt:
           type: string
           format: date-time

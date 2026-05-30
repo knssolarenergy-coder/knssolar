@@ -5,7 +5,7 @@
  * K&S Solar Energy API
  * OpenAPI spec version: 0.1.0
  */
-import type { ComplaintStatus } from './complaintStatus';
+import type { ComplaintStatusHistoryItem } from './complaintStatusHistoryItem';
 
 export interface Complaint {
   id: string;
@@ -16,6 +16,9 @@ export interface Complaint {
   phone: string;
   address: string;
   message: string;
-  status: ComplaintStatus;
+  status: string;
+  technicianName?: string | null;
+  technicianPhone?: string | null;
+  statusHistory?: ComplaintStatusHistoryItem[] | null;
   createdAt: Date;
 }

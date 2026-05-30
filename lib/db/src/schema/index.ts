@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, json, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -40,7 +40,10 @@ export const complaints = pgTable("complaints", {
   phone: text("phone"),
   address: text("address"),
   message: text("message").notNull(),
-  status: text("status").notNull().default("open"),
+  status: text("status").notNull().default("submitted"),
+  technicianName: text("technician_name"),
+  technicianPhone: text("technician_phone"),
+  statusHistory: json("status_history").$type<Array<{status: string; changedAt: string}>>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

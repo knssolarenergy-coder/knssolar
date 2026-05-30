@@ -225,7 +225,13 @@ export const GetComplaintsResponseItem = zod.object({
   "phone": zod.string(),
   "address": zod.string(),
   "message": zod.string(),
-  "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
+  "status": zod.string(),
+  "technicianName": zod.string().nullish(),
+  "technicianPhone": zod.string().nullish(),
+  "statusHistory": zod.array(zod.object({
+  "status": zod.string(),
+  "changedAt": zod.string()
+})).nullish(),
   "createdAt": zod.coerce.date()
 })
 export const GetComplaintsResponse = zod.array(GetComplaintsResponseItem)
@@ -258,6 +264,66 @@ export const CreateGuestComplaintBody = zod.object({
 
 
 /**
+ * @summary Get complaint by ID
+ */
+export const GetComplaintByIdParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetComplaintByIdResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "bookingId": zod.string().optional(),
+  "subject": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "message": zod.string(),
+  "status": zod.string(),
+  "technicianName": zod.string().nullish(),
+  "technicianPhone": zod.string().nullish(),
+  "statusHistory": zod.array(zod.object({
+  "status": zod.string(),
+  "changedAt": zod.string()
+})).nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update complaint status and/or technician info (admin only)
+ */
+export const UpdateComplaintParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateComplaintBody = zod.object({
+  "status": zod.enum(['submitted', 'in_progress', 'resolved', 'closed']).optional(),
+  "technicianName": zod.string().nullish(),
+  "technicianPhone": zod.string().nullish()
+})
+
+export const UpdateComplaintResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "bookingId": zod.string().optional(),
+  "subject": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "message": zod.string(),
+  "status": zod.string(),
+  "technicianName": zod.string().nullish(),
+  "technicianPhone": zod.string().nullish(),
+  "statusHistory": zod.array(zod.object({
+  "status": zod.string(),
+  "changedAt": zod.string()
+})).nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Update complaint status (admin only)
  */
 export const UpdateComplaintStatusParams = zod.object({
@@ -277,7 +343,13 @@ export const UpdateComplaintStatusResponse = zod.object({
   "phone": zod.string(),
   "address": zod.string(),
   "message": zod.string(),
-  "status": zod.enum(['open', 'in_review', 'resolved', 'closed']),
+  "status": zod.string(),
+  "technicianName": zod.string().nullish(),
+  "technicianPhone": zod.string().nullish(),
+  "statusHistory": zod.array(zod.object({
+  "status": zod.string(),
+  "changedAt": zod.string()
+})).nullish(),
   "createdAt": zod.coerce.date()
 })
 

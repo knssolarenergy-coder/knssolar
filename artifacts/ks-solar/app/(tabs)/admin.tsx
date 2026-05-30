@@ -8,6 +8,7 @@ import {
   useGetSettings,
   useUpdateAdminUserStatus,
   useUpdateBookingStatus,
+  useUpdateComplaint,
   useUpdateComplaintStatus,
   useUpdateSetting,
 } from "@workspace/api-client-react";
@@ -46,11 +47,22 @@ const BOOKING_STATUS_COLORS: Record<string, string> = {
 };
 
 const COMPLAINT_STATUS_COLORS: Record<string, string> = {
-  open: "#EF4444",
-  in_review: "#F59E0B",
-  resolved: "#10B981",
-  closed: "#64748B",
+  submitted:   "#3B82F6",
+  in_progress: "#F59E0B",
+  resolved:    "#10B981",
+  closed:      "#64748B",
+  open:        "#3B82F6",
+  in_review:   "#F59E0B",
 };
+
+function getComplaintStatusLabel(status: string) {
+  const labels: Record<string, string> = {
+    submitted: "Submitted", in_progress: "In Progress",
+    resolved: "Resolved", closed: "Closed",
+    open: "Submitted", in_review: "In Progress",
+  };
+  return labels[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
+}
 
 const USER_STATUS_COLORS: Record<string, string> = {
   pending: "#F59E0B",
@@ -59,7 +71,7 @@ const USER_STATUS_COLORS: Record<string, string> = {
 };
 
 const BOOKING_STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
-const COMPLAINT_STATUSES = ["all", "open", "in_review", "resolved", "closed"] as const;
+const COMPLAINT_STATUSES = ["all", "submitted", "in_progress", "resolved", "closed"] as const;
 const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
@@ -117,6 +129,7 @@ function AdminContent() {
   const [complaintFilter, setComplaintFilter] = useState<ComplaintFilter>("all");
   const [userFilter, setUserFilter] = useState<UserFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [techEdits, setTechEdits] = useState<Record<string, {name: string; phone: string; saving: boolean}>>({});
 
   // Settings state — WhatsApp
   const [bookingWA, setBookingWA] = useState("");
@@ -207,6 +220,20 @@ function AdminContent() {
     },
   });
 
+  const { mutate: updateComplaint } = useUpdateComplaint({
+    mutation: {
+      onSuccess: (_data, vars) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setTechEdits(prev => { const n = { ...prev }; if (n[vars.id]) n[vars.id] = { ...n[vars.id], saving: false }; return n; });
+        refetchComplaints();
+      },
+      onError: (_err, vars) => {
+        setTechEdits(prev => { const n = { ...prev }; if (n[vars.id]) n[vars.id] = { ...n[vars.id], saving: false }; return n; });
+        Alert.alert("Error", "Could not update complaint");
+      },
+    },
+  });
+
   const { mutate: updateUserStatus } = useUpdateAdminUserStatus({
     mutation: {
       onSuccess: () => {
@@ -289,7 +316,19 @@ function AdminContent() {
 
   function toggleExpand(id: string) {
     hapticSelection();
-    setExpandedId((prev) => (prev === id ? null : id));
+    setExpandedId((prev) => {
+      if (prev !== id) {
+        // Initialize tech edits from complaint data when expanding
+        const complaint = (complaints ?? []).find(c => c.id === id);
+        if (complaint) {
+          setTechEdits(te => ({
+            ...te,
+            [id]: te[id] ?? { name: complaint.technicianName ?? "", phone: complaint.technicianPhone ?? "", saving: false },
+          }));
+        }
+      }
+      return prev === id ? null : id;
+    });
   }
 
   function confirmBookingStatus(id: string, status: string) {
@@ -300,10 +339,17 @@ function AdminContent() {
   }
 
   function confirmComplaintStatus(id: string, status: string) {
-    Alert.alert("Change Status", `Set to "${status === "in_review" ? "In Review" : status}"?`, [
+    Alert.alert("Change Status", `Set to "${getComplaintStatusLabel(status)}"?`, [
       { text: "Cancel", style: "cancel" },
-      { text: "Confirm", onPress: () => updateComplaintStatus({ id, data: { status } }) },
+      { text: "Confirm", onPress: () => updateComplaint({ id, data: { status: status as "submitted" | "in_progress" | "resolved" | "closed" } }) },
     ]);
+  }
+
+  function saveTechnicianInfo(id: string) {
+    const edits = techEdits[id];
+    if (!edits) return;
+    setTechEdits(prev => ({ ...prev, [id]: { ...prev[id], saving: true } }));
+    updateComplaint({ id, data: { technicianName: edits.name || null, technicianPhone: edits.phone || null } });
   }
 
   function openResetPassword(id: string, name: string) {
@@ -539,7 +585,7 @@ function AdminContent() {
               const active = complaintFilter === s;
               const color = s === "all" ? colors.secondary : COMPLAINT_STATUS_COLORS[s];
               const count = s === "all" ? (complaints?.length ?? 0) : (complaints ?? []).filter((c) => c.status === s).length;
-              const label = s === "all" ? "All" : s === "in_review" ? "In Review" : s.charAt(0).toUpperCase() + s.slice(1);
+              const label = s === "all" ? "All" : getComplaintStatusLabel(s);
               return (
                 <TouchableOpacity key={s} style={[styles.filterChip, { backgroundColor: active ? color : color + "18", borderColor: active ? color : color + "44" }]} onPress={() => { hapticSelection(); setComplaintFilter(s); }}>
                   <Text style={[styles.filterChipText, { color: active ? "#FFFFFF" : color }]}>{label} ({count})</Text>
@@ -557,7 +603,8 @@ function AdminContent() {
             renderItem={({ item }) => {
               const sc = COMPLAINT_STATUS_COLORS[item.status] ?? "#64748B";
               const isExpanded = expandedId === item.id;
-              const statusLabel = item.status === "in_review" ? "In Review" : item.status.charAt(0).toUpperCase() + item.status.slice(1);
+              const statusLabel = getComplaintStatusLabel(item.status);
+              const tech = techEdits[item.id];
               return (
                 <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <TouchableOpacity style={styles.cardHeader} onPress={() => toggleExpand(item.id)} activeOpacity={0.7}>
@@ -589,12 +636,47 @@ function AdminContent() {
                         <Text style={[styles.messageLabel, { color: colors.mutedForeground }]}>Complaint Message</Text>
                         <Text style={[styles.messageText, { color: colors.foreground }]}>{item.message}</Text>
                       </View>
+                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 12 }]}>Assigned Technician</Text>
+                      <View style={[styles.techRow, { borderColor: colors.border }]}>
+                        <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                          <Feather name="user" size={13} color={colors.mutedForeground} />
+                          <TextInput
+                            style={[styles.techInput, { color: colors.foreground }]}
+                            value={tech?.name ?? item.technicianName ?? ""}
+                            onChangeText={(t) => setTechEdits(prev => ({ ...prev, [item.id]: { ...(prev[item.id] ?? { name: "", phone: "", saving: false }), name: t } }))}
+                            placeholder="Technician name"
+                            placeholderTextColor={colors.mutedForeground}
+                          />
+                        </View>
+                        <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                          <Feather name="phone" size={13} color={colors.mutedForeground} />
+                          <TextInput
+                            style={[styles.techInput, { color: colors.foreground }]}
+                            value={tech?.phone ?? item.technicianPhone ?? ""}
+                            onChangeText={(t) => setTechEdits(prev => ({ ...prev, [item.id]: { ...(prev[item.id] ?? { name: "", phone: "", saving: false }), phone: t } }))}
+                            placeholder="Technician phone"
+                            placeholderTextColor={colors.mutedForeground}
+                            keyboardType="phone-pad"
+                          />
+                        </View>
+                        <TouchableOpacity
+                          style={[styles.techSaveBtn, { backgroundColor: colors.secondary }]}
+                          onPress={() => saveTechnicianInfo(item.id)}
+                          disabled={tech?.saving}
+                          activeOpacity={0.85}
+                        >
+                          {tech?.saving
+                            ? <ActivityIndicator size="small" color="#FFFFFF" />
+                            : <><Feather name="save" size={13} color="#FFFFFF" /><Text style={styles.techSaveBtnText}>Save</Text></>
+                          }
+                        </TouchableOpacity>
+                      </View>
                     </View>
                   )}
                   <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
-                    {([{ v: "open", l: "Open" }, { v: "in_review", l: "In Review" }, { v: "resolved", l: "Resolved" }, { v: "closed", l: "Closed" }] as const).map((s) => {
+                    {([{ v: "submitted", l: "Submitted" }, { v: "in_progress", l: "In Progress" }, { v: "resolved", l: "Resolved" }, { v: "closed", l: "Closed" }] as const).map((s) => {
                       const c = COMPLAINT_STATUS_COLORS[s.v];
-                      const isCurrent = item.status === s.v;
+                      const isCurrent = item.status === s.v || (s.v === "submitted" && item.status === "open") || (s.v === "in_progress" && item.status === "in_review");
                       return (
                         <TouchableOpacity key={s.v} style={[styles.actionBtn, { backgroundColor: isCurrent ? c : c + "18", borderColor: isCurrent ? c : c + "44" }]} onPress={() => { if (!isCurrent) confirmComplaintStatus(item.id, s.v); }} disabled={isCurrent}>
                           <Text style={[styles.actionBtnText, { color: isCurrent ? "#FFFFFF" : c }]}>{s.l}</Text>
@@ -1052,6 +1134,17 @@ const styles = StyleSheet.create({
   messageBox: { borderRadius: 10, borderWidth: 1, padding: 12, marginBottom: 12, gap: 6 },
   messageLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   messageText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  techRow: { gap: 8, borderRadius: 10, borderWidth: 0, marginBottom: 8 },
+  techInputWrap: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8,
+  },
+  techInput: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
+  techSaveBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, paddingVertical: 10, borderRadius: 10,
+  },
+  techSaveBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
   actionRow: { flexDirection: "row", gap: 6, padding: 10, borderTopWidth: 1 },
   actionBtn: { flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 8, borderWidth: 1 },
   actionBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },

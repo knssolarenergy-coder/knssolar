@@ -221,15 +221,26 @@ export interface SendMessageRequest {
   message: string;
 }
 
-export type ComplaintStatus = typeof ComplaintStatus[keyof typeof ComplaintStatus];
+export type UpdateComplaintRequestStatus = typeof UpdateComplaintRequestStatus[keyof typeof UpdateComplaintRequestStatus];
 
 
-export const ComplaintStatus = {
-  open: 'open',
-  in_review: 'in_review',
+export const UpdateComplaintRequestStatus = {
+  submitted: 'submitted',
+  in_progress: 'in_progress',
   resolved: 'resolved',
   closed: 'closed',
 } as const;
+
+export interface UpdateComplaintRequest {
+  status?: UpdateComplaintRequestStatus;
+  technicianName?: string | null;
+  technicianPhone?: string | null;
+}
+
+export type ComplaintStatusHistoryItem = {
+  status: string;
+  changedAt: string;
+};
 
 export interface Complaint {
   id: string;
@@ -240,7 +251,10 @@ export interface Complaint {
   phone: string;
   address: string;
   message: string;
-  status: ComplaintStatus;
+  status: string;
+  technicianName?: string | null;
+  technicianPhone?: string | null;
+  statusHistory?: ComplaintStatusHistoryItem[] | null;
   createdAt: string;
 }
 
