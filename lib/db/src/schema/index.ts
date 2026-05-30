@@ -30,7 +30,7 @@ export const bookings = pgTable("bookings", {
   preferredTime: text("preferred_time").notNull(),
   notes: text("notes"),
   status: text("status").notNull().default("pending"),
-  technicianId: text("technician_id"),
+  technicianId: text("technician_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -46,7 +46,7 @@ export const complaints = pgTable("complaints", {
   status: text("status").notNull().default("submitted"),
   technicianName: text("technician_name"),
   technicianPhone: text("technician_phone"),
-  technicianId: text("technician_id"),
+  technicianId: text("technician_id").references(() => users.id, { onDelete: "set null" }),
   statusHistory: jsonb("status_history").$type<Array<{status: string; changedAt: string}>>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

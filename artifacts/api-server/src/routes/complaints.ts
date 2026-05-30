@@ -40,8 +40,12 @@ router.get("/complaints/:id", requireAuth, async (req, res) => {
       return;
     }
 
-    // Customers can only view their own complaints
-    if (!req.auth!.isAdmin && complaint.userId !== req.auth!.userId) {
+    // Admins see all; assigned technicians see their own; customers see their own
+    const isTech = req.auth!.isTechnician;
+    const isAdmin = req.auth!.isAdmin;
+    const isOwner = complaint.userId === req.auth!.userId;
+    const isAssignedTech = isTech && complaint.technicianId === req.auth!.userId;
+    if (!isAdmin && !isOwner && !isAssignedTech) {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
