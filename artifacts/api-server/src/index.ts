@@ -1,8 +1,10 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import app from "./app.js";
 import { logger } from "./lib/logger.js";
-import { db, users, settings } from "@workspace/db";
+import { db, users, settings, runMigrations } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -79,6 +81,18 @@ app.listen(port, async (err) => {
     process.exit(1);
   }
   logger.info({ port }, "Server listening");
+
+  try {
+    const migrationsFolder = path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "drizzle"
+    );
+    await runMigrations(migrationsFolder);
+    logger.info("Database migrations applied");
+  } catch (migErr) {
+    logger.error({ err: migErr }, "Failed to run migrations");
+  }
+
   await seedAdmin();
   await seedSettings();
 });

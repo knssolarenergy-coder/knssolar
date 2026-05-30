@@ -9,8 +9,12 @@ Mobile app for K&S Solar Energy — customers can monitor their inverter status 
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/db run push` — push DB schema changes to dev DB (drizzle push)
+- `pnpm --filter @workspace/db run generate` — generate a new Drizzle migration file after schema changes
+- `pnpm --filter @workspace/db run migrate` — run pending migrations against the DB
 - Required env: `DATABASE_URL` — Postgres connection string
+
+> **Migrations**: The API server automatically runs pending migrations (`lib/db/drizzle/`) on startup via `drizzle-orm/node-postgres/migrator`. For dev, continue using `push` for quick iteration; run `generate` when schema is stable to commit a migration file.
 
 ## Stack
 
