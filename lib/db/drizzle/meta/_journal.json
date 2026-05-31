@@ -29,6 +29,13 @@
       "when": 1748603600000,
       "tag": "0003_warranties",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1748603700000,
+      "tag": "0004_user_city",
+      "breakpoints": true
     }
   ]
 }

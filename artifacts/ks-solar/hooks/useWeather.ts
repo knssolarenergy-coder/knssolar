@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 import { getCityInfo } from "@/utils/cities";
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -92,35 +93,64 @@ export function useWeather(city: string): UseWeatherResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const fetchingRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
+  async function doFetch(forceRefresh: boolean) {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
 
-    (async () => {
+    if (!forceRefresh) {
       const cached = await loadCache(city);
-      if (cached && !cancelled) {
+      if (cached) {
         setWeather(cached);
         setLoading(false);
+        fetchingRef.current = false;
         return;
       }
-      try {
-        const data = await fetchWeather(city);
-        if (!cancelled) {
-          setWeather(data);
-          setLoading(false);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          setError((err as Error)?.message ?? "Weather unavailable");
-          setLoading(false);
-        }
-      }
-    })();
+    }
 
-    return () => { cancelled = true; };
+    try {
+      const data = await fetchWeather(city);
+      setWeather(data);
+      setError(null);
+      setLoading(false);
+    } catch (err: unknown) {
+      setError((err as Error)?.message ?? "Weather unavailable");
+      setLoading(false);
+    } finally {
+      fetchingRef.current = false;
+    }
+  }
+
+  useEffect(() => {
+    setLoading(true);
+    setError(null);
+    setWeather(null);
+    doFetch(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, tick]);
+
+  useEffect(() => {
+    const checkAndRefresh = () => {
+      if (weather && Date.now() - weather.fetchedAt >= CACHE_TTL_MS) {
+        doFetch(true);
+      }
+    };
+
+    const interval = setInterval(checkAndRefresh, CACHE_TTL_MS);
+
+    const subscription = AppState.addEventListener("change", (state: AppStateStatus) => {
+      if (state === "active") {
+        checkAndRefresh();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [weather, city]);
 
   return {
     weather,
