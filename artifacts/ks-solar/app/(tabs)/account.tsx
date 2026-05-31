@@ -36,6 +36,7 @@ export default function AccountScreen() {
   const [city, setCity] = useState(user?.city ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [citySearch, setCitySearch] = useState("");
 
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
@@ -341,12 +342,30 @@ export default function AccountScreen() {
           <View style={[styles.modalSheet, { backgroundColor: colors.card }]}>
             <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select City</Text>
-              <TouchableOpacity onPress={() => setCityModalOpen(false)} activeOpacity={0.7}>
+              <TouchableOpacity onPress={() => { setCityModalOpen(false); setCitySearch(""); }} activeOpacity={0.7}>
                 <Feather name="x" size={20} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
+            <View style={[styles.citySearchWrap, { borderBottomColor: colors.border }]}>
+              <Feather name="search" size={15} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.citySearchInput, { color: colors.foreground }]}
+                placeholder="Search city…"
+                placeholderTextColor={colors.mutedForeground}
+                value={citySearch}
+                onChangeText={setCitySearch}
+                autoCorrect={false}
+              />
+              {citySearch.length > 0 && (
+                <TouchableOpacity onPress={() => setCitySearch("")} activeOpacity={0.7}>
+                  <Feather name="x-circle" size={15} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              )}
+            </View>
             <FlatList
-              data={PAKISTANI_CITIES}
+              data={PAKISTANI_CITIES.filter((c) =>
+                c.name.toLowerCase().includes(citySearch.toLowerCase())
+              )}
               keyExtractor={(item) => item.name}
               showsVerticalScrollIndicator={false}
               renderItem={({ item }) => {
@@ -361,6 +380,7 @@ export default function AccountScreen() {
                     onPress={() => {
                       setCity(item.name);
                       setCityModalOpen(false);
+                      setCitySearch("");
                     }}
                     activeOpacity={0.7}
                   >
@@ -516,4 +536,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   cityItemText: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
+  citySearchWrap: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 20, paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  citySearchInput: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 15, paddingVertical: 4 },
 });
