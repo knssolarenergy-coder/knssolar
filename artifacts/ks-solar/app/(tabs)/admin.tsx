@@ -6,6 +6,7 @@ import {
   useCreateTechnician,
   useCreateWarranty,
   useDeleteWarranty,
+  useUpdateWarranty,
   useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
@@ -158,7 +159,8 @@ const W_STATUS_LABELS: Record<string, string> = {
 };
 
 function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnType<typeof useColors> }) {
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [formMode, setFormMode] = useState<"hidden" | "add" | "edit">("hidden");
+  const [editingWarrantyId, setEditingWarrantyId] = useState<string | null>(null);
   const [wType, setWType] = useState("inverter");
   const [wBrand, setWBrand] = useState("");
   const [wModel, setWModel] = useState("");
@@ -172,13 +174,30 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
     { query: { queryKey: ["warranties", userId] } },
   );
 
+  function resetForm() {
+    setWType("inverter"); setWBrand(""); setWModel("");
+    setWPurchaseDate(""); setWDuration("12"); setWNotes("");
+    setEditingWarrantyId(null);
+    setSaving(false);
+  }
+
+  function openEdit(w: NonNullable<typeof userWarranties>[number]) {
+    setWType(w.warrantyType);
+    setWBrand(w.brand);
+    setWModel(w.model ?? "");
+    setWPurchaseDate(w.purchaseDate);
+    setWDuration(String(w.durationMonths));
+    setWNotes(w.notes ?? "");
+    setEditingWarrantyId(w.id);
+    setFormMode("edit");
+  }
+
+  function closeForm() { resetForm(); setFormMode("hidden"); }
+
   const { mutate: createWarranty } = useCreateWarranty({
     mutation: {
       onSuccess: () => {
-        refetch();
-        setWBrand(""); setWModel(""); setWPurchaseDate(""); setWDuration("12"); setWNotes("");
-        setShowAddForm(false);
-        setSaving(false);
+        refetch(); resetForm(); setFormMode("hidden");
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       },
       onError: (err: any) => {
@@ -188,17 +207,31 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
     },
   });
 
+  const { mutate: updateWarranty } = useUpdateWarranty({
+    mutation: {
+      onSuccess: () => {
+        refetch(); resetForm(); setFormMode("hidden");
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      },
+      onError: (err: any) => {
+        setSaving(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not update warranty");
+      },
+    },
+  });
+
   const { mutate: deleteWarranty } = useDeleteWarranty({
     mutation: {
       onSuccess: () => {
         refetch();
+        if (editingWarrantyId) closeForm();
         if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       },
       onError: () => Alert.alert("Error", "Could not delete warranty"),
     },
   });
 
-  function handleAdd() {
+  function handleSubmit() {
     if (!wBrand.trim() || !wPurchaseDate.trim()) {
       Alert.alert("Required", "Brand and purchase date are required");
       return;
@@ -209,20 +242,35 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
       return;
     }
     setSaving(true);
-    createWarranty({
-      data: {
-        userId,
-        warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
-        brand: wBrand.trim(),
-        model: wModel.trim() || undefined,
-        purchaseDate: wPurchaseDate.trim(),
-        durationMonths: dur,
-        notes: wNotes.trim() || undefined,
-      },
-    });
+    if (formMode === "edit" && editingWarrantyId) {
+      updateWarranty({
+        id: editingWarrantyId,
+        data: {
+          warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
+          brand: wBrand.trim(),
+          model: wModel.trim() || null,
+          purchaseDate: wPurchaseDate.trim(),
+          durationMonths: dur,
+          notes: wNotes.trim() || null,
+        },
+      });
+    } else {
+      createWarranty({
+        data: {
+          userId,
+          warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
+          brand: wBrand.trim(),
+          model: wModel.trim() || undefined,
+          purchaseDate: wPurchaseDate.trim(),
+          durationMonths: dur,
+          notes: wNotes.trim() || undefined,
+        },
+      });
+    }
   }
 
   const ws = userWarranties ?? [];
+  const showForm = formMode !== "hidden";
 
   return (
     <View style={[wStyles.container, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
@@ -232,16 +280,16 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
           Warranties{ws.length > 0 ? ` (${ws.length})` : ""}
         </Text>
         <TouchableOpacity
-          style={[wStyles.addBtn, { backgroundColor: colors.secondary }]}
-          onPress={() => setShowAddForm((v) => !v)}
+          style={[wStyles.addBtn, { backgroundColor: showForm ? colors.mutedForeground : colors.secondary }]}
+          onPress={() => showForm ? closeForm() : (resetForm(), setFormMode("add"))}
           activeOpacity={0.85}
         >
-          <Feather name={showAddForm ? "x" : "plus"} size={13} color="#FFFFFF" />
-          <Text style={wStyles.addBtnText}>{showAddForm ? "Cancel" : "Add"}</Text>
+          <Feather name={showForm ? "x" : "plus"} size={13} color="#FFFFFF" />
+          <Text style={wStyles.addBtnText}>{showForm ? "Cancel" : "Add"}</Text>
         </TouchableOpacity>
       </View>
 
-      {ws.length === 0 && !showAddForm && (
+      {ws.length === 0 && !showForm && (
         <Text style={[wStyles.emptyText, { color: colors.mutedForeground }]}>No warranties registered</Text>
       )}
 
@@ -250,8 +298,11 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
         const sl = W_STATUS_LABELS[w.warrantyStatus] ?? w.warrantyStatus;
         const icon = WARRANTY_TYPE_ICONS[w.warrantyType] ?? "shield";
         const label = WARRANTY_TYPE_LABELS[w.warrantyType] ?? w.warrantyType;
+        const isEditing = editingWarrantyId === w.id && formMode === "edit";
         return (
-          <View key={w.id} style={[wStyles.wCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View key={w.id} style={[wStyles.wCard, {
+            backgroundColor: colors.card, borderColor: isEditing ? colors.secondary : colors.border,
+          }]}>
             <View style={[wStyles.wIcon, { backgroundColor: sc + "18" }]}>
               <Feather name={icon} size={14} color={sc} />
             </View>
@@ -266,6 +317,13 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
             <View style={[wStyles.wBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
               <Text style={[wStyles.wBadgeText, { color: sc }]}>{sl}</Text>
             </View>
+            <TouchableOpacity
+              style={[wStyles.deleteBtn, { marginLeft: 2 }]}
+              onPress={() => isEditing ? closeForm() : openEdit(w)}
+              activeOpacity={0.7}
+            >
+              <Feather name={isEditing ? "x" : "edit-2"} size={14} color={colors.secondary} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={wStyles.deleteBtn}
               onPress={() =>
@@ -282,9 +340,11 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
         );
       })}
 
-      {showAddForm && (
+      {showForm && (
         <View style={[wStyles.addForm, { backgroundColor: colors.card, borderColor: colors.secondary + "44" }]}>
-          <Text style={[wStyles.formLabel, { color: colors.secondary }]}>Warranty Type</Text>
+          <Text style={[wStyles.formLabel, { color: colors.secondary }]}>
+            {formMode === "edit" ? "Edit Warranty" : "New Warranty"} — Type
+          </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={wStyles.typePillRow}>
             {WARRANTY_TYPES.map((t) => (
               <TouchableOpacity
@@ -327,13 +387,16 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
           ))}
           <TouchableOpacity
             style={[wStyles.saveBtn, { backgroundColor: saving ? colors.mutedForeground : colors.secondary }]}
-            onPress={handleAdd}
+            onPress={handleSubmit}
             disabled={saving}
             activeOpacity={0.85}
           >
             {saving
               ? <ActivityIndicator size="small" color="#FFFFFF" />
-              : <><Feather name="plus" size={14} color="#FFFFFF" /><Text style={wStyles.saveBtnText}>Add Warranty</Text></>
+              : <>
+                  <Feather name={formMode === "edit" ? "check" : "plus"} size={14} color="#FFFFFF" />
+                  <Text style={wStyles.saveBtnText}>{formMode === "edit" ? "Save Changes" : "Add Warranty"}</Text>
+                </>
             }
           </TouchableOpacity>
         </View>
