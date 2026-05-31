@@ -1,5 +1,5 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
-import { getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties } from "@workspace/api-client-react";
+import { getGetBookingStatsQueryKey, getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import React from "react";
 import {
@@ -36,9 +36,9 @@ function openWhatsApp(phone: string, message: string) {
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { data: stats } = useGetBookingStats();
-  const { data: settings } = useGetSettings();
   const { user, logout } = useAuth();
+  const { data: stats } = useGetBookingStats({ query: { queryKey: getGetBookingStatsQueryKey(), enabled: !!user } });
+  const { data: settings } = useGetSettings();
   const { data: warranties } = useGetWarranties(undefined, {
     query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
   });
@@ -139,9 +139,13 @@ export default function HomeScreen() {
         <View style={[styles.welcomeBox, { backgroundColor: "#FFFFFF12" }]}>
           <Feather name="user" size={15} color="#FFFFFF99" />
           <Text style={styles.welcomeText}>
-            Welcome back,{" "}
-            <Text style={styles.welcomeName}>{user?.name ?? "Customer"}</Text>
-            {user?.isAdmin ? " 👑" : ""}
+            {user ? (
+              <>
+                Welcome back,{" "}
+                <Text style={styles.welcomeName}>{user.name}</Text>
+                {user.isAdmin ? " 👑" : ""}
+              </>
+            ) : "Browse our services below."}
           </Text>
         </View>
       </View>
@@ -168,7 +172,7 @@ export default function HomeScreen() {
       ) : null}
 
       {/* ── Weather Widget (customers only) ── */}
-      {user && !user.isAdmin && (
+      {!user?.isAdmin && (
         <View style={styles.weatherSection}>
           <WeatherWidget
             city={weatherCity}

@@ -227,6 +227,25 @@ export const GetBookingStatsResponse = zod.object({
 
 
 /**
+ * @summary Create a washing booking without an account
+ */
+
+
+
+export const CreateGuestBookingBody = zod.object({
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "panelCount": zod.number().min(1),
+  "panelType": zod.enum(['residential', 'commercial']),
+  "preferredDate": zod.string(),
+  "preferredTime": zod.enum(['morning', 'afternoon', 'evening']),
+  "notes": zod.string().optional()
+})
+
+
+/**
  * @summary Get complaints (own or all for admin)
  */
 export const GetComplaintsResponseItem = zod.object({
@@ -707,6 +726,22 @@ export const UpdateQuoteResponse = zod.object({
   "adminNote": zod.string().nullish(),
   "respondedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Submit a solar installation quote request without an account
+ */
+export const CreateGuestQuoteBody = zod.object({
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "propertyType": zod.enum(['house', 'commercial']),
+  "monthlyBill": zod.string(),
+  "roofArea": zod.string().optional(),
+  "systemType": zod.enum(['on-grid', 'hybrid', 'off-grid', 'day-time', 'agri', 'commercial-system']),
+  "notes": zod.string().optional()
 })
 
 

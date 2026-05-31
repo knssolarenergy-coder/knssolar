@@ -1,4 +1,4 @@
-import { Redirect, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
@@ -20,10 +20,6 @@ export default function TabLayout() {
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
-  }
-
-  if (!user) {
-    return <Redirect href="/(auth)/login" />;
   }
 
   return (
@@ -68,7 +64,7 @@ export default function TabLayout() {
         name="bookings"
         options={{
           title: "My Orders",
-          href: user?.role === "technician" ? null : undefined,
+          href: (user?.role === "technician" || user?.isAdmin) ? null : undefined,
           tabBarIcon: ({ color }) => <TabIcon name="list" color={color} />,
         }}
       />
@@ -116,7 +112,7 @@ export default function TabLayout() {
         name="account"
         options={{
           title: "Account",
-          href: user && !user.isAdmin ? undefined : null,
+          href: user?.isAdmin ? null : undefined,
           tabBarIcon: ({ color }) => <TabIcon name="user" color={color} />,
         }}
       />

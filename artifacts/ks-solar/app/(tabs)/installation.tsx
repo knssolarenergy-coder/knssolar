@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateQuote } from "@workspace/api-client-react";
+import { useCreateGuestQuote, useCreateQuote } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -16,7 +16,6 @@ import {
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
-import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
 
 const hapticSelection = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
@@ -58,27 +57,18 @@ export default function InstallationScreen() {
   const [address, setAddress] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const { mutate: createQuote, isPending: submitting } = useCreateQuote({
-    mutation: {
-      onSuccess: () => {
-        hapticSuccess();
-        setSubmitted(true);
-      },
-      onError: (err: any) => {
-        Alert.alert("Error", err?.response?.data?.error ?? "Could not submit request. Please try again.");
-      },
+  const quoteHandlers = {
+    onSuccess: () => {
+      hapticSuccess();
+      setSubmitted(true);
     },
-  });
-
-  if (!user) {
-    return (
-      <LoginPrompt
-        icon="tool"
-        title="Solar Installation"
-        message="Login to request a solar installation quotation. Our team will review your requirements and respond with a tailored quote."
-      />
-    );
-  }
+    onError: (err: any) => {
+      Alert.alert("Error", err?.response?.data?.error ?? "Could not submit request. Please try again.");
+    },
+  };
+  const { mutate: createQuote, isPending: submitting } = useCreateQuote({ mutation: quoteHandlers });
+  const { mutate: createGuestQuote, isPending: guestSubmitting } = useCreateGuestQuote({ mutation: quoteHandlers });
+  const isSubmitting = submitting || guestSubmitting;
 
   if (submitted) {
     return (
@@ -152,19 +142,22 @@ export default function InstallationScreen() {
     if (!city.trim()) { Alert.alert("Required", "Please enter your city"); return; }
     if (!address.trim()) { Alert.alert("Required", "Please enter your address"); return; }
 
-    createQuote({
-      data: {
-        customerName: customerName.trim(),
-        phone: phone.trim(),
-        city: city.trim(),
-        address: address.trim(),
-        propertyType: propertyType!,
-        monthlyBill: monthlyBill.trim(),
-        roofArea: roofArea.trim() || undefined,
-        systemType: systemType!,
-        notes: notes.trim() || undefined,
-      },
-    });
+    const data = {
+      customerName: customerName.trim(),
+      phone: phone.trim(),
+      city: city.trim(),
+      address: address.trim(),
+      propertyType: propertyType!,
+      monthlyBill: monthlyBill.trim(),
+      roofArea: roofArea.trim() || undefined,
+      systemType: systemType!,
+      notes: notes.trim() || undefined,
+    };
+    if (user) {
+      createQuote({ data });
+    } else {
+      createGuestQuote({ data });
+    }
   }
 
   const selectedProp = PROPERTY_TYPES.find(p => p.id === propertyType);
@@ -427,13 +420,13 @@ export default function InstallationScreen() {
           </View>
 
           <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: "#7C3AED", opacity: submitting ? 0.7 : 1 }]}
+            style={[styles.submitBtn, { backgroundColor: "#7C3AED", opacity: isSubmitting ? 0.7 : 1 }]}
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={isSubmitting}
             activeOpacity={0.85}
           >
             <Feather name="send" size={18} color="#FFFFFF" />
-            <Text style={styles.submitBtnText}>{submitting ? "Submitting…" : "Submit Quotation Request"}</Text>
+            <Text style={styles.submitBtnText}>{isSubmitting ? "Submitting…" : "Submit Quotation Request"}</Text>
           </TouchableOpacity>
         </KeyboardAwareScrollView>
       )}

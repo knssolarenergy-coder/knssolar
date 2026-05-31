@@ -68,6 +68,34 @@ router.get("/bookings/:id", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/bookings/guest", async (req, res) => {
+  try {
+    const { customerName, phone, address, city, panelCount, panelType, preferredDate, preferredTime, notes } = req.body;
+    if (!customerName || !phone || !address || !city || !panelCount || !panelType || !preferredDate || !preferredTime) {
+      res.status(400).json({ error: "Missing required fields" });
+      return;
+    }
+    const [booking] = await db.insert(bookings).values({
+      id: generateId(),
+      userId: null,
+      customerName: String(customerName),
+      phone: String(phone),
+      address: String(address),
+      city: String(city),
+      panelCount: Number(panelCount),
+      panelType: String(panelType),
+      preferredDate: String(preferredDate),
+      preferredTime: String(preferredTime),
+      notes: notes ? String(notes) : null,
+      status: "pending",
+    }).returning();
+    res.status(201).json(booking);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create guest booking");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/bookings", requireAuth, async (req, res) => {
   try {
     const { customerName, phone, address, city, panelCount, panelType, preferredDate, preferredTime, notes } = req.body;

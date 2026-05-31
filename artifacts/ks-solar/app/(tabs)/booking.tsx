@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateBooking, useGetSettings } from "@workspace/api-client-react";
+import { useCreateBooking, useCreateGuestBooking, useGetSettings } from "@workspace/api-client-react";
+import { useAuth } from "@/context/AuthContext";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
@@ -57,6 +58,7 @@ export default function BookingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const { user } = useAuth();
 
   const [form, setForm] = useState<FormData>({
     customerName: "",
@@ -84,18 +86,19 @@ export default function BookingScreen() {
     );
   }
 
-  const { mutate: createBooking, isPending } = useCreateBooking({
-    mutation: {
-      onSuccess: () => {
-        hapticNotify(Haptics.NotificationFeedbackType.Success);
-        setSubmitted(true);
-      },
-      onError: () => {
-        hapticNotify(Haptics.NotificationFeedbackType.Error);
-        Alert.alert("Error", "Could not submit booking. Please try again.");
-      },
+  const mutationHandlers = {
+    onSuccess: () => {
+      hapticNotify(Haptics.NotificationFeedbackType.Success);
+      setSubmitted(true);
     },
-  });
+    onError: () => {
+      hapticNotify(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("Error", "Could not submit booking. Please try again.");
+    },
+  };
+  const { mutate: createBooking, isPending } = useCreateBooking({ mutation: mutationHandlers });
+  const { mutate: createGuestBooking, isPending: isGuestPending } = useCreateGuestBooking({ mutation: mutationHandlers });
+  const isSubmitting = isPending || isGuestPending;
 
   function update(key: keyof FormData, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -123,19 +126,22 @@ export default function BookingScreen() {
       hapticNotify(Haptics.NotificationFeedbackType.Warning);
       return;
     }
-    createBooking({
-      data: {
-        customerName: form.customerName.trim(),
-        phone: form.phone.trim(),
-        address: form.address.trim(),
-        city: form.city.trim(),
-        panelCount: parseInt(form.panelCount, 10),
-        panelType: form.panelType,
-        preferredDate: form.preferredDate.trim(),
-        preferredTime: form.preferredTime,
-        notes: form.notes.trim() || undefined,
-      },
-    });
+    const data = {
+      customerName: form.customerName.trim(),
+      phone: form.phone.trim(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      panelCount: parseInt(form.panelCount, 10),
+      panelType: form.panelType,
+      preferredDate: form.preferredDate.trim(),
+      preferredTime: form.preferredTime,
+      notes: form.notes.trim() || undefined,
+    };
+    if (user) {
+      createBooking({ data });
+    } else {
+      createGuestBooking({ data });
+    }
   }
 
   function handleReset() {
@@ -376,13 +382,13 @@ export default function BookingScreen() {
         <TouchableOpacity
           style={[
             styles.submitBtn,
-            { backgroundColor: isPending ? colors.mutedForeground : colors.primary },
+            { backgroundColor: isSubmitting ? colors.mutedForeground : colors.primary },
           ]}
           onPress={handleSubmit}
-          disabled={isPending}
+          disabled={isSubmitting}
           activeOpacity={0.85}
         >
-          {isPending ? (
+          {isSubmitting ? (
             <Text style={styles.submitBtnText}>Submitting...</Text>
           ) : (
             <>

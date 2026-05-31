@@ -880,6 +880,77 @@ export function useGetBookingStats<TData = Awaited<ReturnType<typeof getBookingS
 
 
 
+export const getCreateGuestBookingUrl = () => {
+
+
+
+
+  return `/api/bookings/guest`
+}
+
+/**
+ * @summary Create a washing booking without an account
+ */
+export const createGuestBooking = async (createBookingRequest: CreateBookingRequest, options?: RequestInit): Promise<Booking> => {
+
+  return customFetch<Booking>(getCreateGuestBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createBookingRequest,)
+  }
+);}
+
+
+
+
+export const getCreateGuestBookingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestBooking>>, TError,{data: BodyType<CreateBookingRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGuestBooking>>, TError,{data: BodyType<CreateBookingRequest>}, TContext> => {
+
+const mutationKey = ['createGuestBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGuestBooking>>, {data: BodyType<CreateBookingRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGuestBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGuestBookingMutationResult = NonNullable<Awaited<ReturnType<typeof createGuestBooking>>>
+    export type CreateGuestBookingMutationBody = BodyType<CreateBookingRequest>
+    export type CreateGuestBookingMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a washing booking without an account
+ */
+export const useCreateGuestBooking = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestBooking>>, TError,{data: BodyType<CreateBookingRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createGuestBooking>>,
+        TError,
+        {data: BodyType<CreateBookingRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateGuestBookingMutationOptions(options));
+    }
+
 export const getGetComplaintsUrl = () => {
 
 
@@ -2579,6 +2650,77 @@ export const useUpdateQuote = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateQuoteMutationOptions(options));
+    }
+
+export const getCreateGuestQuoteUrl = () => {
+
+
+
+
+  return `/api/quotes/guest`
+}
+
+/**
+ * @summary Submit a solar installation quote request without an account
+ */
+export const createGuestQuote = async (createQuoteRequest: CreateQuoteRequest, options?: RequestInit): Promise<Quote> => {
+
+  return customFetch<Quote>(getCreateGuestQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createQuoteRequest,)
+  }
+);}
+
+
+
+
+export const getCreateGuestQuoteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestQuote>>, TError,{data: BodyType<CreateQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGuestQuote>>, TError,{data: BodyType<CreateQuoteRequest>}, TContext> => {
+
+const mutationKey = ['createGuestQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGuestQuote>>, {data: BodyType<CreateQuoteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGuestQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGuestQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createGuestQuote>>>
+    export type CreateGuestQuoteMutationBody = BodyType<CreateQuoteRequest>
+    export type CreateGuestQuoteMutationError = ErrorType<void>
+
+    /**
+ * @summary Submit a solar installation quote request without an account
+ */
+export const useCreateGuestQuote = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestQuote>>, TError,{data: BodyType<CreateQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createGuestQuote>>,
+        TError,
+        {data: BodyType<CreateQuoteRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateGuestQuoteMutationOptions(options));
     }
 
 export const getGetWarrantiesUrl = (params?: GetWarrantiesParams,) => {

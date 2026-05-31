@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateComplaint, useGetComplaints, useGetSettings } from "@workspace/api-client-react";
+import { getGetComplaintsQueryKey, useCreateComplaint, useCreateGuestComplaint, useGetComplaints, useGetSettings } from "@workspace/api-client-react";
+import { useAuth } from "@/context/AuthContext";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
@@ -69,7 +70,8 @@ export default function ComplaintScreen() {
     Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
   }
 
-  const { data: complaints, isLoading, refetch, isRefetching } = useGetComplaints();
+  const { user } = useAuth();
+  const { data: complaints, isLoading, refetch, isRefetching } = useGetComplaints({ query: { queryKey: getGetComplaintsQueryKey(), enabled: !!user } });
 
   const { mutate: submitComplaint, isPending } = useCreateComplaint({
     mutation: {
@@ -84,6 +86,19 @@ export default function ComplaintScreen() {
       },
     },
   });
+  const { mutate: submitGuestComplaint, isPending: isGuestPending } = useCreateGuestComplaint({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setView("success");
+      },
+      onError: (err: any) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Error);
+        Alert.alert("Error", err?.message ?? "Could not submit complaint");
+      },
+    },
+  });
+  const isSubmitting = isPending || isGuestPending;
 
   function handleSubmit() {
     if (!systemType) {
@@ -106,15 +121,18 @@ export default function ComplaintScreen() {
       Alert.alert("Error", "Please describe your complaint");
       return;
     }
-    submitComplaint({
-      data: {
-        subject: systemType,
-        customerName: customerName.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        message: message.trim(),
-      },
-    });
+    const data = {
+      subject: systemType,
+      customerName: customerName.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      message: message.trim(),
+    };
+    if (user) {
+      submitComplaint({ data });
+    } else {
+      submitGuestComplaint({ data });
+    }
   }
 
   if (view === "success") {
@@ -144,20 +162,22 @@ export default function ComplaintScreen() {
               <Text style={styles.waBtnText}>Follow up on WhatsApp</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
-            style={[styles.successListBtn, { backgroundColor: colors.destructive }]}
-            onPress={() => {
-              setSystemType(null);
-              setCustomerName("");
-              setPhone("");
-              setAddress("");
-              setMessage("");
-              setView("list");
-            }}
-          >
-            <Feather name="list" size={16} color="#FFFFFF" />
-            <Text style={styles.successListBtnText}>View My Complaints</Text>
-          </TouchableOpacity>
+          {user && (
+            <TouchableOpacity
+              style={[styles.successListBtn, { backgroundColor: colors.destructive }]}
+              onPress={() => {
+                setSystemType(null);
+                setCustomerName("");
+                setPhone("");
+                setAddress("");
+                setMessage("");
+                setView("list");
+              }}
+            >
+              <Feather name="list" size={16} color="#FFFFFF" />
+              <Text style={styles.successListBtnText}>View My Complaints</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             onPress={() => {
               setSystemType(null);
@@ -184,24 +204,26 @@ export default function ComplaintScreen() {
         <Text style={styles.headerSub}>Submit or track your complaints</Text>
       </View>
 
-      <View style={[styles.segmentRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        {(["form", "list"] as const).map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[styles.segBtn, view === tab && { backgroundColor: colors.destructive }]}
-            onPress={() => setView(tab)}
-          >
-            <Feather
-              name={tab === "form" ? "edit-3" : "list"}
-              size={15}
-              color={view === tab ? "#FFFFFF" : colors.mutedForeground}
-            />
-            <Text style={[styles.segBtnText, { color: view === tab ? "#FFFFFF" : colors.mutedForeground }]}>
-              {tab === "form" ? "New Complaint" : "My Complaints"}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {user && (
+        <View style={[styles.segmentRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {(["form", "list"] as const).map((tab) => (
+            <TouchableOpacity
+              key={tab}
+              style={[styles.segBtn, view === tab && { backgroundColor: colors.destructive }]}
+              onPress={() => setView(tab)}
+            >
+              <Feather
+                name={tab === "form" ? "edit-3" : "list"}
+                size={15}
+                color={view === tab ? "#FFFFFF" : colors.mutedForeground}
+              />
+              <Text style={[styles.segBtnText, { color: view === tab ? "#FFFFFF" : colors.mutedForeground }]}>
+                {tab === "form" ? "New Complaint" : "My Complaints"}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
 
       {view === "form" ? (
         <KeyboardAwareScrollView
@@ -321,14 +343,14 @@ export default function ComplaintScreen() {
             <TouchableOpacity
               style={[
                 styles.submitBtn,
-                { backgroundColor: isPending ? colors.mutedForeground : colors.destructive },
+                { backgroundColor: isSubmitting ? colors.mutedForeground : colors.destructive },
               ]}
               onPress={handleSubmit}
-              disabled={isPending}
+              disabled={isSubmitting}
               activeOpacity={0.85}
             >
               <Feather name="send" size={18} color="#FFFFFF" />
-              <Text style={styles.submitBtnText}>{isPending ? "Submitting..." : "Submit Complaint"}</Text>
+              <Text style={styles.submitBtnText}>{isSubmitting ? "Submitting..." : "Submit Complaint"}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAwareScrollView>

@@ -257,6 +257,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/BookingStats"
 
+  /bookings/guest:
+    post:
+      operationId: createGuestBooking
+      tags: [bookings]
+      summary: Create a washing booking without an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Invalid request
+
   /complaints:
     get:
       operationId: getComplaints
@@ -805,6 +826,27 @@ paths:
           description: Forbidden
         "404":
           description: Not found
+
+  /quotes/guest:
+    post:
+      operationId: createGuestQuote
+      tags: [quotes]
+      summary: Submit a solar installation quote request without an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuoteRequest"
+      responses:
+        "201":
+          description: Quote request submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+        "400":
+          description: Invalid request
 
   /warranties:
     get:

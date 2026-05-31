@@ -29,6 +29,42 @@ router.get("/quotes", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/quotes/guest", async (req, res) => {
+  try {
+    const { customerName, phone, city, address, propertyType, monthlyBill, roofArea, systemType, notes } = req.body;
+    if (!customerName || !phone || !city || !address || !propertyType || !monthlyBill || !systemType) {
+      res.status(400).json({ error: "customerName, phone, city, address, propertyType, monthlyBill and systemType are required" });
+      return;
+    }
+    if (!VALID_PROPERTY_TYPES.includes(propertyType)) {
+      res.status(400).json({ error: "propertyType must be house or commercial" });
+      return;
+    }
+    if (!VALID_SYSTEM_TYPES.includes(systemType)) {
+      res.status(400).json({ error: `systemType must be one of: ${VALID_SYSTEM_TYPES.join(", ")}` });
+      return;
+    }
+    const [quote] = await db.insert(quotes).values({
+      id: generateId(),
+      userId: null,
+      customerName: String(customerName).trim(),
+      phone: String(phone).trim(),
+      city: String(city).trim(),
+      address: String(address).trim(),
+      propertyType: String(propertyType),
+      monthlyBill: String(monthlyBill).trim(),
+      roofArea: roofArea ? String(roofArea).trim() : null,
+      systemType: String(systemType),
+      notes: notes ? String(notes).trim() : null,
+      status: "submitted",
+    }).returning();
+    res.status(201).json(quote);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create guest quote");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/quotes", requireAuth, async (req, res) => {
   try {
     const {
