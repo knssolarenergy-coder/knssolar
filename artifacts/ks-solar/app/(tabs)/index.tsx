@@ -1,9 +1,11 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
-import { getGetBookingStatsQueryKey, getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties } from "@workspace/api-client-react";
+import { getGetBookingStatsQueryKey, getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties, useUpdateMe } from "@workspace/api-client-react";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  FlatList,
   Linking,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -12,11 +14,14 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SolarProductionWidget } from "@/components/SolarProductionWidget";
 import { WeatherWidget } from "@/components/WeatherWidget";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { useCityPref } from "@/hooks/useCityPref";
+import { useSolarSystem } from "@/hooks/useSolarSystem";
 import { useWeather } from "@/hooks/useWeather";
-import { DEFAULT_CITY } from "@/utils/cities";
+import { PAKISTANI_CITIES } from "@/utils/cities";
 
 type ServiceItem = {
   title: string;
@@ -43,8 +48,22 @@ export default function HomeScreen() {
     query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
   });
 
-  const weatherCity = (user && !user.isAdmin) ? (user.city ?? DEFAULT_CITY) : DEFAULT_CITY;
+  const { city: weatherCity, setCity: setWeatherCity } = useCityPref(
+    user && !user.isAdmin ? (user.city ?? undefined) : undefined
+  );
+  const { systemKw, setSystemKw } = useSolarSystem();
+  const [cityModalOpen, setCityModalOpen] = useState(false);
+  const { mutate: updateMe } = useUpdateMe({});
+
   const { weather, loading: weatherLoading, error: weatherError, refresh: refreshWeather } = useWeather(weatherCity);
+
+  async function handleCityChange(newCity: string) {
+    await setWeatherCity(newCity);
+    setCityModalOpen(false);
+    if (user && !user.isAdmin) {
+      updateMe({ data: { name: user.name, phone: user.phone, city: newCity } });
+    }
+  }
 
   const expiringSoon = (warranties ?? []).filter((w) => w.warrantyStatus === "expiring_soon").length;
   const expired = (warranties ?? []).filter((w) => w.warrantyStatus === "expired").length;
@@ -110,6 +129,7 @@ export default function HomeScreen() {
   ];
 
   return (
+    <>
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={{ paddingBottom: bottomPad + 100 }}
@@ -171,7 +191,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {/* ── Weather Widget (customers only) ── */}
+      {/* ── Weather Widget + Solar Estimate (customers only) ── */}
       {!user?.isAdmin && (
         <View style={styles.weatherSection}>
           <WeatherWidget
@@ -180,6 +200,12 @@ export default function HomeScreen() {
             loading={weatherLoading}
             error={weatherError}
             onRefresh={refreshWeather}
+            onCityPress={() => setCityModalOpen(true)}
+          />
+          <SolarProductionWidget
+            dailyRadiationKWhM2={weather?.dailyRadiationKWhM2 ?? null}
+            systemKw={systemKw}
+            onSetSystemKw={setSystemKw}
           />
         </View>
       )}
@@ -326,6 +352,51 @@ export default function HomeScreen() {
         </View>
       )}
     </ScrollView>
+
+    {/* ── City Picker Modal ── */}
+    <Modal
+      visible={cityModalOpen}
+      animationType="slide"
+      transparent
+      onRequestClose={() => setCityModalOpen(false)}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalSheet, { backgroundColor: colors.card }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select City</Text>
+            <TouchableOpacity onPress={() => setCityModalOpen(false)} activeOpacity={0.7}>
+              <Feather name="x" size={20} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          </View>
+          <FlatList
+            data={PAKISTANI_CITIES}
+            keyExtractor={(item) => item.name}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => {
+              const selected = weatherCity === item.name;
+              return (
+                <TouchableOpacity
+                  style={[
+                    styles.cityItem,
+                    { borderBottomColor: colors.border },
+                    selected && { backgroundColor: colors.primary + "12" },
+                  ]}
+                  onPress={() => handleCityChange(item.name)}
+                  activeOpacity={0.7}
+                >
+                  <Feather name="map-pin" size={15} color={selected ? colors.primary : colors.mutedForeground} />
+                  <Text style={[styles.cityItemText, { color: selected ? colors.primary : colors.foreground }]}>
+                    {item.name}
+                  </Text>
+                  {selected && <Feather name="check" size={15} color={colors.primary} />}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -409,4 +480,18 @@ const styles = StyleSheet.create({
   contactTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
   contactRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   contactText: { color: "#FFFFFFCC", fontSize: 14, fontFamily: "Inter_400Regular" },
+  // City modal
+  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "#00000066" },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: "65%", paddingBottom: Platform.OS === "ios" ? 40 : 24 },
+  modalHeader: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+    padding: 20, borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modalTitle: { fontFamily: "Inter_700Bold", fontSize: 16 },
+  cityItem: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cityItemText: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 15 },
 });

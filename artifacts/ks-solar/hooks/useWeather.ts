@@ -15,12 +15,16 @@ export interface WeatherData {
   solarEstimate: SolarEstimate;
   wmoCode: number;
   fetchedAt: number;
+  dailyRadiationKWhM2: number;
 }
 
 interface OpenMeteoResponse {
   current: {
     temperature_2m: number;
     weather_code: number;
+  };
+  daily: {
+    shortwave_radiation_sum: number[];
   };
 }
 
@@ -50,6 +54,7 @@ async function loadCache(city: string): Promise<WeatherData | null> {
     const parsed = JSON.parse(raw) as WeatherData;
     if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) return null;
     if (parsed.city !== city) return null;
+    if (parsed.dailyRadiationKWhM2 === undefined) return null;
     return parsed;
   } catch {
     return null;
@@ -64,11 +69,13 @@ async function saveCache(data: WeatherData) {
 
 async function fetchWeather(city: string): Promise<WeatherData> {
   const info = getCityInfo(city);
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${info.lat}&longitude=${info.lon}&current=temperature_2m,weather_code&timezone=auto&forecast_days=1`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${info.lat}&longitude=${info.lon}&current=temperature_2m,weather_code&daily=shortwave_radiation_sum&timezone=auto&forecast_days=1`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Open-Meteo returned ${res.status}`);
   const json: OpenMeteoResponse = await res.json();
   const { condition, estimate } = wmoToCondition(json.current.weather_code);
+  const rawRadiation = json.daily?.shortwave_radiation_sum?.[0] ?? 0;
+  const dailyRadiationKWhM2 = parseFloat((rawRadiation / 3.6).toFixed(2));
   const data: WeatherData = {
     city,
     temperatureC: Math.round(json.current.temperature_2m),
@@ -76,6 +83,7 @@ async function fetchWeather(city: string): Promise<WeatherData> {
     solarEstimate: estimate,
     wmoCode: json.current.weather_code,
     fetchedAt: Date.now(),
+    dailyRadiationKWhM2,
   };
   await saveCache(data);
   return data;

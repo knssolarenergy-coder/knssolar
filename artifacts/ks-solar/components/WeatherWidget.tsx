@@ -55,13 +55,14 @@ interface WeatherWidgetProps {
   loading: boolean;
   error: string | null;
   onRefresh?: () => void;
+  onCityPress?: () => void;
 }
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function WeatherWidget({ city, weather, loading, error, onRefresh }: WeatherWidgetProps) {
+export function WeatherWidget({ city, weather, loading, error, onRefresh, onCityPress }: WeatherWidgetProps) {
   const colors = useColors();
 
   if (loading) {
@@ -102,10 +103,16 @@ export function WeatherWidget({ city, weather, loading, error, onRefresh }: Weat
       <View style={[styles.card, { backgroundColor: conditionBg }]}>
         {/* Left: city + condition */}
         <View style={styles.left}>
-          <View style={styles.cityRow}>
+          <TouchableOpacity
+            style={styles.cityRow}
+            onPress={onCityPress}
+            activeOpacity={onCityPress ? 0.65 : 1}
+            disabled={!onCityPress}
+          >
             <Feather name="map-pin" size={12} color="#FFFFFFBB" />
             <Text style={styles.cityName}>{city}</Text>
-          </View>
+            {onCityPress && <Feather name="edit-2" size={10} color="#FFFFFFBB" />}
+          </TouchableOpacity>
           <Text style={styles.condition}>{weather.condition}</Text>
           <Text style={styles.temp}>{weather.temperatureC}°C</Text>
         </View>
