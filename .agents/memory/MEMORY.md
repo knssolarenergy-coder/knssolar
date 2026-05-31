@@ -1,0 +1,1 @@
+- [Drizzle push vs migrate](drizzle-push-vs-migrate.md) — dev DB uses drizzle push only; __drizzle_migrations never initialized; always run push after schema changes
