@@ -34,6 +34,8 @@ import type {
   CreateComplaintRequest,
   CreateQuoteRequest,
   CreateTechnicianRequest,
+  CreateWarrantyRequest,
+  GetWarrantiesParams,
   HealthStatus,
   LoginRequest,
   Quote,
@@ -49,7 +51,9 @@ import type {
   UpdateSettingRequest,
   UpdateStatusRequest,
   UpdateTechnicianRequest,
-  UserProfile
+  UpdateWarrantyRequest,
+  UserProfile,
+  Warranty
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2575,6 +2579,303 @@ export const useUpdateQuote = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateQuoteMutationOptions(options));
+    }
+
+export const getGetWarrantiesUrl = (params?: GetWarrantiesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/warranties?${stringifiedParams}` : `/api/warranties`
+}
+
+/**
+ * @summary Get warranties (own or filtered by userId for admin)
+ */
+export const getWarranties = async (params?: GetWarrantiesParams, options?: RequestInit): Promise<Warranty[]> => {
+
+  return customFetch<Warranty[]>(getGetWarrantiesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWarrantiesQueryKey = (params?: GetWarrantiesParams,) => {
+    return [
+    `/api/warranties`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetWarrantiesQueryOptions = <TData = Awaited<ReturnType<typeof getWarranties>>, TError = ErrorType<void>>(params?: GetWarrantiesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWarranties>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWarrantiesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWarranties>>> = ({ signal }) => getWarranties(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWarranties>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWarrantiesQueryResult = NonNullable<Awaited<ReturnType<typeof getWarranties>>>
+export type GetWarrantiesQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get warranties (own or filtered by userId for admin)
+ */
+
+export function useGetWarranties<TData = Awaited<ReturnType<typeof getWarranties>>, TError = ErrorType<void>>(
+ params?: GetWarrantiesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWarranties>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWarrantiesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateWarrantyUrl = () => {
+
+
+
+
+  return `/api/warranties`
+}
+
+/**
+ * @summary Add a warranty record for a customer (admin only)
+ */
+export const createWarranty = async (createWarrantyRequest: CreateWarrantyRequest, options?: RequestInit): Promise<Warranty> => {
+
+  return customFetch<Warranty>(getCreateWarrantyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createWarrantyRequest,)
+  }
+);}
+
+
+
+
+export const getCreateWarrantyMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWarranty>>, TError,{data: BodyType<CreateWarrantyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWarranty>>, TError,{data: BodyType<CreateWarrantyRequest>}, TContext> => {
+
+const mutationKey = ['createWarranty'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWarranty>>, {data: BodyType<CreateWarrantyRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWarranty(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWarrantyMutationResult = NonNullable<Awaited<ReturnType<typeof createWarranty>>>
+    export type CreateWarrantyMutationBody = BodyType<CreateWarrantyRequest>
+    export type CreateWarrantyMutationError = ErrorType<void>
+
+    /**
+ * @summary Add a warranty record for a customer (admin only)
+ */
+export const useCreateWarranty = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWarranty>>, TError,{data: BodyType<CreateWarrantyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createWarranty>>,
+        TError,
+        {data: BodyType<CreateWarrantyRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateWarrantyMutationOptions(options));
+    }
+
+export const getUpdateWarrantyUrl = (id: string,) => {
+
+
+
+
+  return `/api/warranties/${id}`
+}
+
+/**
+ * @summary Update a warranty record (admin only)
+ */
+export const updateWarranty = async (id: string,
+    updateWarrantyRequest: UpdateWarrantyRequest, options?: RequestInit): Promise<Warranty> => {
+
+  return customFetch<Warranty>(getUpdateWarrantyUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateWarrantyRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateWarrantyMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWarranty>>, TError,{id: string;data: BodyType<UpdateWarrantyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWarranty>>, TError,{id: string;data: BodyType<UpdateWarrantyRequest>}, TContext> => {
+
+const mutationKey = ['updateWarranty'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWarranty>>, {id: string;data: BodyType<UpdateWarrantyRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateWarranty(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWarrantyMutationResult = NonNullable<Awaited<ReturnType<typeof updateWarranty>>>
+    export type UpdateWarrantyMutationBody = BodyType<UpdateWarrantyRequest>
+    export type UpdateWarrantyMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a warranty record (admin only)
+ */
+export const useUpdateWarranty = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWarranty>>, TError,{id: string;data: BodyType<UpdateWarrantyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateWarranty>>,
+        TError,
+        {id: string;data: BodyType<UpdateWarrantyRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateWarrantyMutationOptions(options));
+    }
+
+export const getDeleteWarrantyUrl = (id: string,) => {
+
+
+
+
+  return `/api/warranties/${id}`
+}
+
+/**
+ * @summary Delete a warranty record (admin only)
+ */
+export const deleteWarranty = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteWarrantyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteWarrantyMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWarranty>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWarranty>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteWarranty'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWarranty>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteWarranty(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteWarrantyMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWarranty>>>
+
+    export type DeleteWarrantyMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a warranty record (admin only)
+ */
+export const useDeleteWarranty = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWarranty>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteWarranty>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteWarrantyMutationOptions(options));
     }
 
 export const getSendAdminReplyUrl = (userId: string,) => {

@@ -71,6 +71,18 @@ export const quotes = pgTable("quotes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const warranties = pgTable("warranties", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  warrantyType: text("warranty_type").notNull(),
+  brand: text("brand").notNull(),
+  model: text("model"),
+  purchaseDate: text("purchase_date").notNull(),
+  durationMonths: integer("duration_months").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),

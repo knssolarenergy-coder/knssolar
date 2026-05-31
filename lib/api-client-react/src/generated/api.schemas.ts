@@ -422,3 +422,81 @@ export interface UpdateQuoteRequest {
   adminNote?: string | null;
 }
 
+export type WarrantyWarrantyType = typeof WarrantyWarrantyType[keyof typeof WarrantyWarrantyType];
+
+
+export const WarrantyWarrantyType = {
+  inverter: 'inverter',
+  panels: 'panels',
+  battery: 'battery',
+  installation: 'installation',
+} as const;
+
+export type WarrantyWarrantyStatus = typeof WarrantyWarrantyStatus[keyof typeof WarrantyWarrantyStatus];
+
+
+export const WarrantyWarrantyStatus = {
+  active: 'active',
+  expiring_soon: 'expiring_soon',
+  expired: 'expired',
+} as const;
+
+export interface Warranty {
+  id: string;
+  userId: string;
+  warrantyType: WarrantyWarrantyType;
+  brand: string;
+  model?: string | null;
+  purchaseDate: string;
+  durationMonths: number;
+  notes?: string | null;
+  expiryDate: string;
+  warrantyStatus: WarrantyWarrantyStatus;
+  createdAt: string;
+}
+
+export type CreateWarrantyRequestWarrantyType = typeof CreateWarrantyRequestWarrantyType[keyof typeof CreateWarrantyRequestWarrantyType];
+
+
+export const CreateWarrantyRequestWarrantyType = {
+  inverter: 'inverter',
+  panels: 'panels',
+  battery: 'battery',
+  installation: 'installation',
+} as const;
+
+export interface CreateWarrantyRequest {
+  userId: string;
+  warrantyType: CreateWarrantyRequestWarrantyType;
+  brand: string;
+  model?: string;
+  purchaseDate: string;
+  /** @minimum 1 */
+  durationMonths: number;
+  notes?: string;
+}
+
+export type UpdateWarrantyRequestWarrantyType = typeof UpdateWarrantyRequestWarrantyType[keyof typeof UpdateWarrantyRequestWarrantyType];
+
+
+export const UpdateWarrantyRequestWarrantyType = {
+  inverter: 'inverter',
+  panels: 'panels',
+  battery: 'battery',
+  installation: 'installation',
+} as const;
+
+export interface UpdateWarrantyRequest {
+  warrantyType?: UpdateWarrantyRequestWarrantyType;
+  brand?: string;
+  model?: string | null;
+  purchaseDate?: string;
+  /** @minimum 1 */
+  durationMonths?: number;
+  notes?: string | null;
+}
+
+export type GetWarrantiesParams = {
+userId?: string;
+};
+

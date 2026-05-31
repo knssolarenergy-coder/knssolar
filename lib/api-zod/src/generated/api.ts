@@ -707,6 +707,92 @@ export const UpdateQuoteResponse = zod.object({
 
 
 /**
+ * @summary Get warranties (own or filtered by userId for admin)
+ */
+export const GetWarrantiesQueryParams = zod.object({
+  "userId": zod.coerce.string().optional()
+})
+
+export const GetWarrantiesResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
+  "brand": zod.string(),
+  "model": zod.string().nullish(),
+  "purchaseDate": zod.string(),
+  "durationMonths": zod.number(),
+  "notes": zod.string().nullish(),
+  "expiryDate": zod.string(),
+  "warrantyStatus": zod.enum(['active', 'expiring_soon', 'expired']),
+  "createdAt": zod.coerce.date()
+})
+export const GetWarrantiesResponse = zod.array(GetWarrantiesResponseItem)
+
+
+/**
+ * @summary Add a warranty record for a customer (admin only)
+ */
+
+
+
+export const CreateWarrantyBody = zod.object({
+  "userId": zod.string(),
+  "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
+  "brand": zod.string(),
+  "model": zod.string().optional(),
+  "purchaseDate": zod.string(),
+  "durationMonths": zod.number().min(1),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Update a warranty record (admin only)
+ */
+export const UpdateWarrantyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const UpdateWarrantyBody = zod.object({
+  "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']).optional(),
+  "brand": zod.string().optional(),
+  "model": zod.string().nullish(),
+  "purchaseDate": zod.string().optional(),
+  "durationMonths": zod.number().min(1).optional(),
+  "notes": zod.string().nullish()
+})
+
+export const UpdateWarrantyResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
+  "brand": zod.string(),
+  "model": zod.string().nullish(),
+  "purchaseDate": zod.string(),
+  "durationMonths": zod.number(),
+  "notes": zod.string().nullish(),
+  "expiryDate": zod.string(),
+  "warrantyStatus": zod.enum(['active', 'expiring_soon', 'expired']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a warranty record (admin only)
+ */
+export const DeleteWarrantyParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteWarrantyResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary Send admin reply to a user
  */
 export const SendAdminReplyParams = zod.object({

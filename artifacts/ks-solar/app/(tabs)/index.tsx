@@ -1,5 +1,5 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
-import { useGetBookingStats, useGetSettings } from "@workspace/api-client-react";
+import { getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import React from "react";
 import {
@@ -36,6 +36,13 @@ export default function HomeScreen() {
   const { data: stats } = useGetBookingStats();
   const { data: settings } = useGetSettings();
   const { user, logout } = useAuth();
+  const { data: warranties } = useGetWarranties(undefined, {
+    query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
+  });
+
+  const expiringSoon = (warranties ?? []).filter((w) => w.warrantyStatus === "expiring_soon").length;
+  const expired = (warranties ?? []).filter((w) => w.warrantyStatus === "expired").length;
+  const warrantyAlerts = expiringSoon + expired;
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -192,6 +199,38 @@ export default function HomeScreen() {
           <Feather name="chevron-right" size={22} color="#FFFFFF" />
         </TouchableOpacity>
 
+        {/* My Warranties — full width, only for non-admin logged-in users */}
+        {user && !user.isAdmin && warranties !== undefined && (
+          <TouchableOpacity
+            style={[styles.serviceFullCard, {
+              backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF4444" : "#F59E0B") : "#1E3A5F",
+            }]}
+            onPress={() => router.push("/warranties")}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+              <Feather name="shield" size={26} color="#FFFFFF" />
+            </View>
+            <View style={styles.serviceFullText}>
+              <Text style={styles.serviceCardTitle}>My Warranties</Text>
+              <Text style={styles.serviceCardSub}>
+                {warranties.length === 0
+                  ? "No warranties registered yet"
+                  : warrantyAlerts > 0
+                    ? `${warrantyAlerts} warrant${warrantyAlerts === 1 ? "y needs" : "ies need"} attention`
+                    : `${warranties.length} warrant${warranties.length === 1 ? "y" : "ies"} active`
+                }
+              </Text>
+            </View>
+            {warrantyAlerts > 0 && (
+              <View style={styles.warningBadge}>
+                <Text style={styles.warningBadgeText}>{warrantyAlerts}</Text>
+              </View>
+            )}
+            <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+        )}
+
         {/* WhatsApp Support — full width */}
         <TouchableOpacity
           style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
@@ -303,6 +342,11 @@ const styles = StyleSheet.create({
   },
   serviceGridTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
   serviceGridSub: { color: "#FFFFFFBB", fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  warningBadge: {
+    backgroundColor: "#FFFFFF33", borderRadius: 12, minWidth: 24, height: 24,
+    alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginRight: 4,
+  },
+  warningBadgeText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_700Bold" },
   serviceFullCard: {
     borderRadius: 18, padding: 18, flexDirection: "row", alignItems: "center",
     shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,

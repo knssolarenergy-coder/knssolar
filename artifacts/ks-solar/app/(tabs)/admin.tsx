@@ -4,12 +4,15 @@ import {
   useAdminResetUserPassword,
   useAssignBookingTechnician,
   useCreateTechnician,
+  useCreateWarranty,
+  useDeleteWarranty,
   useGetAdminUsers,
   useGetBookings,
   useGetComplaints,
   useGetQuotes,
   useGetSettings,
   useGetTechnicians,
+  useGetWarranties,
   useUpdateAdminUserStatus,
   useUpdateBookingStatus,
   useUpdateComplaint,
@@ -140,6 +143,233 @@ const infoStyles = StyleSheet.create({
   value: { fontSize: 13, fontFamily: "Inter_500Medium", flexShrink: 1 },
 });
 
+const WARRANTY_TYPES = ["inverter", "panels", "battery", "installation"] as const;
+const WARRANTY_TYPE_LABELS: Record<string, string> = {
+  inverter: "Inverter", panels: "Panels", battery: "Battery", installation: "Installation",
+};
+const WARRANTY_TYPE_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
+  inverter: "zap", panels: "sun", battery: "battery", installation: "tool",
+};
+const W_STATUS_COLORS: Record<string, string> = {
+  active: "#10B981", expiring_soon: "#F59E0B", expired: "#EF4444",
+};
+const W_STATUS_LABELS: Record<string, string> = {
+  active: "Active", expiring_soon: "Expiring Soon", expired: "Expired",
+};
+
+function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnType<typeof useColors> }) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [wType, setWType] = useState("inverter");
+  const [wBrand, setWBrand] = useState("");
+  const [wModel, setWModel] = useState("");
+  const [wPurchaseDate, setWPurchaseDate] = useState("");
+  const [wDuration, setWDuration] = useState("12");
+  const [wNotes, setWNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const { data: userWarranties, refetch } = useGetWarranties(
+    { userId },
+    { query: { queryKey: ["warranties", userId] } },
+  );
+
+  const { mutate: createWarranty } = useCreateWarranty({
+    mutation: {
+      onSuccess: () => {
+        refetch();
+        setWBrand(""); setWModel(""); setWPurchaseDate(""); setWDuration("12"); setWNotes("");
+        setShowAddForm(false);
+        setSaving(false);
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      },
+      onError: (err: any) => {
+        setSaving(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not add warranty");
+      },
+    },
+  });
+
+  const { mutate: deleteWarranty } = useDeleteWarranty({
+    mutation: {
+      onSuccess: () => {
+        refetch();
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      },
+      onError: () => Alert.alert("Error", "Could not delete warranty"),
+    },
+  });
+
+  function handleAdd() {
+    if (!wBrand.trim() || !wPurchaseDate.trim()) {
+      Alert.alert("Required", "Brand and purchase date are required");
+      return;
+    }
+    const dur = parseInt(wDuration, 10);
+    if (isNaN(dur) || dur < 1) {
+      Alert.alert("Invalid", "Duration must be at least 1 month");
+      return;
+    }
+    setSaving(true);
+    createWarranty({
+      data: {
+        userId,
+        warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
+        brand: wBrand.trim(),
+        model: wModel.trim() || undefined,
+        purchaseDate: wPurchaseDate.trim(),
+        durationMonths: dur,
+        notes: wNotes.trim() || undefined,
+      },
+    });
+  }
+
+  const ws = userWarranties ?? [];
+
+  return (
+    <View style={[wStyles.container, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
+      <View style={wStyles.headerRow}>
+        <Feather name="shield" size={14} color={colors.secondary} />
+        <Text style={[wStyles.title, { color: colors.secondary }]}>
+          Warranties{ws.length > 0 ? ` (${ws.length})` : ""}
+        </Text>
+        <TouchableOpacity
+          style={[wStyles.addBtn, { backgroundColor: colors.secondary }]}
+          onPress={() => setShowAddForm((v) => !v)}
+          activeOpacity={0.85}
+        >
+          <Feather name={showAddForm ? "x" : "plus"} size={13} color="#FFFFFF" />
+          <Text style={wStyles.addBtnText}>{showAddForm ? "Cancel" : "Add"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {ws.length === 0 && !showAddForm && (
+        <Text style={[wStyles.emptyText, { color: colors.mutedForeground }]}>No warranties registered</Text>
+      )}
+
+      {ws.map((w) => {
+        const sc = W_STATUS_COLORS[w.warrantyStatus] ?? "#64748B";
+        const sl = W_STATUS_LABELS[w.warrantyStatus] ?? w.warrantyStatus;
+        const icon = WARRANTY_TYPE_ICONS[w.warrantyType] ?? "shield";
+        const label = WARRANTY_TYPE_LABELS[w.warrantyType] ?? w.warrantyType;
+        return (
+          <View key={w.id} style={[wStyles.wCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[wStyles.wIcon, { backgroundColor: sc + "18" }]}>
+              <Feather name={icon} size={14} color={sc} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[wStyles.wLabel, { color: colors.foreground }]}>
+                {label} — {w.brand}{w.model ? ` ${w.model}` : ""}
+              </Text>
+              <Text style={[wStyles.wDates, { color: colors.mutedForeground }]}>
+                {w.purchaseDate} → {w.expiryDate} · {w.durationMonths}mo
+              </Text>
+            </View>
+            <View style={[wStyles.wBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+              <Text style={[wStyles.wBadgeText, { color: sc }]}>{sl}</Text>
+            </View>
+            <TouchableOpacity
+              style={wStyles.deleteBtn}
+              onPress={() =>
+                Alert.alert("Delete Warranty", `Delete ${label} warranty for ${w.brand}?`, [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Delete", style: "destructive", onPress: () => deleteWarranty({ id: w.id }) },
+                ])
+              }
+              activeOpacity={0.7}
+            >
+              <Feather name="trash-2" size={14} color="#EF4444" />
+            </TouchableOpacity>
+          </View>
+        );
+      })}
+
+      {showAddForm && (
+        <View style={[wStyles.addForm, { backgroundColor: colors.card, borderColor: colors.secondary + "44" }]}>
+          <Text style={[wStyles.formLabel, { color: colors.secondary }]}>Warranty Type</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={wStyles.typePillRow}>
+            {WARRANTY_TYPES.map((t) => (
+              <TouchableOpacity
+                key={t}
+                style={[wStyles.typePill, {
+                  backgroundColor: wType === t ? colors.secondary : colors.muted,
+                  borderColor: wType === t ? colors.secondary : colors.border,
+                }]}
+                onPress={() => setWType(t)}
+                activeOpacity={0.85}
+              >
+                <Feather name={WARRANTY_TYPE_ICONS[t]} size={12} color={wType === t ? "#FFFFFF" : colors.mutedForeground} />
+                <Text style={[wStyles.typePillText, { color: wType === t ? "#FFFFFF" : colors.foreground }]}>
+                  {WARRANTY_TYPE_LABELS[t]}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {([
+            { label: "Brand *", value: wBrand, set: setWBrand, placeholder: "e.g. Huawei, Tesla", kbd: "default" as const },
+            { label: "Model (optional)", value: wModel, set: setWModel, placeholder: "e.g. SUN2000-10KTL", kbd: "default" as const },
+            { label: "Purchase Date * (YYYY-MM-DD)", value: wPurchaseDate, set: setWPurchaseDate, placeholder: "e.g. 2024-01-15", kbd: "default" as const },
+            { label: "Duration (months) *", value: wDuration, set: setWDuration, placeholder: "e.g. 60", kbd: "numeric" as const },
+            { label: "Notes (optional)", value: wNotes, set: setWNotes, placeholder: "Warranty card number, etc.", kbd: "default" as const },
+          ] as const).map(({ label, value, set, placeholder, kbd }) => (
+            <View key={label} style={{ marginBottom: 8 }}>
+              <Text style={[wStyles.formLabel, { color: colors.foreground }]}>{label}</Text>
+              <View style={[wStyles.input, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <TextInput
+                  style={[wStyles.inputText, { color: colors.foreground }]}
+                  value={value}
+                  onChangeText={set}
+                  placeholder={placeholder}
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType={kbd}
+                  autoCapitalize="none"
+                />
+              </View>
+            </View>
+          ))}
+          <TouchableOpacity
+            style={[wStyles.saveBtn, { backgroundColor: saving ? colors.mutedForeground : colors.secondary }]}
+            onPress={handleAdd}
+            disabled={saving}
+            activeOpacity={0.85}
+          >
+            {saving
+              ? <ActivityIndicator size="small" color="#FFFFFF" />
+              : <><Feather name="plus" size={14} color="#FFFFFF" /><Text style={wStyles.saveBtnText}>Add Warranty</Text></>
+            }
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const wStyles = StyleSheet.create({
+  container: { borderTopWidth: 1, padding: 14, gap: 10 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { flex: 1, fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.8, textTransform: "uppercase" },
+  addBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  addBtnText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  emptyText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  wCard: {
+    flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1,
+    paddingHorizontal: 12, paddingVertical: 10,
+  },
+  wIcon: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  wLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  wDates: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 2 },
+  wBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 20, borderWidth: 1 },
+  wBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
+  deleteBtn: { padding: 4 },
+  addForm: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 6 },
+  typePillRow: { gap: 8, paddingVertical: 4 },
+  typePill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
+  typePillText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  formLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
+  input: { flexDirection: "row", alignItems: "center", borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8 },
+  inputText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
+  saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 10, borderRadius: 10 },
+  saveBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+});
+
 function AdminContent() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -216,6 +446,9 @@ function AdminContent() {
   const [showAdminCurrent, setShowAdminCurrent] = useState(false);
   const [showAdminNew, setShowAdminNew] = useState(false);
   const [savingAdminPass, setSavingAdminPass] = useState(false);
+
+  // Warranty panel
+  const [warrantyExpandedId, setWarrantyExpandedId] = useState<string | null>(null);
 
   // Reset user password dialog
   const [resetPassUserId, setResetPassUserId] = useState<string | null>(null);
@@ -1307,6 +1540,21 @@ function AdminContent() {
                       <Feather name="key" size={14} color="#6366F1" />
                       <Text style={[styles.userActionBtnText, { color: "#6366F1" }]}>Reset Pass</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.userActionBtn, {
+                        backgroundColor: warrantyExpandedId === item.id ? "#1E3A5F" : "#1E3A5F18",
+                        borderColor: "#1E3A5F44",
+                      }]}
+                      onPress={() => {
+                        hapticSelection();
+                        setWarrantyExpandedId((prev) => prev === item.id ? null : item.id);
+                        setResetPassUserId(null);
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="shield" size={14} color={warrantyExpandedId === item.id ? "#FFFFFF" : "#1E3A5F"} />
+                      <Text style={[styles.userActionBtnText, { color: warrantyExpandedId === item.id ? "#FFFFFF" : "#1E3A5F" }]}>Warranties</Text>
+                    </TouchableOpacity>
                   </View>
                   {resetPassUserId === item.id && (
                     <View style={[styles.resetPassBox, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
@@ -1344,6 +1592,9 @@ function AdminContent() {
                         </TouchableOpacity>
                       </View>
                     </View>
+                  )}
+                  {warrantyExpandedId === item.id && (
+                    <UserWarrantyPanel userId={item.id} colors={colors} />
                   )}
                 </View>
               );

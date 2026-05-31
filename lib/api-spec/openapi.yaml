@@ -26,6 +26,8 @@ tags:
     description: Technician management (admin)
   - name: quotes
     description: Solar installation quotation requests
+  - name: warranties
+    description: Customer warranty tracking
 
 paths:
   /healthz:
@@ -804,6 +806,108 @@ paths:
         "404":
           description: Not found
 
+  /warranties:
+    get:
+      operationId: getWarranties
+      tags: [warranties]
+      summary: Get warranties (own or filtered by userId for admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of warranties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Warranty"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createWarranty
+      tags: [warranties]
+      summary: Add a warranty record for a customer (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWarrantyRequest"
+      responses:
+        "201":
+          description: Warranty created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warranty"
+        "400":
+          description: Validation error
+        "403":
+          description: Forbidden
+
+  /warranties/{id}:
+    patch:
+      operationId: updateWarranty
+      tags: [warranties]
+      summary: Update a warranty record (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWarrantyRequest"
+      responses:
+        "200":
+          description: Warranty updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warranty"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteWarranty
+      tags: [warranties]
+      summary: Delete a warranty record (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Warranty deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
   /chat/admin/{userId}/reply:
     post:
       operationId: sendAdminReply
@@ -1484,5 +1588,92 @@ components:
           type: string
           nullable: true
         adminNote:
+          type: string
+          nullable: true
+
+    Warranty:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        warrantyType:
+          type: string
+          enum: [inverter, panels, battery, installation]
+        brand:
+          type: string
+        model:
+          type: string
+          nullable: true
+        purchaseDate:
+          type: string
+        durationMonths:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        expiryDate:
+          type: string
+        warrantyStatus:
+          type: string
+          enum: [active, expiring_soon, expired]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - warrantyType
+        - brand
+        - purchaseDate
+        - durationMonths
+        - expiryDate
+        - warrantyStatus
+        - createdAt
+
+    CreateWarrantyRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        warrantyType:
+          type: string
+          enum: [inverter, panels, battery, installation]
+        brand:
+          type: string
+        model:
+          type: string
+        purchaseDate:
+          type: string
+        durationMonths:
+          type: integer
+          minimum: 1
+        notes:
+          type: string
+      required:
+        - userId
+        - warrantyType
+        - brand
+        - purchaseDate
+        - durationMonths
+
+    UpdateWarrantyRequest:
+      type: object
+      properties:
+        warrantyType:
+          type: string
+          enum: [inverter, panels, battery, installation]
+        brand:
+          type: string
+        model:
+          type: string
+          nullable: true
+        purchaseDate:
+          type: string
+        durationMonths:
+          type: integer
+          minimum: 1
+        notes:
           type: string
           nullable: true
