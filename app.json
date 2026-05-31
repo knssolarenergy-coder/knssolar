@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "android": {
+      "package": "com.knssolar.app"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f13a3657-8141-432b-a74a-dae62d204be2"
+      }
+    }
+  }
+}
