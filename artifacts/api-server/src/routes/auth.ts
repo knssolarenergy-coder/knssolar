@@ -20,6 +20,7 @@ function sanitizeUser(user: typeof users.$inferSelect) {
     isAdmin: user.isAdmin,
     isMaster: user.isMaster,
     inverterBrand: user.inverterBrand ?? null,
+    city: user.city ?? null,
     status: user.status,
     role: user.role,
     specialty: user.specialty ?? null,
@@ -139,18 +140,26 @@ router.get("/auth/me", requireAuth, async (req, res) => {
   }
 });
 
-// Update own profile (name, phone)
+// Update own profile (name, phone, city)
 router.patch("/auth/me", requireAuth, async (req, res) => {
   try {
-    const { name, phone } = req.body;
+    const { name, phone, city } = req.body;
     if (!name || !phone) {
       res.status(400).json({ error: "Name and phone are required" });
       return;
     }
 
+    const updates: { name: string; phone: string; city?: string | null } = {
+      name: String(name).trim(),
+      phone: String(phone).trim(),
+    };
+    if (city !== undefined) {
+      updates.city = city === null ? null : String(city).trim() || null;
+    }
+
     const [updated] = await db
       .update(users)
-      .set({ name: String(name).trim(), phone: String(phone).trim() })
+      .set(updates)
       .where(eq(users.id, req.auth!.userId))
       .returning();
 

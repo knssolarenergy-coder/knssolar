@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").notNull().default(false),
   isMaster: boolean("is_master").notNull().default(false),
   inverterBrand: text("inverter_brand"),
+  city: text("city"),
   status: text("status").notNull().default("pending"),
   role: text("role").notNull().default("customer"),
   specialty: text("specialty"),

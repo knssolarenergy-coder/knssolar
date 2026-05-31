@@ -38,6 +38,7 @@ export interface UserProfile {
   isAdmin: boolean;
   isMaster: boolean;
   inverterBrand?: string | null;
+  city?: string | null;
   status: string;
   role: UserProfileRole;
   specialty?: string | null;
@@ -84,6 +85,7 @@ export interface SuccessResponse {
 export interface UpdateProfileRequest {
   name: string;
   phone: string;
+  city?: string | null;
 }
 
 export interface ChangePasswordRequest {

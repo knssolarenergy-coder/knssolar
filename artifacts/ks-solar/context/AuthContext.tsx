@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 export interface UpdateProfileData {
   name: string;
   phone: string;
+  city?: string | null;
 }
 
 const TOKEN_KEY = "ks_solar_token";
@@ -18,6 +19,7 @@ export interface UserProfile {
   isAdmin: boolean;
   isMaster: boolean;
   inverterBrand: string | null;
+  city: string | null;
   status: string;
   role: string;
   specialty: string | null;

@@ -15,6 +15,7 @@ export interface UserProfile {
   isAdmin: boolean;
   isMaster: boolean;
   inverterBrand?: string | null;
+  city?: string | null;
   status: string;
   role: UserProfileRole;
   specialty?: string | null;

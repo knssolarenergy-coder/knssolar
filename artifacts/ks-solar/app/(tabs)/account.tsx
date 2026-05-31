@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
+  FlatList,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -17,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
+import { PAKISTANI_CITIES } from "@/utils/cities";
 
 const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
 const hapticError = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); };
@@ -30,7 +33,9 @@ export default function AccountScreen() {
 
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
+  const [city, setCity] = useState(user?.city ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [cityModalOpen, setCityModalOpen] = useState(false);
 
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
@@ -44,6 +49,7 @@ export default function AccountScreen() {
     if (user) {
       setName(user.name);
       setPhone(user.phone);
+      setCity(user.city ?? "");
     }
   }, [user]);
 
@@ -68,7 +74,7 @@ export default function AccountScreen() {
     }
     setSavingProfile(true);
     try {
-      await updateProfile({ name: name.trim(), phone: phone.trim() });
+      await updateProfile({ name: name.trim(), phone: phone.trim(), city: city.trim() || null });
       hapticSuccess();
       Alert.alert("Saved", "Profile updated successfully");
     } catch (err: any) {
@@ -130,176 +136,247 @@ export default function AccountScreen() {
   const statusColor = statusColors[user.status] ?? colors.mutedForeground;
 
   return (
-    <KeyboardAwareScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: bottomPad + 40 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1E3A5F" }]}>
-        <View style={styles.avatarWrap}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+    <>
+      <KeyboardAwareScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={{ paddingBottom: bottomPad + 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1E3A5F" }]}>
+          <View style={styles.avatarWrap}>
+            <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+              <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+            </View>
+          </View>
+          <Text style={styles.headerName}>{user.name}</Text>
+          <Text style={styles.headerEmail}>{user.email}</Text>
+          {user.city ? (
+            <View style={styles.cityBadge}>
+              <Feather name="map-pin" size={11} color="#FFFFFFBB" />
+              <Text style={styles.cityBadgeText}>{user.city}</Text>
+            </View>
+          ) : null}
+          <View style={[styles.statusBadge, { backgroundColor: statusColor + "25", borderColor: statusColor + "55" }]}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={[styles.statusText, { color: statusColor }]}>
+              {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
+            </Text>
           </View>
         </View>
-        <Text style={styles.headerName}>{user.name}</Text>
-        <Text style={styles.headerEmail}>{user.email}</Text>
-        <View style={[styles.statusBadge, { backgroundColor: statusColor + "25", borderColor: statusColor + "55" }]}>
-          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-          <Text style={[styles.statusText, { color: statusColor }]}>
-            {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
-          </Text>
-        </View>
-      </View>
 
-      <View style={styles.body}>
-        {/* Edit Profile */}
-        <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.sectionHeader}>
-            <View style={[styles.sectionIcon, { backgroundColor: colors.primary + "18" }]}>
-              <Feather name="user" size={16} color={colors.primary} />
+        <View style={styles.body}>
+          {/* Edit Profile */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.sectionIcon, { backgroundColor: colors.primary + "18" }]}>
+                <Feather name="user" size={16} color={colors.primary} />
+              </View>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Edit Profile</Text>
             </View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Edit Profile</Text>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Full Name</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="user" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Your full name"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="words"
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Phone Number</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="phone" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="0300-0000000"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="phone-pad"
+                />
+              </View>
+            </View>
+
+            {/* City picker */}
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>City</Text>
+              <TouchableOpacity
+                style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                onPress={() => setCityModalOpen(true)}
+                activeOpacity={0.75}
+              >
+                <Feather name="map-pin" size={15} color={colors.mutedForeground} />
+                <Text style={[styles.input, { color: city ? colors.foreground : colors.mutedForeground }]}>
+                  {city || "Select your city"}
+                </Text>
+                <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Email Address</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted + "88", borderColor: colors.border }]}>
+                <Feather name="mail" size={15} color={colors.mutedForeground} />
+                <Text style={[styles.input, { color: colors.mutedForeground }]}>{user.email}</Text>
+                <Feather name="lock" size={13} color={colors.mutedForeground} />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: savingProfile ? colors.mutedForeground : colors.primary }]}
+              onPress={handleSaveProfile}
+              disabled={savingProfile}
+              activeOpacity={0.85}
+            >
+              <Feather name="check" size={16} color="#FFFFFF" />
+              <Text style={styles.saveBtnText}>{savingProfile ? "Saving..." : "Save Profile"}</Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Full Name</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="user" size={15} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={name}
-                onChangeText={setName}
-                placeholder="Your full name"
-                placeholderTextColor={colors.mutedForeground}
-                autoCapitalize="words"
-              />
+          {/* Change Password */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.sectionIcon, { backgroundColor: "#EF444418" }]}>
+                <Feather name="lock" size={16} color="#EF4444" />
+              </View>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Change Password</Text>
             </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Current Password</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="lock" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={currentPass}
+                  onChangeText={setCurrentPass}
+                  placeholder="Enter current password"
+                  placeholderTextColor={colors.mutedForeground}
+                  secureTextEntry={!showCurrent}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity onPress={() => setShowCurrent(v => !v)}>
+                  <Feather name={showCurrent ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="key" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={newPass}
+                  onChangeText={setNewPass}
+                  placeholder="Min 6 characters"
+                  placeholderTextColor={colors.mutedForeground}
+                  secureTextEntry={!showNew}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity onPress={() => setShowNew(v => !v)}>
+                  <Feather name={showNew ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Confirm New Password</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="check-circle" size={15} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={confirmPass}
+                  onChangeText={setConfirmPass}
+                  placeholder="Repeat new password"
+                  placeholderTextColor={colors.mutedForeground}
+                  secureTextEntry={!showConfirm}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity onPress={() => setShowConfirm(v => !v)}>
+                  <Feather name={showConfirm ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: savingPass ? colors.mutedForeground : "#EF4444" }]}
+              onPress={handleChangePassword}
+              disabled={savingPass}
+              activeOpacity={0.85}
+            >
+              <Feather name="shield" size={16} color="#FFFFFF" />
+              <Text style={styles.saveBtnText}>{savingPass ? "Changing..." : "Change Password"}</Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Phone Number</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="phone" size={15} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="0300-0000000"
-                placeholderTextColor={colors.mutedForeground}
-                keyboardType="phone-pad"
-              />
-            </View>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Email Address</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted + "88", borderColor: colors.border }]}>
-              <Feather name="mail" size={15} color={colors.mutedForeground} />
-              <Text style={[styles.input, { color: colors.mutedForeground }]}>{user.email}</Text>
-              <Feather name="lock" size={13} color={colors.mutedForeground} />
-            </View>
-          </View>
-
+          {/* Logout */}
           <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: savingProfile ? colors.mutedForeground : colors.primary }]}
-            onPress={handleSaveProfile}
-            disabled={savingProfile}
+            style={[styles.logoutBtn, { borderColor: "#EF444444", backgroundColor: "#EF444410" }]}
+            onPress={handleLogout}
             activeOpacity={0.85}
           >
-            <Feather name="check" size={16} color="#FFFFFF" />
-            <Text style={styles.saveBtnText}>{savingProfile ? "Saving..." : "Save Profile"}</Text>
+            <Feather name="log-out" size={16} color="#EF4444" />
+            <Text style={[styles.logoutText, { color: "#EF4444" }]}>Logout</Text>
           </TouchableOpacity>
         </View>
+      </KeyboardAwareScrollView>
 
-        {/* Change Password */}
-        <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.sectionHeader}>
-            <View style={[styles.sectionIcon, { backgroundColor: "#EF444418" }]}>
-              <Feather name="lock" size={16} color="#EF4444" />
-            </View>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Change Password</Text>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Current Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="lock" size={15} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={currentPass}
-                onChangeText={setCurrentPass}
-                placeholder="Enter current password"
-                placeholderTextColor={colors.mutedForeground}
-                secureTextEntry={!showCurrent}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity onPress={() => setShowCurrent(v => !v)}>
-                <Feather name={showCurrent ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
+      {/* City picker Modal */}
+      <Modal
+        visible={cityModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCityModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { backgroundColor: colors.card }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select City</Text>
+              <TouchableOpacity onPress={() => setCityModalOpen(false)} activeOpacity={0.7}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
+            <FlatList
+              data={PAKISTANI_CITIES}
+              keyExtractor={(item) => item.name}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item }) => {
+                const selected = city === item.name;
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.cityItem,
+                      { borderBottomColor: colors.border },
+                      selected && { backgroundColor: colors.primary + "12" },
+                    ]}
+                    onPress={() => {
+                      setCity(item.name);
+                      setCityModalOpen(false);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="map-pin" size={15} color={selected ? colors.primary : colors.mutedForeground} />
+                    <Text style={[styles.cityItemText, { color: selected ? colors.primary : colors.foreground }]}>
+                      {item.name}
+                    </Text>
+                    {selected && <Feather name="check" size={15} color={colors.primary} />}
+                  </TouchableOpacity>
+                );
+              }}
+            />
           </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="key" size={15} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={newPass}
-                onChangeText={setNewPass}
-                placeholder="Min 6 characters"
-                placeholderTextColor={colors.mutedForeground}
-                secureTextEntry={!showNew}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity onPress={() => setShowNew(v => !v)}>
-                <Feather name={showNew ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Confirm New Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="check-circle" size={15} color={colors.mutedForeground} />
-              <TextInput
-                style={[styles.input, { color: colors.foreground }]}
-                value={confirmPass}
-                onChangeText={setConfirmPass}
-                placeholder="Repeat new password"
-                placeholderTextColor={colors.mutedForeground}
-                secureTextEntry={!showConfirm}
-                autoCapitalize="none"
-              />
-              <TouchableOpacity onPress={() => setShowConfirm(v => !v)}>
-                <Feather name={showConfirm ? "eye-off" : "eye"} size={15} color={colors.mutedForeground} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: savingPass ? colors.mutedForeground : "#EF4444" }]}
-            onPress={handleChangePassword}
-            disabled={savingPass}
-            activeOpacity={0.85}
-          >
-            <Feather name="shield" size={16} color="#FFFFFF" />
-            <Text style={styles.saveBtnText}>{savingPass ? "Changing..." : "Change Password"}</Text>
-          </TouchableOpacity>
         </View>
-
-        {/* Logout */}
-        <TouchableOpacity
-          style={[styles.logoutBtn, { borderColor: "#EF444444", backgroundColor: "#EF444410" }]}
-          onPress={handleLogout}
-          activeOpacity={0.85}
-        >
-          <Feather name="log-out" size={16} color="#EF4444" />
-          <Text style={[styles.logoutText, { color: "#EF4444" }]}>Logout</Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAwareScrollView>
+      </Modal>
+    </>
   );
 }
 
@@ -332,6 +409,17 @@ const styles = StyleSheet.create({
   headerEmail: {
     color: "#FFFFFFCC",
     fontSize: 13,
+    fontFamily: "Inter_400Regular",
+  },
+  cityBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  cityBadgeText: {
+    color: "#FFFFFFBB",
+    fontSize: 12,
     fontFamily: "Inter_400Regular",
   },
   statusBadge: {
@@ -399,4 +487,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   logoutText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "#00000055",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "70%",
+    paddingBottom: 32,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  cityItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cityItemText: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
 });

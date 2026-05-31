@@ -12,8 +12,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { WeatherWidget } from "@/components/WeatherWidget";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { useWeather } from "@/hooks/useWeather";
+import { DEFAULT_CITY } from "@/utils/cities";
 
 type ServiceItem = {
   title: string;
@@ -39,6 +42,9 @@ export default function HomeScreen() {
   const { data: warranties } = useGetWarranties(undefined, {
     query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
   });
+
+  const weatherCity = (user && !user.isAdmin) ? (user.city ?? DEFAULT_CITY) : DEFAULT_CITY;
+  const { weather, loading: weatherLoading, error: weatherError, refresh: refreshWeather } = useWeather(weatherCity);
 
   const expiringSoon = (warranties ?? []).filter((w) => w.warrantyStatus === "expiring_soon").length;
   const expired = (warranties ?? []).filter((w) => w.warrantyStatus === "expired").length;
@@ -160,6 +166,19 @@ export default function HomeScreen() {
           ))}
         </View>
       ) : null}
+
+      {/* ── Weather Widget (customers only) ── */}
+      {user && !user.isAdmin && (
+        <View style={styles.weatherSection}>
+          <WeatherWidget
+            city={weatherCity}
+            weather={weather}
+            loading={weatherLoading}
+            error={weatherError}
+            onRefresh={refreshWeather}
+          />
+        </View>
+      )}
 
       {/* ── Services grid ── */}
       <View style={styles.section}>
@@ -327,6 +346,7 @@ const styles = StyleSheet.create({
   },
   statNumber: { fontSize: 24, fontFamily: "Inter_700Bold" },
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 2 },
+  weatherSection: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
   // Services
   section: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 2 },

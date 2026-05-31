@@ -1022,6 +1022,9 @@ components:
         inverterBrand:
           type: string
           nullable: true
+        city:
+          type: string
+          nullable: true
         status:
           type: string
         role:
@@ -1099,6 +1102,9 @@ components:
           type: string
         phone:
           type: string
+        city:
+          type: string
+          nullable: true
       required:
         - name
         - phone

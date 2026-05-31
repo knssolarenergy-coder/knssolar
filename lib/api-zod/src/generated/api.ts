@@ -49,6 +49,7 @@ export const LoginResponse = zod.object({
   "isAdmin": zod.boolean(),
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "status": zod.string(),
   "role": zod.enum(['customer', 'technician']),
   "specialty": zod.string().nullish(),
@@ -68,6 +69,7 @@ export const GetMeResponse = zod.object({
   "isAdmin": zod.boolean(),
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "status": zod.string(),
   "role": zod.enum(['customer', 'technician']),
   "specialty": zod.string().nullish(),
@@ -80,7 +82,8 @@ export const GetMeResponse = zod.object({
  */
 export const UpdateMeBody = zod.object({
   "name": zod.string(),
-  "phone": zod.string()
+  "phone": zod.string(),
+  "city": zod.string().nullish()
 })
 
 export const UpdateMeResponse = zod.object({
@@ -91,6 +94,7 @@ export const UpdateMeResponse = zod.object({
   "isAdmin": zod.boolean(),
   "isMaster": zod.boolean(),
   "inverterBrand": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "status": zod.string(),
   "role": zod.enum(['customer', 'technician']),
   "specialty": zod.string().nullish(),
