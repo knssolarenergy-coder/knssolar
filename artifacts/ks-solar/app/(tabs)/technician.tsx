@@ -59,14 +59,14 @@ export default function TechnicianScreen() {
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
       onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchBookings(); },
-      onError: () => Alert.alert("Error", "Could not update status"),
+      onError: (err: any) => Alert.alert("Error", err?.response?.data?.error ?? "Could not update booking status"),
     },
   });
 
   const { mutate: updateComplaint } = useUpdateComplaint({
     mutation: {
       onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchComplaints(); },
-      onError: () => Alert.alert("Error", "Could not update status"),
+      onError: (err: any) => Alert.alert("Error", err?.response?.data?.error ?? "Could not update complaint status"),
     },
   });
 

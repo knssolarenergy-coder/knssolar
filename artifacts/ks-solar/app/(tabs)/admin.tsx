@@ -80,7 +80,7 @@ const USER_STATUS_COLORS: Record<string, string> = {
   rejected: "#EF4444",
 };
 
-const BOOKING_STATUSES = ["all", "pending", "confirmed", "completed", "cancelled"] as const;
+const BOOKING_STATUSES = ["all", "pending", "confirmed", "in_progress", "completed", "cancelled"] as const;
 const COMPLAINT_STATUSES = ["all", "submitted", "in_progress", "resolved", "closed"] as const;
 const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 
@@ -892,7 +892,7 @@ function AdminContent() {
   }
 
   const totalPending = (bookings ?? []).filter((b) => b.status === "pending").length;
-  const totalOpenComplaints = (complaints ?? []).filter((c) => c.status === "open").length;
+  const totalOpenComplaints = (complaints ?? []).filter((c) => c.status === "submitted" || c.status === "in_progress").length;
   const pendingUsers = (adminUsers ?? []).filter((u) => u.status === "pending").length;
 
   const pendingQuotes = (adminQuotes ?? []).filter(q => q.status === "submitted" || q.status === "under_review").length;
@@ -979,10 +979,11 @@ function AdminContent() {
               const active = bookingFilter === s;
               const color = s === "all" ? colors.secondary : BOOKING_STATUS_COLORS[s];
               const count = s === "all" ? (bookings?.length ?? 0) : (bookings ?? []).filter((b) => b.status === s).length;
+              const label = s === "all" ? "All" : s === "in_progress" ? "In Progress" : s.charAt(0).toUpperCase() + s.slice(1);
               return (
                 <TouchableOpacity key={s} style={[styles.filterChip, { backgroundColor: active ? color : color + "18", borderColor: active ? color : color + "44" }]} onPress={() => { hapticSelection(); setBookingFilter(s); }}>
                   <Text style={[styles.filterChipText, { color: active ? "#FFFFFF" : color }]}>
-                    {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)} ({count})
+                    {label} ({count})
                   </Text>
                 </TouchableOpacity>
               );
@@ -1062,13 +1063,14 @@ function AdminContent() {
                       </ScrollView>
                     </View>
                   )}
-                  <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
-                    {(["pending", "confirmed", "completed", "cancelled"] as const).map((s) => {
+                  <View style={[styles.actionRow, { borderTopColor: colors.border, flexWrap: "wrap" }]}>
+                    {(["pending", "confirmed", "in_progress", "completed", "cancelled"] as const).map((s) => {
                       const c = BOOKING_STATUS_COLORS[s];
+                      const label = s === "in_progress" ? "In Progress" : s.charAt(0).toUpperCase() + s.slice(1);
                       const isCurrent = item.status === s;
                       return (
                         <TouchableOpacity key={s} style={[styles.actionBtn, { backgroundColor: isCurrent ? c : c + "18", borderColor: isCurrent ? c : c + "44" }]} onPress={() => { if (!isCurrent) confirmBookingStatus(item.id, s); }} disabled={isCurrent}>
-                          <Text style={[styles.actionBtnText, { color: isCurrent ? "#FFFFFF" : c }]}>{s.charAt(0).toUpperCase() + s.slice(1)}</Text>
+                          <Text style={[styles.actionBtnText, { color: isCurrent ? "#FFFFFF" : c }]}>{label}</Text>
                         </TouchableOpacity>
                       );
                     })}
