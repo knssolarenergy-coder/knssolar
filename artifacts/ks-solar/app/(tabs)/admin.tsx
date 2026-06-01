@@ -41,6 +41,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
+import { confirmAction } from "@/utils/confirm";
 
 const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
   if (Platform.OS !== "web") Haptics.notificationAsync(type);
@@ -327,10 +328,8 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
             <TouchableOpacity
               style={wStyles.deleteBtn}
               onPress={() =>
-                Alert.alert("Delete Warranty", `Delete ${label} warranty for ${w.brand}?`, [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Delete", style: "destructive", onPress: () => deleteWarranty({ id: w.id }) },
-                ])
+                confirmAction("Delete Warranty", `Delete ${label} warranty for ${w.brand}?`,
+                  () => deleteWarranty({ id: w.id }), "Delete", true)
               }
               activeOpacity={0.7}
             >
@@ -762,17 +761,15 @@ function AdminContent() {
   }
 
   function confirmBookingStatus(id: string, status: string) {
-    Alert.alert("Change Status", `Set to "${status}"?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Confirm", onPress: () => updateBookingStatus({ id, data: { status } }) },
-    ]);
+    confirmAction("Change Status", `Set to "${status}"?`, () =>
+      updateBookingStatus({ id, data: { status } })
+    );
   }
 
   function confirmComplaintStatus(id: string, status: string) {
-    Alert.alert("Change Status", `Set to "${getComplaintStatusLabel(status)}"?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Confirm", onPress: () => updateComplaint({ id, data: { status: status as "submitted" | "in_progress" | "resolved" | "closed" } }) },
-    ]);
+    confirmAction("Change Status", `Set to "${getComplaintStatusLabel(status)}"?`, () =>
+      updateComplaint({ id, data: { status: status as "submitted" | "in_progress" | "resolved" | "closed" } })
+    );
   }
 
   function saveTechnicianInfo(id: string) {
@@ -834,10 +831,10 @@ function AdminContent() {
       Alert.alert("Too Short", "Password must be at least 6 characters");
       return;
     }
-    Alert.alert("Reset Password", `Reset password for ${resetPassUserName}?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reset", style: "destructive", onPress: () => resetUserPassword({ id: resetPassUserId, data: { newPassword: resetPassValue } }) },
-    ]);
+    confirmAction("Reset Password", `Reset password for ${resetPassUserName}?`, () =>
+      resetUserPassword({ id: resetPassUserId!, data: { newPassword: resetPassValue } }),
+      "Reset", true
+    );
   }
 
   async function handleAdminPasswordChange() {
@@ -868,17 +865,12 @@ function AdminContent() {
 
   function confirmUserStatus(id: string, name: string, status: "approved" | "rejected") {
     const label = status === "approved" ? "Approve" : "Reject";
-    Alert.alert(
+    confirmAction(
       `${label} Account`,
       `${label} account for "${name}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: label,
-          style: status === "rejected" ? "destructive" : "default",
-          onPress: () => updateUserStatus({ id, data: { status } }),
-        },
-      ],
+      () => updateUserStatus({ id, data: { status } }),
+      label,
+      status === "rejected"
     );
   }
 
@@ -1454,10 +1446,13 @@ function AdminContent() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.userActionBtn, { backgroundColor: isActive ? "#EF444418" : "#10B98118", borderColor: isActive ? "#EF444444" : "#10B98144" }]}
-                    onPress={() => Alert.alert(isActive ? "Deactivate" : "Activate", `${isActive ? "Deactivate" : "Activate"} ${item.name}?`, [
-                      { text: "Cancel", style: "cancel" },
-                      { text: "Confirm", onPress: () => updateTechnicianStatus({ id: item.id, data: { status: isActive ? "inactive" : "active" } }) },
-                    ])}
+                    onPress={() => confirmAction(
+                      isActive ? "Deactivate" : "Activate",
+                      `${isActive ? "Deactivate" : "Activate"} ${item.name}?`,
+                      () => updateTechnicianStatus({ id: item.id, data: { status: isActive ? "inactive" : "active" } }),
+                      "Confirm",
+                      isActive
+                    )}
                     activeOpacity={0.85}
                   >
                     <Feather name={isActive ? "user-x" : "user-check"} size={14} color={isActive ? "#EF4444" : "#10B981"} />

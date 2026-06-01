@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { useColors } from "@/hooks/useColors";
+import { confirmAction } from "@/utils/confirm";
 import { PAKISTANI_CITIES } from "@/utils/cities";
 
 const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
@@ -116,17 +117,16 @@ export default function AccountScreen() {
   }
 
   async function handleLogout() {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          router.replace("/(auth)/login");
-        },
+    confirmAction(
+      "Logout",
+      "Are you sure you want to logout?",
+      async () => {
+        await logout();
+        router.replace("/(auth)/login");
       },
-    ]);
+      "Logout",
+      true
+    );
   }
 
   const statusColors: Record<string, string> = {

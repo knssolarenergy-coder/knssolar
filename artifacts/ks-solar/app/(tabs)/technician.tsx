@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { confirmAction } from "@/utils/confirm";
 
 const hapticSelection = () => { if (Platform.OS !== "web") Haptics.selectionAsync(); };
 const hapticNotify = (t: Haptics.NotificationFeedbackType) => { if (Platform.OS !== "web") Haptics.notificationAsync(t); };
@@ -72,18 +73,16 @@ export default function TechnicianScreen() {
 
   function changeBookingStatus(id: string, status: string) {
     const label = status === "in_progress" ? "In Progress" : "Completed";
-    Alert.alert("Update Status", `Mark as "${label}"?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Confirm", onPress: () => updateBookingStatus({ id, data: { status } }) },
-    ]);
+    confirmAction("Update Status", `Mark as "${label}"?`, () =>
+      updateBookingStatus({ id, data: { status } })
+    );
   }
 
   function changeComplaintStatus(id: string, status: "in_progress" | "resolved") {
     const label = status === "in_progress" ? "In Progress" : "Resolved";
-    Alert.alert("Update Status", `Mark as "${label}"?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Confirm", onPress: () => updateComplaint({ id, data: { status } }) },
-    ]);
+    confirmAction("Update Status", `Mark as "${label}"?`, () =>
+      updateComplaint({ id, data: { status } })
+    );
   }
 
   return (

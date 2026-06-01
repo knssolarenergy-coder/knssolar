@@ -61,7 +61,10 @@ async function loadToken(): Promise<string | null> {
   return SecureStore.getItemAsync(TOKEN_KEY);
 }
 
-const BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
+const BASE =
+  Platform.OS === "web" && typeof window !== "undefined"
+    ? `${window.location.origin}/api`
+    : `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
 
 async function apiPost<T>(path: string, body: unknown, token?: string | null): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
