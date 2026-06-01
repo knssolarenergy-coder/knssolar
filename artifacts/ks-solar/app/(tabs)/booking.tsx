@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { useCreateBooking, useCreateGuestBooking, useGetSettings } from "@workspace/api-client-react";
 import { useAuth } from "@/context/AuthContext";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Alert,
   Linking,
@@ -76,11 +76,18 @@ export default function BookingScreen() {
 
   const { data: settingsData } = useGetSettings();
   const bookingWA = settingsData?.find((s) => s.key === "whatsapp_booking")?.value ?? "";
+  const bookingWARef = useRef("");
+  bookingWARef.current = bookingWA;
+  const formRef = useRef(form);
+  formRef.current = form;
 
   function openWhatsApp() {
-    const clean = bookingWA.replace(/\D/g, "");
+    const waNum = bookingWARef.current;
+    if (!waNum) return;
+    const f = formRef.current;
+    const clean = waNum.replace(/\D/g, "");
     const msg =
-      `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${form.customerName}\n• Phone: ${form.phone}\n• Address: ${form.address}, ${form.city}\n• Panels: ${form.panelCount} (${form.panelType})\n• Date: ${form.preferredDate} (${form.preferredTime})\n\nPlease confirm my booking. Thank you!`;
+      `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
     Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() =>
       Alert.alert("Error", "Could not open WhatsApp"),
     );
@@ -90,6 +97,14 @@ export default function BookingScreen() {
     onSuccess: () => {
       hapticNotify(Haptics.NotificationFeedbackType.Success);
       setSubmitted(true);
+      // Auto-notify admin on WhatsApp
+      const waNum = bookingWARef.current;
+      if (waNum) {
+        const f = formRef.current;
+        const clean = waNum.replace(/\D/g, "");
+        const msg = `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
+        Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
+      }
     },
     onError: () => {
       hapticNotify(Haptics.NotificationFeedbackType.Error);

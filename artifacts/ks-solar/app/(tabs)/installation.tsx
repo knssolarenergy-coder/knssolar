@@ -1,10 +1,11 @@
 import { Feather } from "@expo/vector-icons";
-import { useCreateGuestQuote, useCreateQuote } from "@workspace/api-client-react";
+import { useCreateGuestQuote, useCreateQuote, useGetSettings } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -57,10 +58,29 @@ export default function InstallationScreen() {
   const [address, setAddress] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  const { data: settingsData } = useGetSettings();
+  const installationWA = settingsData?.find((s) => s.key === "whatsapp_installation")?.value ?? "";
+  const installationWARef = useRef("");
+  installationWARef.current = installationWA;
+  const installFieldsRef = useRef({ customerName, phone, city, propertyType, systemType, monthlyBill });
+  installFieldsRef.current = { customerName, phone, city, propertyType, systemType, monthlyBill };
+
+  function openInstallationWA() {
+    const waNum = installationWARef.current;
+    if (!waNum) return;
+    const f = installFieldsRef.current;
+    const propLabel = PROPERTY_TYPES.find(p => p.id === f.propertyType)?.label ?? f.propertyType ?? "";
+    const sysLabel = SYSTEM_TYPES.find(s => s.id === f.systemType)?.label ?? f.systemType ?? "";
+    const clean = waNum.replace(/\D/g, "");
+    const msg = `Hello K&S Solar Energy! ☀️\n\nNew Installation Quote Request:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• City: ${f.city}\n• Property: ${propLabel}\n• System: ${sysLabel}\n• Monthly Bill: Rs. ${f.monthlyBill}\n\nPlease send me a quotation. Thank you!`;
+    Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
+  }
+
   const quoteHandlers = {
     onSuccess: () => {
       hapticSuccess();
       setSubmitted(true);
+      openInstallationWA();
     },
     onError: (err: any) => {
       Alert.alert("Error", err?.response?.data?.error ?? "Could not submit request. Please try again.");
@@ -93,6 +113,16 @@ export default function InstallationScreen() {
               </Text>
             </View>
           </View>
+          {installationWA ? (
+            <TouchableOpacity
+              style={[styles.waBtn, { backgroundColor: "#25D366" }]}
+              onPress={openInstallationWA}
+              activeOpacity={0.85}
+            >
+              <Feather name="message-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.waBtnText}>Follow up on WhatsApp</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
             style={[styles.viewQuotesBtn, { backgroundColor: "#7C3AED" }]}
             onPress={() => router.push("/(tabs)/bookings" as never)}
@@ -524,4 +554,9 @@ const styles = StyleSheet.create({
   viewQuotesBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
   newRequestLink: { alignItems: "center", paddingVertical: 8 },
   newRequestLinkText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  waBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 14, borderRadius: 14,
+  },
+  waBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
 });

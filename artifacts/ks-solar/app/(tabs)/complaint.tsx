@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { getGetComplaintsQueryKey, useCreateComplaint, useCreateGuestComplaint, useGetComplaints, useGetSettings } from "@workspace/api-client-react";
 import { useAuth } from "@/context/AuthContext";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -63,10 +63,26 @@ export default function ComplaintScreen() {
 
   const { data: settingsData } = useGetSettings();
   const complaintWA = settingsData?.find((s) => s.key === "whatsapp_complaint")?.value ?? "";
+  const complaintWARef = useRef("");
+  complaintWARef.current = complaintWA;
+  const complaintFieldsRef = useRef({ customerName, phone, systemType });
+  complaintFieldsRef.current = { customerName, phone, systemType };
 
   function openComplaintWhatsApp() {
-    const clean = complaintWA.replace(/\D/g, "");
-    const msg = `Hello K&S Solar Energy!\n\nI just submitted a complaint:\n• Name: ${customerName}\n• Phone: ${phone}\n• System: ${systemType}\n\nPlease address my complaint urgently. Thank you!`;
+    const waNum = complaintWARef.current;
+    if (!waNum) return;
+    const f = complaintFieldsRef.current;
+    const clean = waNum.replace(/\D/g, "");
+    const msg = `Hello K&S Solar Energy!\n\nNew Complaint Submitted:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• System: ${f.systemType}\n\nPlease address this complaint urgently. Thank you!`;
+    Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
+  }
+
+  function autoSendComplaintWA() {
+    const waNum = complaintWARef.current;
+    if (!waNum) return;
+    const f = complaintFieldsRef.current;
+    const clean = waNum.replace(/\D/g, "");
+    const msg = `Hello K&S Solar Energy!\n\nNew Complaint Submitted:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• System: ${f.systemType}\n\nPlease address this complaint urgently. Thank you!`;
     Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
   }
 
@@ -79,6 +95,7 @@ export default function ComplaintScreen() {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
         setView("success");
         refetch();
+        autoSendComplaintWA();
       },
       onError: (err: any) => {
         hapticNotify(Haptics.NotificationFeedbackType.Error);
@@ -91,6 +108,7 @@ export default function ComplaintScreen() {
       onSuccess: () => {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
         setView("success");
+        autoSendComplaintWA();
       },
       onError: (err: any) => {
         hapticNotify(Haptics.NotificationFeedbackType.Error);
