@@ -1,9 +1,13 @@
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { eq, ne } from "drizzle-orm";
 import { Router } from "express";
-import { db, users } from "@workspace/db";
+import { Resend } from "resend";
+import { db, users, passwordResetTokens } from "@workspace/db";
 import { signToken } from "../lib/jwt.js";
 import { requireAuth } from "../middleware/auth.js";
+
+const resend = new Resend(process.env["RESEND_API_KEY"]);
 
 const router = Router();
 
@@ -174,48 +178,138 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
   }
 });
 
-// Forgot password — requires BOTH email AND registered phone to match
+// Forgot password — sends secure reset link to user's email
 router.post("/auth/forgot-password", async (req, res) => {
   try {
-    const { email, phone } = req.body;
-    if (!email || !phone) {
-      res.status(400).json({ error: "Email and phone number are required" });
+    const { email } = req.body;
+    if (!email) {
+      res.status(400).json({ error: "Email is required" });
       return;
     }
 
     const [user] = await db.select().from(users)
       .where(eq(users.email, String(email).toLowerCase().trim()));
 
-    // Always return the same generic error — don't reveal whether email exists
+    // Always respond with success to prevent email enumeration
     if (!user || user.isAdmin) {
-      res.status(400).json({ error: "Email and phone number do not match any account. Please check and try again." });
+      res.json({ message: "If this email is registered, a reset link has been sent." });
       return;
     }
 
-    // Normalize phone: strip spaces, dashes, +92 prefix for flexible matching
-    const normalize = (p: string) => p.replace(/[\s\-().]/g, "").replace(/^\+92/, "0").replace(/^92/, "0");
-    const inputPhone = normalize(String(phone));
-    const storedPhone = normalize(user.phone);
+    // Generate a cryptographically secure token
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-    if (inputPhone !== storedPhone) {
-      req.log.warn({ userId: user.id }, "Forgot-password phone mismatch");
-      res.status(400).json({ error: "Email and phone number do not match any account. Please check and try again." });
-      return;
-    }
+    await db.insert(passwordResetTokens).values({
+      id: Date.now().toString(36) + Math.random().toString(36).substring(2, 9),
+      userId: user.id,
+      token,
+      expiresAt,
+    });
 
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-    let tempPassword = "";
-    for (let i = 0; i < 8; i++) {
-      tempPassword += chars[Math.floor(Math.random() * chars.length)];
-    }
+    // Build reset URL from REPLIT_DOMAINS
+    const domain = (process.env["REPLIT_DOMAINS"] ?? "").split(",")[0]?.trim();
+    const resetUrl = domain
+      ? `https://${domain}/(auth)/reset-password?token=${token}`
+      : `http://localhost:3000/(auth)/reset-password?token=${token}`;
 
-    const passwordHash = await bcrypt.hash(tempPassword, 10);
-    await db.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+    await resend.emails.send({
+      from: "K&S Solar Energy <onboarding@resend.dev>",
+      to: user.email,
+      subject: "Reset Your Password — K&S Solar Energy",
+      html: `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f6f9;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+        <tr>
+          <td style="background:#1E3A5F;padding:32px 40px;text-align:center;">
+            <div style="font-size:28px;margin-bottom:8px;">☀️</div>
+            <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:700;">K&amp;S Solar Energy</h1>
+            <p style="color:#ffffffcc;margin:6px 0 0;font-size:13px;">Password Reset Request</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:36px 40px;">
+            <p style="color:#1a1a2e;font-size:16px;margin:0 0 12px;">Hello <strong>${user.name}</strong>,</p>
+            <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 28px;">
+              We received a request to reset your password. Click the button below to set a new password. This link will expire in <strong>1 hour</strong>.
+            </p>
+            <div style="text-align:center;margin:0 0 28px;">
+              <a href="${resetUrl}" style="display:inline-block;background:#1E3A5F;color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:10px;font-size:16px;font-weight:700;">Reset Password</a>
+            </div>
+            <p style="color:#888;font-size:12px;line-height:1.6;margin:0 0 8px;">
+              If the button doesn't work, copy and paste this link into your browser:
+            </p>
+            <p style="color:#1E3A5F;font-size:12px;word-break:break-all;margin:0 0 28px;">${resetUrl}</p>
+            <hr style="border:none;border-top:1px solid #eee;margin:0 0 20px;">
+            <p style="color:#aaa;font-size:12px;margin:0;">
+              If you didn't request this, please ignore this email — your password will remain unchanged.
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#f9fafb;padding:20px 40px;text-align:center;border-top:1px solid #eee;">
+            <p style="color:#bbb;font-size:11px;margin:0;">© K&amp;S Solar Energy · Pakistan</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    });
 
-    req.log.info({ userId: user.id }, "Password reset via forgot-password (email+phone verified)");
-    res.json({ tempPassword, name: user.name });
+    req.log.info({ userId: user.id }, "Password reset email sent");
+    res.json({ message: "If this email is registered, a reset link has been sent." });
   } catch (err) {
     req.log.error({ err }, "Forgot password failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Reset password using token from email link
+router.post("/auth/reset-password", async (req, res) => {
+  try {
+    const { token, newPassword } = req.body;
+    if (!token || !newPassword) {
+      res.status(400).json({ error: "Token and new password are required" });
+      return;
+    }
+    if (String(newPassword).length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters" });
+      return;
+    }
+
+    const [resetToken] = await db.select().from(passwordResetTokens)
+      .where(eq(passwordResetTokens.token, String(token)));
+
+    if (!resetToken) {
+      res.status(400).json({ error: "Invalid or expired reset link. Please request a new one." });
+      return;
+    }
+    if (resetToken.usedAt) {
+      res.status(400).json({ error: "This reset link has already been used. Please request a new one." });
+      return;
+    }
+    if (new Date() > resetToken.expiresAt) {
+      res.status(400).json({ error: "This reset link has expired (valid for 1 hour). Please request a new one." });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(String(newPassword), 10);
+    await db.update(users).set({ passwordHash }).where(eq(users.id, resetToken.userId));
+    await db.update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(passwordResetTokens.id, resetToken.id));
+
+    req.log.info({ userId: resetToken.userId }, "Password reset via email token");
+    res.json({ message: "Password reset successfully. You can now log in with your new password." });
+  } catch (err) {
+    req.log.error({ err }, "Reset password failed");
     res.status(500).json({ error: "Internal server error" });
   }
 });
