@@ -106,13 +106,31 @@ export default function CalculatorScreen() {
         </View>
       )}
 
-      {/* WebView */}
+      {/* WebView / iframe */}
       {Platform.OS === "web" ? (
-        <View style={[styles.webPlaceholder, { backgroundColor: colors.muted }]}>
-          <Feather name="monitor" size={40} color={colors.mutedForeground} />
-          <Text style={[styles.webPlaceholderText, { color: colors.mutedForeground }]}>
-            Open on mobile to use the Solar Calculator
-          </Text>
+        <View style={[styles.webview, { marginBottom: bottomPad, overflow: "hidden" }]}>
+          {loading && !error && (
+            <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
+              <ActivityIndicator size="large" color="#F59E0B" />
+              <Text style={[styles.loadingText, { color: colors.mutedForeground, marginTop: 12 }]}>
+                Loading calculator...
+              </Text>
+            </View>
+          )}
+          {React.createElement("iframe", {
+            src: CALCULATOR_URL,
+            style: {
+              width: "100%",
+              height: "100%",
+              border: "none",
+              flex: 1,
+              display: "block",
+            },
+            onLoad: () => setLoading(false),
+            onError: () => { setLoading(false); setError(true); },
+            allow: "fullscreen",
+            title: "Solar Calculator",
+          })}
         </View>
       ) : (
         <WebView
