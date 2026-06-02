@@ -27,13 +27,14 @@ export default function ForgotPasswordScreen() {
   const topPad = Platform.OS === "web" ? 60 : insets.top;
 
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ tempPassword: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   async function handleReset() {
-    if (!email.trim()) {
-      Alert.alert("Required", "Please enter your email address");
+    if (!email.trim() || !phone.trim()) {
+      Alert.alert("Required", "Please enter your registered email and phone number");
       return;
     }
     setLoading(true);
@@ -41,7 +42,7 @@ export default function ForgotPasswordScreen() {
       const res = await fetch(`${BASE}/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), phone: phone.trim() }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not reset password");
@@ -91,7 +92,7 @@ export default function ForgotPasswordScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>Reset Password</Text>
             <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
-              A temporary password will be generated for your account. Login with it, then change your password in Account settings.
+              Enter your registered email <Text style={{ fontFamily: "Inter_600SemiBold", color: colors.foreground }}>and</Text> phone number. Both must match your account.
             </Text>
 
             <View style={styles.fieldGroup}>
@@ -108,6 +109,23 @@ export default function ForgotPasswordScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoFocus
+                />
+              </View>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.label, { color: colors.foreground }]}>Registered Phone Number</Text>
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="phone" size={16} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, { color: colors.foreground }]}
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="03XX-XXXXXXX"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  autoCorrect={false}
                 />
               </View>
             </View>

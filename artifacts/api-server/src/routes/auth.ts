@@ -174,25 +174,32 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
   }
 });
 
-// Forgot password — generates a temp password and resets the account
+// Forgot password — requires BOTH email AND registered phone to match
 router.post("/auth/forgot-password", async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      res.status(400).json({ error: "Email is required" });
+    const { email, phone } = req.body;
+    if (!email || !phone) {
+      res.status(400).json({ error: "Email and phone number are required" });
       return;
     }
 
     const [user] = await db.select().from(users)
       .where(eq(users.email, String(email).toLowerCase().trim()));
 
-    if (!user) {
-      res.status(404).json({ error: "No account found with this email address" });
+    // Always return the same generic error — don't reveal whether email exists
+    if (!user || user.isAdmin) {
+      res.status(400).json({ error: "Email and phone number do not match any account. Please check and try again." });
       return;
     }
 
-    if (user.isAdmin) {
-      res.status(403).json({ error: "Admin accounts cannot use self-service password reset. Contact support." });
+    // Normalize phone: strip spaces, dashes, +92 prefix for flexible matching
+    const normalize = (p: string) => p.replace(/[\s\-().]/g, "").replace(/^\+92/, "0").replace(/^92/, "0");
+    const inputPhone = normalize(String(phone));
+    const storedPhone = normalize(user.phone);
+
+    if (inputPhone !== storedPhone) {
+      req.log.warn({ userId: user.id }, "Forgot-password phone mismatch");
+      res.status(400).json({ error: "Email and phone number do not match any account. Please check and try again." });
       return;
     }
 
@@ -205,7 +212,7 @@ router.post("/auth/forgot-password", async (req, res) => {
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     await db.update(users).set({ passwordHash }).where(eq(users.id, user.id));
 
-    req.log.info({ userId: user.id }, "Password reset via forgot-password");
+    req.log.info({ userId: user.id }, "Password reset via forgot-password (email+phone verified)");
     res.json({ tempPassword, name: user.name });
   } catch (err) {
     req.log.error({ err }, "Forgot password failed");
