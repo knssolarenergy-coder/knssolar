@@ -366,8 +366,21 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
               </TouchableOpacity>
             ))}
           </ScrollView>
+          {/* Invoice Number — rendered first and separately to ensure visibility */}
+          <View style={{ marginBottom: 8 }}>
+            <Text style={[wStyles.formLabel, { color: colors.foreground }]}>Invoice Number (optional)</Text>
+            <View style={[wStyles.input, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <TextInput
+                style={[wStyles.inputText, { color: colors.foreground }]}
+                value={wInvoiceNumber}
+                onChangeText={(t) => setWInvoiceNumber(t.toUpperCase())}
+                placeholder="e.g. KS-2024-00123"
+                placeholderTextColor={colors.mutedForeground}
+                autoCapitalize="characters"
+              />
+            </View>
+          </View>
           {([
-            { label: "Invoice Number (optional)", value: wInvoiceNumber, set: setWInvoiceNumber, placeholder: "e.g. KS-2024-00123", kbd: "default" as const },
             { label: "Brand *", value: wBrand, set: setWBrand, placeholder: "e.g. Huawei, Tesla", kbd: "default" as const },
             { label: "Model (optional)", value: wModel, set: setWModel, placeholder: "e.g. SUN2000-10KTL", kbd: "default" as const },
             { label: "Purchase Date * (YYYY-MM-DD)", value: wPurchaseDate, set: setWPurchaseDate, placeholder: "e.g. 2024-01-15", kbd: "default" as const },
