@@ -11,6 +11,7 @@ import type { WarrantyWarrantyType } from './warrantyWarrantyType';
 export interface Warranty {
   id: string;
   userId: string;
+  invoiceNumber?: string | null;
   warrantyType: WarrantyWarrantyType;
   brand: string;
   model?: string | null;

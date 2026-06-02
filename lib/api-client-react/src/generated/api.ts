@@ -41,6 +41,7 @@ import type {
   Quote,
   RegisterPendingResponse,
   RegisterRequest,
+  SearchWarrantyByInvoiceParams,
   SendMessageRequest,
   Setting,
   SuccessResponse,
@@ -2722,6 +2723,90 @@ export const useCreateGuestQuote = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateGuestQuoteMutationOptions(options));
     }
+
+export const getSearchWarrantyByInvoiceUrl = (params: SearchWarrantyByInvoiceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/warranties/search?${stringifiedParams}` : `/api/warranties/search`
+}
+
+/**
+ * @summary Search warranty by invoice number (public, no auth required)
+ */
+export const searchWarrantyByInvoice = async (params: SearchWarrantyByInvoiceParams, options?: RequestInit): Promise<Warranty> => {
+
+  return customFetch<Warranty>(getSearchWarrantyByInvoiceUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchWarrantyByInvoiceQueryKey = (params?: SearchWarrantyByInvoiceParams,) => {
+    return [
+    `/api/warranties/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchWarrantyByInvoiceQueryOptions = <TData = Awaited<ReturnType<typeof searchWarrantyByInvoice>>, TError = ErrorType<void>>(params: SearchWarrantyByInvoiceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchWarrantyByInvoice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchWarrantyByInvoiceQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchWarrantyByInvoice>>> = ({ signal }) => searchWarrantyByInvoice(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchWarrantyByInvoice>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchWarrantyByInvoiceQueryResult = NonNullable<Awaited<ReturnType<typeof searchWarrantyByInvoice>>>
+export type SearchWarrantyByInvoiceQueryError = ErrorType<void>
+
+
+/**
+ * @summary Search warranty by invoice number (public, no auth required)
+ */
+
+export function useSearchWarrantyByInvoice<TData = Awaited<ReturnType<typeof searchWarrantyByInvoice>>, TError = ErrorType<void>>(
+ params: SearchWarrantyByInvoiceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchWarrantyByInvoice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchWarrantyByInvoiceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetWarrantiesUrl = (params?: GetWarrantiesParams,) => {
   const normalizedParams = new URLSearchParams();

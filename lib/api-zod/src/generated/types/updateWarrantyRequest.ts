@@ -8,6 +8,7 @@
 import type { UpdateWarrantyRequestWarrantyType } from './updateWarrantyRequestWarrantyType';
 
 export interface UpdateWarrantyRequest {
+  invoiceNumber?: string | null;
   warrantyType?: UpdateWarrantyRequestWarrantyType;
   brand?: string;
   model?: string | null;

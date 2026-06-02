@@ -37,6 +37,27 @@ function enrichWarranty(w: typeof warranties.$inferSelect) {
   };
 }
 
+// Public endpoint — no auth required
+router.get("/warranties/search", async (req, res) => {
+  try {
+    const { invoiceNumber } = req.query as { invoiceNumber?: string };
+    if (!invoiceNumber || !invoiceNumber.trim()) {
+      res.status(400).json({ error: "invoiceNumber query parameter is required" });
+      return;
+    }
+    const [row] = await db.select().from(warranties)
+      .where(eq(warranties.invoiceNumber, invoiceNumber.trim().toUpperCase()));
+    if (!row) {
+      res.status(404).json({ error: "No warranty found for this invoice number" });
+      return;
+    }
+    res.json(enrichWarranty(row));
+  } catch (err) {
+    req.log.error({ err }, "Failed to search warranty by invoice");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get("/warranties", requireAuth, async (req, res) => {
   try {
     const { userId: queryUserId } = req.query as { userId?: string };
@@ -59,7 +80,7 @@ router.get("/warranties", requireAuth, async (req, res) => {
 
 router.post("/warranties", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { userId, warrantyType, brand, model, purchaseDate, durationMonths, notes } = req.body;
+    const { userId, invoiceNumber, warrantyType, brand, model, purchaseDate, durationMonths, notes } = req.body;
     if (!userId || !warrantyType || !brand || !purchaseDate || !durationMonths) {
       res.status(400).json({ error: "userId, warrantyType, brand, purchaseDate and durationMonths are required" });
       return;
@@ -76,6 +97,7 @@ router.post("/warranties", requireAuth, requireAdmin, async (req, res) => {
     const [w] = await db.insert(warranties).values({
       id: generateId(),
       userId: String(userId),
+      invoiceNumber: invoiceNumber ? String(invoiceNumber).trim().toUpperCase() : null,
       warrantyType: String(warrantyType),
       brand: String(brand).trim(),
       model: model ? String(model).trim() : null,
@@ -98,7 +120,8 @@ router.patch("/warranties/:id", requireAuth, requireAdmin, async (req, res) => {
       return;
     }
     const updates: Partial<typeof warranties.$inferInsert> = {};
-    const { warrantyType, brand, model, purchaseDate, durationMonths, notes } = req.body;
+    const { invoiceNumber, warrantyType, brand, model, purchaseDate, durationMonths, notes } = req.body;
+    if (invoiceNumber !== undefined) updates.invoiceNumber = invoiceNumber === null ? null : String(invoiceNumber).trim().toUpperCase();
     if (warrantyType !== undefined) {
       if (!VALID_TYPES.includes(warrantyType)) {
         res.status(400).json({ error: `warrantyType must be one of: ${VALID_TYPES.join(", ")}` });

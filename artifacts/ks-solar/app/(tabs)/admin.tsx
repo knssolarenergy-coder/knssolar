@@ -163,6 +163,7 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
   const [formMode, setFormMode] = useState<"hidden" | "add" | "edit">("hidden");
   const [editingWarrantyId, setEditingWarrantyId] = useState<string | null>(null);
   const [wType, setWType] = useState("inverter");
+  const [wInvoiceNumber, setWInvoiceNumber] = useState("");
   const [wBrand, setWBrand] = useState("");
   const [wModel, setWModel] = useState("");
   const [wPurchaseDate, setWPurchaseDate] = useState("");
@@ -176,7 +177,7 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
   );
 
   function resetForm() {
-    setWType("inverter"); setWBrand(""); setWModel("");
+    setWType("inverter"); setWInvoiceNumber(""); setWBrand(""); setWModel("");
     setWPurchaseDate(""); setWDuration("12"); setWNotes("");
     setEditingWarrantyId(null);
     setSaving(false);
@@ -184,6 +185,7 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
 
   function openEdit(w: NonNullable<typeof userWarranties>[number]) {
     setWType(w.warrantyType);
+    setWInvoiceNumber(w.invoiceNumber ?? "");
     setWBrand(w.brand);
     setWModel(w.model ?? "");
     setWPurchaseDate(w.purchaseDate);
@@ -247,6 +249,7 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
       updateWarranty({
         id: editingWarrantyId,
         data: {
+          invoiceNumber: wInvoiceNumber.trim() || null,
           warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
           brand: wBrand.trim(),
           model: wModel.trim() || null,
@@ -259,6 +262,7 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
       createWarranty({
         data: {
           userId,
+          invoiceNumber: wInvoiceNumber.trim() || undefined,
           warrantyType: wType as "inverter" | "panels" | "battery" | "installation",
           brand: wBrand.trim(),
           model: wModel.trim() || undefined,
@@ -363,11 +367,12 @@ function UserWarrantyPanel({ userId, colors }: { userId: string; colors: ReturnT
             ))}
           </ScrollView>
           {([
+            { label: "Invoice Number (optional)", value: wInvoiceNumber, set: setWInvoiceNumber, placeholder: "e.g. KS-2024-00123", kbd: "default" as const },
             { label: "Brand *", value: wBrand, set: setWBrand, placeholder: "e.g. Huawei, Tesla", kbd: "default" as const },
             { label: "Model (optional)", value: wModel, set: setWModel, placeholder: "e.g. SUN2000-10KTL", kbd: "default" as const },
             { label: "Purchase Date * (YYYY-MM-DD)", value: wPurchaseDate, set: setWPurchaseDate, placeholder: "e.g. 2024-01-15", kbd: "default" as const },
             { label: "Duration (months) *", value: wDuration, set: setWDuration, placeholder: "e.g. 60", kbd: "numeric" as const },
-            { label: "Notes (optional)", value: wNotes, set: setWNotes, placeholder: "Warranty card number, etc.", kbd: "default" as const },
+            { label: "Notes (optional)", value: wNotes, set: setWNotes, placeholder: "Any additional notes", kbd: "default" as const },
           ] as const).map(({ label, value, set, placeholder, kbd }) => (
             <View key={label} style={{ marginBottom: 8 }}>
               <Text style={[wStyles.formLabel, { color: colors.foreground }]}>{label}</Text>

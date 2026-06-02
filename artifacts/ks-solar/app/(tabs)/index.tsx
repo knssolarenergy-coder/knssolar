@@ -250,6 +250,22 @@ export default function HomeScreen() {
           <Feather name="chevron-right" size={22} color="#FFFFFF" />
         </TouchableOpacity>
 
+        {/* Warranty Search — full width, visible to everyone including guests */}
+        <TouchableOpacity
+          style={[styles.serviceFullCard, { backgroundColor: "#7C3AED" }]}
+          onPress={() => router.push("/warranty-search")}
+          activeOpacity={0.85}
+        >
+          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+            <Feather name="search" size={26} color="#FFFFFF" />
+          </View>
+          <View style={styles.serviceFullText}>
+            <Text style={styles.serviceCardTitle}>Warranty Search</Text>
+            <Text style={styles.serviceCardSub}>Check warranty status by invoice number</Text>
+          </View>
+          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+        </TouchableOpacity>
+
         {/* My Warranties — full width, only for non-admin logged-in users */}
         {user && !user.isAdmin && warranties !== undefined && (
           <TouchableOpacity

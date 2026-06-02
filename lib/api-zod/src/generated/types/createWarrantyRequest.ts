@@ -9,6 +9,7 @@ import type { CreateWarrantyRequestWarrantyType } from './createWarrantyRequestW
 
 export interface CreateWarrantyRequest {
   userId: string;
+  invoiceNumber?: string;
   warrantyType: CreateWarrantyRequestWarrantyType;
   brand: string;
   model?: string;

@@ -446,6 +446,7 @@ export const WarrantyWarrantyStatus = {
 export interface Warranty {
   id: string;
   userId: string;
+  invoiceNumber?: string | null;
   warrantyType: WarrantyWarrantyType;
   brand: string;
   model?: string | null;
@@ -469,6 +470,7 @@ export const CreateWarrantyRequestWarrantyType = {
 
 export interface CreateWarrantyRequest {
   userId: string;
+  invoiceNumber?: string;
   warrantyType: CreateWarrantyRequestWarrantyType;
   brand: string;
   model?: string;
@@ -489,6 +491,7 @@ export const UpdateWarrantyRequestWarrantyType = {
 } as const;
 
 export interface UpdateWarrantyRequest {
+  invoiceNumber?: string | null;
   warrantyType?: UpdateWarrantyRequestWarrantyType;
   brand?: string;
   model?: string | null;
@@ -497,6 +500,10 @@ export interface UpdateWarrantyRequest {
   durationMonths?: number;
   notes?: string | null;
 }
+
+export type SearchWarrantyByInvoiceParams = {
+invoiceNumber: string;
+};
 
 export type GetWarrantiesParams = {
 userId?: string;

@@ -75,6 +75,7 @@ export const quotes = pgTable("quotes", {
 export const warranties = pgTable("warranties", {
   id: text("id").primaryKey(),
   userId: text("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  invoiceNumber: text("invoice_number"),
   warrantyType: text("warranty_type").notNull(),
   brand: text("brand").notNull(),
   model: text("model"),

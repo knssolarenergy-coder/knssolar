@@ -41,6 +41,7 @@ export * from './quoteStatus';
 export * from './quoteSystemType';
 export * from './registerPendingResponse';
 export * from './registerRequest';
+export * from './searchWarrantyByInvoiceParams';
 export * from './sendMessageRequest';
 export * from './setting';
 export * from './successResponse';

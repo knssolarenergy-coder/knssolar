@@ -848,6 +848,27 @@ paths:
         "400":
           description: Invalid request
 
+  /warranties/search:
+    get:
+      operationId: searchWarrantyByInvoice
+      tags: [warranties]
+      summary: Search warranty by invoice number (public, no auth required)
+      parameters:
+        - name: invoiceNumber
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Warranty found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warranty"
+        "404":
+          description: Not found
+
   /warranties:
     get:
       operationId: getWarranties
@@ -1646,6 +1667,9 @@ components:
           type: string
         userId:
           type: string
+        invoiceNumber:
+          type: string
+          nullable: true
         warrantyType:
           type: string
           enum: [inverter, panels, battery, installation]
@@ -1685,6 +1709,8 @@ components:
       properties:
         userId:
           type: string
+        invoiceNumber:
+          type: string
         warrantyType:
           type: string
           enum: [inverter, panels, battery, installation]
@@ -1709,6 +1735,9 @@ components:
     UpdateWarrantyRequest:
       type: object
       properties:
+        invoiceNumber:
+          type: string
+          nullable: true
         warrantyType:
           type: string
           enum: [inverter, panels, battery, installation]

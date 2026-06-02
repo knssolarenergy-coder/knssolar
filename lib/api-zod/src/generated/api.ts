@@ -746,6 +746,29 @@ export const CreateGuestQuoteBody = zod.object({
 
 
 /**
+ * @summary Search warranty by invoice number (public, no auth required)
+ */
+export const SearchWarrantyByInvoiceQueryParams = zod.object({
+  "invoiceNumber": zod.coerce.string()
+})
+
+export const SearchWarrantyByInvoiceResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "invoiceNumber": zod.string().nullish(),
+  "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
+  "brand": zod.string(),
+  "model": zod.string().nullish(),
+  "purchaseDate": zod.string(),
+  "durationMonths": zod.number(),
+  "notes": zod.string().nullish(),
+  "expiryDate": zod.string(),
+  "warrantyStatus": zod.enum(['active', 'expiring_soon', 'expired']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Get warranties (own or filtered by userId for admin)
  */
 export const GetWarrantiesQueryParams = zod.object({
@@ -755,6 +778,7 @@ export const GetWarrantiesQueryParams = zod.object({
 export const GetWarrantiesResponseItem = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
+  "invoiceNumber": zod.string().nullish(),
   "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
   "brand": zod.string(),
   "model": zod.string().nullish(),
@@ -776,6 +800,7 @@ export const GetWarrantiesResponse = zod.array(GetWarrantiesResponseItem)
 
 export const CreateWarrantyBody = zod.object({
   "userId": zod.string(),
+  "invoiceNumber": zod.string().optional(),
   "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
   "brand": zod.string(),
   "model": zod.string().optional(),
@@ -796,6 +821,7 @@ export const UpdateWarrantyParams = zod.object({
 
 
 export const UpdateWarrantyBody = zod.object({
+  "invoiceNumber": zod.string().nullish(),
   "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']).optional(),
   "brand": zod.string().optional(),
   "model": zod.string().nullish(),
@@ -807,6 +833,7 @@ export const UpdateWarrantyBody = zod.object({
 export const UpdateWarrantyResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
+  "invoiceNumber": zod.string().nullish(),
   "warrantyType": zod.enum(['inverter', 'panels', 'battery', 'installation']),
   "brand": zod.string(),
   "model": zod.string().nullish(),
