@@ -301,13 +301,29 @@ router.post("/auth/reset-password", async (req, res) => {
     }
 
     const passwordHash = await bcrypt.hash(String(newPassword), 10);
-    await db.update(users).set({ passwordHash }).where(eq(users.id, resetToken.userId));
+    const [updatedUser] = await db
+      .update(users)
+      .set({ passwordHash })
+      .where(eq(users.id, resetToken.userId))
+      .returning();
     await db.update(passwordResetTokens)
       .set({ usedAt: new Date() })
       .where(eq(passwordResetTokens.id, resetToken.id));
 
+    if (!updatedUser) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    // Issue JWT so the client can log in immediately after reset
+    const jwtToken = signToken({
+      userId: updatedUser.id,
+      isAdmin: updatedUser.isAdmin,
+      isTechnician: updatedUser.role === "technician",
+    });
+
     req.log.info({ userId: resetToken.userId }, "Password reset via email token");
-    res.json({ message: "Password reset successfully. You can now log in with your new password." });
+    res.json({ message: "Password reset successfully.", token: jwtToken, user: sanitizeUser(updatedUser) });
   } catch (err) {
     req.log.error({ err }, "Reset password failed");
     res.status(500).json({ error: "Internal server error" });

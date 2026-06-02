@@ -31,6 +31,7 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithToken: (token: string, user: UserProfile) => Promise<void>;
   register: (
     name: string,
     email: string,
@@ -124,6 +125,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthTokenGetter(() => t);
   }, []);
 
+  const loginWithToken = useCallback(async (t: string, u: UserProfile) => {
+    await storeToken(t);
+    setToken(t);
+    setUser(u);
+    setAuthTokenGetter(() => t);
+  }, []);
+
   // Returns true if account is pending approval (don't log in)
   const register = useCallback(async (
     name: string,
@@ -190,7 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateProfile, changePassword }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, loginWithToken, register, logout, updateProfile, changePassword }}>
       {children}
     </AuthContext.Provider>
   );

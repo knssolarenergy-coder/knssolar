@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { useAuth, UserProfile } from "@/context/AuthContext";
 
 const BASE =
   Platform.OS === "web" && typeof window !== "undefined"
@@ -25,13 +26,13 @@ export default function ResetPasswordScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 60 : insets.top;
   const { token } = useLocalSearchParams<{ token: string }>();
+  const { loginWithToken } = useAuth();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
 
   async function handleReset() {
     if (!newPassword || !confirmPassword) {
@@ -61,7 +62,9 @@ export default function ResetPasswordScreen() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not reset password");
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setDone(true);
+      // Auto-login with the token returned from the API, then go home
+      await loginWithToken(data.token as string, data.user as UserProfile);
+      router.replace("/(tabs)");
     } catch (err: any) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Error", err.message ?? "Could not reset password");
@@ -99,98 +102,74 @@ export default function ResetPasswordScreen() {
     >
       <View style={[styles.header, { paddingTop: topPad + 20 }]}>
         <View style={[styles.iconCircle, { backgroundColor: "#FFFFFF22" }]}>
-          <Feather name={done ? "check-circle" : "lock"} size={32} color="#FFFFFF" />
+          <Feather name="lock" size={32} color="#FFFFFF" />
         </View>
-        <Text style={styles.headerTitle}>{done ? "Password Reset!" : "Set New Password"}</Text>
-        <Text style={styles.headerSub}>
-          {done ? "Your password has been changed" : "Choose a strong new password for your account"}
-        </Text>
+        <Text style={styles.headerTitle}>Set New Password</Text>
+        <Text style={styles.headerSub}>Choose a strong new password for your account</Text>
       </View>
 
       <View style={styles.body}>
-        {!done ? (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>New Password</Text>
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.cardTitle, { color: colors.foreground }]}>New Password</Text>
 
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
-              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name="lock" size={16} color={colors.mutedForeground} />
-                <TextInput
-                  style={[styles.input, { color: colors.foreground }]}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  placeholder="Min. 6 characters"
-                  placeholderTextColor={colors.mutedForeground}
-                  secureTextEntry={!showNew}
-                  autoCapitalize="none"
-                  autoFocus
-                />
-                <TouchableOpacity onPress={() => setShowNew(v => !v)}>
-                  <Feather name={showNew ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
-                </TouchableOpacity>
-              </View>
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="lock" size={16} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="Min. 6 characters"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry={!showNew}
+                autoCapitalize="none"
+                autoFocus
+              />
+              <TouchableOpacity onPress={() => setShowNew(v => !v)}>
+                <Feather name={showNew ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
+              </TouchableOpacity>
             </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: colors.foreground }]}>Confirm Password</Text>
-              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name="lock" size={16} color={colors.mutedForeground} />
-                <TextInput
-                  style={[styles.input, { color: colors.foreground }]}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  placeholder="Repeat new password"
-                  placeholderTextColor={colors.mutedForeground}
-                  secureTextEntry={!showConfirm}
-                  autoCapitalize="none"
-                  onSubmitEditing={handleReset}
-                  returnKeyType="done"
-                />
-                <TouchableOpacity onPress={() => setShowConfirm(v => !v)}>
-                  <Feather name={showConfirm ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {confirmPassword.length > 0 && newPassword !== confirmPassword && (
-              <View style={[styles.warnRow, { backgroundColor: "#EF444412", borderColor: "#EF444433" }]}>
-                <Feather name="alert-circle" size={14} color="#EF4444" />
-                <Text style={[styles.warnText, { color: "#EF4444" }]}>Passwords do not match</Text>
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={[styles.btn, { backgroundColor: loading ? colors.mutedForeground : "#1E3A5F" }]}
-              onPress={handleReset}
-              disabled={loading}
-              activeOpacity={0.85}
-            >
-              <Feather name={loading ? "loader" : "check"} size={17} color="#FFFFFF" />
-              <Text style={styles.btnText}>{loading ? "Resetting..." : "Reset Password"}</Text>
-            </TouchableOpacity>
           </View>
-        ) : (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={[styles.successIcon, { backgroundColor: "#10B98118" }]}>
-              <Feather name="check-circle" size={40} color="#10B981" />
+
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Confirm Password</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Feather name="lock" size={16} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Repeat new password"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry={!showConfirm}
+                autoCapitalize="none"
+                onSubmitEditing={handleReset}
+                returnKeyType="done"
+              />
+              <TouchableOpacity onPress={() => setShowConfirm(v => !v)}>
+                <Feather name={showConfirm ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
+              </TouchableOpacity>
             </View>
-            <Text style={[styles.cardTitle, { color: colors.foreground, textAlign: "center" }]}>
-              All Done!
-            </Text>
-            <Text style={[styles.cardSub, { color: colors.mutedForeground, textAlign: "center" }]}>
-              Your password has been reset successfully. You can now log in with your new password.
-            </Text>
-            <TouchableOpacity
-              style={[styles.btn, { backgroundColor: "#1E3A5F" }]}
-              onPress={() => router.replace("/(auth)/login")}
-              activeOpacity={0.85}
-            >
-              <Feather name="log-in" size={17} color="#FFFFFF" />
-              <Text style={styles.btnText}>Go to Login</Text>
-            </TouchableOpacity>
           </View>
-        )}
+
+          {confirmPassword.length > 0 && newPassword !== confirmPassword && (
+            <View style={[styles.warnRow, { backgroundColor: "#EF444412", borderColor: "#EF444433" }]}>
+              <Feather name="alert-circle" size={14} color="#EF4444" />
+              <Text style={[styles.warnText, { color: "#EF4444" }]}>Passwords do not match</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[styles.btn, { backgroundColor: loading ? colors.mutedForeground : "#1E3A5F" }]}
+            onPress={handleReset}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            <Feather name={loading ? "loader" : "check"} size={17} color="#FFFFFF" />
+            <Text style={styles.btnText}>{loading ? "Logging you in..." : "Reset Password"}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </ScrollView>
   );
