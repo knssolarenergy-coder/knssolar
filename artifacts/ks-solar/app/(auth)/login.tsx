@@ -113,6 +113,17 @@ export default function LoginScreen() {
             <Text style={styles.btnText}>{loading ? "Signing in..." : "Sign In"}</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity
+            style={styles.forgotBtn}
+            onPress={() => router.push("/(auth)/forgot-password")}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.forgotText, { color: colors.mutedForeground }]}>
+              Forgot your password?{" "}
+              <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold" }}>Reset it</Text>
+            </Text>
+          </TouchableOpacity>
+
           <View style={styles.dividerRow}>
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <Text style={[styles.dividerText, { color: colors.mutedForeground }]}>or</Text>
@@ -216,4 +227,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   guestBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  forgotBtn: { alignItems: "center", paddingVertical: 2 },
+  forgotText: { fontSize: 13, fontFamily: "Inter_400Regular" },
 });

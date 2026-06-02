@@ -174,6 +174,45 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
   }
 });
 
+// Forgot password — generates a temp password and resets the account
+router.post("/auth/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      res.status(400).json({ error: "Email is required" });
+      return;
+    }
+
+    const [user] = await db.select().from(users)
+      .where(eq(users.email, String(email).toLowerCase().trim()));
+
+    if (!user) {
+      res.status(404).json({ error: "No account found with this email address" });
+      return;
+    }
+
+    if (user.isAdmin) {
+      res.status(403).json({ error: "Admin accounts cannot use self-service password reset. Contact support." });
+      return;
+    }
+
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    let tempPassword = "";
+    for (let i = 0; i < 8; i++) {
+      tempPassword += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    await db.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+
+    req.log.info({ userId: user.id }, "Password reset via forgot-password");
+    res.json({ tempPassword, name: user.name });
+  } catch (err) {
+    req.log.error({ err }, "Forgot password failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // Change own password
 router.patch("/auth/me/password", requireAuth, async (req, res) => {
   try {
