@@ -19,6 +19,19 @@ function generateReferralCode(): string {
   return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
+async function ensureReferralCode(user: typeof users.$inferSelect): Promise<typeof users.$inferSelect> {
+  if (user.referralCode) return user;
+  let code: string;
+  let collision = true;
+  do {
+    code = generateReferralCode();
+    const [ex] = await db.select({ id: users.id }).from(users).where(eq(users.referralCode, code));
+    collision = !!ex;
+  } while (collision);
+  const [updated] = await db.update(users).set({ referralCode: code }).where(eq(users.id, user.id)).returning();
+  return updated;
+}
+
 function sanitizeUser(user: typeof users.$inferSelect) {
   return {
     id: user.id,
@@ -163,16 +176,17 @@ router.post("/auth/login", async (req, res) => {
     }
 
     if (user.status === "pending") {
-      res.status(403).json({ error: "Your account is awaiting admin approval. Please wait for confirmation." });
+      res.status(403).json({ error: "pending", message: "Your account is awaiting admin approval. Please contact K&S Solar Energy to get approved." });
       return;
     }
     if (user.status === "rejected") {
-      res.status(403).json({ error: "Your account request was not approved. Please contact K&S Solar Energy for assistance." });
+      res.status(403).json({ error: "rejected", message: "Your account request was not approved. Please contact K&S Solar Energy for assistance." });
       return;
     }
 
-    const token = signToken({ userId: user.id, isAdmin: user.isAdmin, isTechnician: user.role === "technician" });
-    res.json({ token, user: sanitizeUser(user) });
+    const finalUser = await ensureReferralCode(user);
+    const token = signToken({ userId: finalUser.id, isAdmin: finalUser.isAdmin, isTechnician: finalUser.role === "technician" });
+    res.json({ token, user: sanitizeUser(finalUser) });
   } catch (err) {
     req.log.error({ err }, "Login failed");
     res.status(500).json({ error: "Internal server error" });
@@ -187,7 +201,8 @@ router.get("/auth/me", requireAuth, async (req, res) => {
       res.status(404).json({ error: "User not found" });
       return;
     }
-    res.json(sanitizeUser(user));
+    const finalUser = await ensureReferralCode(user);
+    res.json(sanitizeUser(finalUser));
   } catch (err) {
     req.log.error({ err }, "Get me failed");
     res.status(500).json({ error: "Internal server error" });

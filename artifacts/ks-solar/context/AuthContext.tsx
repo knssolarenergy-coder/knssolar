@@ -85,7 +85,11 @@ async function apiPost<T>(path: string, body: unknown, token?: string | null): P
     body: JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Request failed");
+  if (!res.ok) {
+    const err: any = new Error(data.message ?? data.error ?? "Request failed");
+    err.code = data.error;
+    throw err;
+  }
   return data as T;
 }
 

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -25,6 +26,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [accountStatus, setAccountStatus] = useState<"pending" | "rejected" | null>(null);
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -32,6 +34,7 @@ export default function LoginScreen() {
       Alert.alert("Error", "Please enter email and password");
       return;
     }
+    setAccountStatus(null);
     setLoading(true);
     try {
       await login(email.trim().toLowerCase(), password);
@@ -39,7 +42,13 @@ export default function LoginScreen() {
       router.replace("/(tabs)");
     } catch (err: any) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert("Login Failed", err.message ?? "Invalid email or password");
+      if (err.code === "pending") {
+        setAccountStatus("pending");
+      } else if (err.code === "rejected") {
+        setAccountStatus("rejected");
+      } else {
+        Alert.alert("Login Failed", err.message ?? "Invalid email or password");
+      }
     } finally {
       setLoading(false);
     }
@@ -112,6 +121,38 @@ export default function LoginScreen() {
             <Feather name="log-in" size={18} color="#FFFFFF" />
             <Text style={styles.btnText}>{loading ? "Signing in..." : "Sign In"}</Text>
           </TouchableOpacity>
+
+          {accountStatus === "pending" && (
+            <View style={[styles.statusBox, { backgroundColor: "#F59E0B18", borderColor: "#F59E0B55" }]}>
+              <Feather name="clock" size={16} color="#F59E0B" />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[styles.statusTitle, { color: "#F59E0B" }]}>Account Awaiting Approval</Text>
+                <Text style={[styles.statusMsg, { color: colors.mutedForeground }]}>
+                  Your account is pending admin review. Please contact K&S Solar Energy to get approved.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => Linking.openURL("https://wa.me/?text=Hi%2C%20please%20approve%20my%20K%26S%20Solar%20account")}
+                  style={[styles.waBtn, { backgroundColor: "#25D36620" }]}
+                  activeOpacity={0.8}
+                >
+                  <Feather name="message-circle" size={14} color="#25D366" />
+                  <Text style={[styles.waBtnText, { color: "#25D366" }]}>Contact on WhatsApp</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {accountStatus === "rejected" && (
+            <View style={[styles.statusBox, { backgroundColor: "#EF444418", borderColor: "#EF444455" }]}>
+              <Feather name="x-circle" size={16} color="#EF4444" />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.statusTitle, { color: "#EF4444" }]}>Account Not Approved</Text>
+                <Text style={[styles.statusMsg, { color: colors.mutedForeground }]}>
+                  Your account request was not approved. Please contact K&S Solar Energy for assistance.
+                </Text>
+              </View>
+            </View>
+          )}
 
           <TouchableOpacity
             style={styles.forgotBtn}
@@ -229,4 +270,25 @@ const styles = StyleSheet.create({
   guestBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
   forgotBtn: { alignItems: "center", paddingVertical: 2 },
   forgotText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  statusBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  statusTitle: { fontSize: 13, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  statusMsg: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  waBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginTop: 2,
+  },
+  waBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 });
