@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -201,24 +202,30 @@ function PortalWebView({
         </View>
       </View>
 
-      {/* WebView or placeholder for web */}
+      {/* WebView or iframe for web */}
       {Platform.OS === "web" ? (
-        <View style={[styles.webPlaceholder, { backgroundColor: colors.background }]}>
-          <View style={[styles.wpIconWrap, { backgroundColor: brand.color + "18" }]}>
-            <Feather name={brand.iconName as keyof typeof Feather.glyphMap} size={52} color={brand.color} />
-          </View>
-          <Text style={[styles.wpTitle, { color: colors.foreground }]}>{brand.name}</Text>
-          <Text style={[styles.wpSub, { color: colors.mutedForeground }]}>
-            Open this app on your mobile device to access the{" "}
-            <Text style={{ color: brand.color, fontFamily: "Inter_600SemiBold" }}>{brand.name}</Text>{" "}
-            monitoring portal directly inside the app.
-          </Text>
-          <View style={[styles.wpUrl, { backgroundColor: brand.color + "12", borderColor: brand.color + "30" }]}>
-            <Feather name="link" size={13} color={brand.color} />
-            <Text style={[styles.wpUrlText, { color: brand.color }]} numberOfLines={1}>
-              {brand.portalUrl}
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          {/* Open in browser bar */}
+          <View style={[styles.webActionBar, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+            <Feather name="info" size={14} color={colors.mutedForeground} />
+            <Text style={[styles.webActionNote, { color: colors.mutedForeground }]}>
+              Some portals block embedding — use the button if it doesn't load.
             </Text>
+            <TouchableOpacity
+              style={[styles.webOpenBtn, { backgroundColor: brand.color }]}
+              onPress={() => Linking.openURL(brand.portalUrl).catch(() => {})}
+              activeOpacity={0.85}
+            >
+              <Feather name="external-link" size={13} color="#FFFFFF" />
+              <Text style={styles.webOpenBtnText}>Open</Text>
+            </TouchableOpacity>
           </View>
+          {React.createElement("iframe", {
+            src: brand.portalUrl,
+            title: brand.name,
+            style: { flex: 1, width: "100%", height: "100%", border: "none", display: "block" },
+            allow: "autoplay; encrypted-media; fullscreen",
+          })}
         </View>
       ) : error ? (
         <View style={[styles.errorView, { backgroundColor: colors.background }]}>
@@ -419,14 +426,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 4,
   },
   retryBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
-  // Web placeholder
-  webPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: 36, gap: 16 },
-  wpIconWrap: { width: 96, height: 96, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  wpTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  wpSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
-  wpUrl: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1,
+  // Web iframe action bar
+  webActionBar: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1,
   },
-  wpUrlText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  webActionNote: { flex: 1, fontSize: 11, fontFamily: "Inter_400Regular" },
+  webOpenBtn: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
+  },
+  webOpenBtnText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_600SemiBold" },
 });

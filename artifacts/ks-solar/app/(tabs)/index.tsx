@@ -43,7 +43,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
-  const { data: stats } = useGetBookingStats({ query: { queryKey: getGetBookingStatsQueryKey(), enabled: !!user } });
+  const { data: stats } = useGetBookingStats({ query: { queryKey: getGetBookingStatsQueryKey(), enabled: !!user && !user.isAdmin } });
   const { data: settings } = useGetSettings();
   const { data: warranties } = useGetWarranties(undefined, {
     query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
@@ -172,13 +172,13 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ── Stats ── */}
-      {stats ? (
+      {/* ── Stats (logged-in non-admin customers only) ── */}
+      {user && !user.isAdmin && (
         <View style={styles.statsRow}>
           {[
-            { num: stats.total, label: "Total Orders", color: colors.primary },
-            { num: stats.pending, label: "Pending", color: "#F59E0B" },
-            { num: stats.completed, label: "Completed", color: "#10B981" },
+            { num: stats?.total ?? 0, label: "Total Orders", color: colors.primary },
+            { num: stats?.pending ?? 0, label: "Pending", color: "#F59E0B" },
+            { num: stats?.completed ?? 0, label: "Completed", color: "#10B981" },
           ].map((s) => (
             <TouchableOpacity
               key={s.label}
@@ -191,7 +191,7 @@ export default function HomeScreen() {
             </TouchableOpacity>
           ))}
         </View>
-      ) : null}
+      )}
 
       {/* ── Weather Widget + Solar Estimate (customers only) ── */}
       {!user?.isAdmin && (
