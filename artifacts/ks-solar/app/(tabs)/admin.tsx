@@ -1073,7 +1073,7 @@ function AdminContent() {
                       </ScrollView>
                     </View>
                   )}
-                  <View style={[styles.actionRow, { borderTopColor: colors.border, flexWrap: "wrap" }]}>
+                  <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
                     {(["pending", "confirmed", "in_progress", "completed", "cancelled"] as const).map((s) => {
                       const c = BOOKING_STATUS_COLORS[s];
                       const label = s === "in_progress" ? "In Progress" : s.charAt(0).toUpperCase() + s.slice(1);
@@ -1950,25 +1950,25 @@ const styles = StyleSheet.create({
   },
   adminBadgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_700Bold" },
   statsRow: { flexDirection: "row", gap: 8 },
-  statPill: { flex: 1, borderRadius: 10, padding: 10, alignItems: "center" },
-  statNum: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
+  statPill: { flex: 1, borderRadius: 10, padding: 10, alignItems: "center", minWidth: 60 },
+  statNum: { color: "#FFFFFF", fontSize: 18, fontFamily: "Inter_700Bold" },
   statLabel: { color: "#FFFFFFBB", fontSize: 10, fontFamily: "Inter_400Regular", textAlign: "center" },
-  tabScrollWrap: { borderBottomWidth: 1, maxHeight: 48 },
-  tabScrollContent: { paddingHorizontal: 8, alignItems: "center", gap: 0 },
+  tabScrollWrap: { borderBottomWidth: 1, maxHeight: 52 },
+  tabScrollContent: { paddingHorizontal: 4, alignItems: "center", gap: 0 },
   tabBtn: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 14, paddingVertical: 12,
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 12, paddingVertical: 14,
     borderBottomWidth: 2, borderBottomColor: "transparent",
   },
-  tabBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  tabBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   tabBadge: {
-    position: "absolute", top: -4, right: -6,
-    minWidth: 14, height: 14, borderRadius: 7,
+    position: "absolute", top: -5, right: -8,
+    minWidth: 15, height: 15, borderRadius: 8,
     alignItems: "center", justifyContent: "center",
     paddingHorizontal: 2,
   },
   tabBadgeText: { color: "#FFFFFF", fontSize: 9, fontFamily: "Inter_700Bold" },
-  filterRow: { paddingHorizontal: 16, gap: 8, alignItems: "center", paddingBottom: 10 },
+  filterRow: { paddingHorizontal: 12, gap: 8, alignItems: "center", paddingVertical: 10 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
   filterChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   listContent: { paddingHorizontal: 16, paddingTop: 10, gap: 12 },
@@ -2017,8 +2017,8 @@ const styles = StyleSheet.create({
     gap: 6, paddingVertical: 10, borderRadius: 10,
   },
   techSaveBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  actionRow: { flexDirection: "row", gap: 6, padding: 10, borderTopWidth: 1 },
-  actionBtn: { flex: 1, alignItems: "center", paddingVertical: 7, borderRadius: 8, borderWidth: 1 },
+  actionRow: { flexDirection: "row", gap: 6, padding: 10, borderTopWidth: 1, flexWrap: "wrap" },
+  actionBtn: { alignItems: "center", paddingVertical: 7, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1 },
   actionBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   emptyState: { alignItems: "center", paddingTop: 60, gap: 10 },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
@@ -2027,10 +2027,10 @@ const styles = StyleSheet.create({
   userInfoRow: { flexDirection: "row", paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, gap: 12 },
   userInfoItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   userInfoText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  userActionRow: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1, flexWrap: "wrap" },
+  userActionRow: { flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 1, flexWrap: "wrap" },
   userActionBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 6, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1,
+    gap: 6, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1,
   },
   userActionBtnText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   resetPassBox: { padding: 14, gap: 10, borderTopWidth: 1 },
