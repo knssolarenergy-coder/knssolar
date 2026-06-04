@@ -16,7 +16,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { getGetReferralStatsQueryKey, useGetReferralStats } from "@workspace/api-client-react";
+import {
+  getGetMyPaymentsQueryKey,
+  getGetReferralStatsQueryKey,
+  useGetMyPayments,
+  useGetReferralStats,
+  useRedeemReferralPoints,
+} from "@workspace/api-client-react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
@@ -37,6 +43,23 @@ export default function AccountScreen() {
 
   const { data: referralData } = useGetReferralStats({
     query: { queryKey: getGetReferralStatsQueryKey(), enabled: !!user && !user.isAdmin },
+  });
+
+  const { data: myPayments } = useGetMyPayments({
+    query: { queryKey: getGetMyPaymentsQueryKey(), enabled: !!user && !user.isAdmin },
+  });
+
+  const { mutate: redeemPoints, isPending: redeeming } = useRedeemReferralPoints({
+    mutation: {
+      onSuccess: () => {
+        hapticSuccess();
+        Alert.alert("Request Submitted", "Your payment request has been submitted. Admin will process it shortly.");
+      },
+      onError: (err: any) => {
+        hapticError();
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not submit payment request");
+      },
+    },
   });
 
   const [name, setName] = useState(user?.name ?? "");
@@ -270,6 +293,95 @@ export default function AccountScreen() {
                   <Feather name="share-2" size={14} color="#FFFFFF" />
                   <Text style={styles.referralBtnText}>Share</Text>
                 </TouchableOpacity>
+              </View>
+
+              {/* Request Payment button */}
+              {(() => {
+                const points = referralData?.points ?? user.referralPoints ?? 0;
+                const hasPending = (myPayments ?? []).some(p => p.status === "pending");
+                const hasBankAccount = !!(user.bankAccountNumber);
+                const canRedeem = points > 0 && hasBankAccount && !hasPending;
+                return (
+                  <TouchableOpacity
+                    style={[styles.referralBtnRow, {
+                      backgroundColor: canRedeem ? "#FCD34D22" : "#FFFFFF14",
+                      borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14,
+                      justifyContent: "center", alignItems: "center", gap: 8,
+                      opacity: redeeming ? 0.7 : 1,
+                    }]}
+                    onPress={() => {
+                      if (!hasBankAccount) {
+                        Alert.alert("Bank Account Required", "Please save your bank account details below before requesting payment.");
+                        return;
+                      }
+                      if (hasPending) {
+                        Alert.alert("Pending Request", "You already have a pending payment request. Please wait for admin to process it.");
+                        return;
+                      }
+                      if (points === 0) {
+                        Alert.alert("No Points", "You don't have any points to redeem yet.");
+                        return;
+                      }
+                      Alert.alert(
+                        "Request Payment",
+                        `Redeem ${points} points for PKR ${referralData?.balance ?? points}?\n\nPayment will be sent to:\n${user.bankAccountTitle} — ${user.bankAccountNumber} (${user.bankName})`,
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          { text: "Confirm", onPress: () => redeemPoints() },
+                        ]
+                      );
+                    }}
+                    activeOpacity={0.8}
+                    disabled={redeeming}
+                  >
+                    <Feather name="dollar-sign" size={14} color={canRedeem ? "#FCD34D" : "#FFFFFF99"} />
+                    <Text style={[styles.referralBtnText, { color: canRedeem ? "#FCD34D" : "#FFFFFF99" }]}>
+                      {redeeming ? "Submitting..." : hasPending ? "Payment Pending..." : "Request Payment"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
+            </View>
+          )}
+
+          {/* Payment History */}
+          {!user.isAdmin && myPayments && myPayments.length > 0 && (
+            <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.sectionHeader}>
+                <View style={[styles.sectionIcon, { backgroundColor: "#10B98118" }]}>
+                  <Feather name="credit-card" size={16} color="#10B981" />
+                </View>
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Payment History</Text>
+              </View>
+              <View style={{ gap: 10 }}>
+                {myPayments.map((payment) => {
+                  const statusColor = payment.status === "pending" ? "#F59E0B" : payment.status === "paid" ? "#10B981" : "#EF4444";
+                  return (
+                    <View
+                      key={payment.id}
+                      style={{ backgroundColor: colors.muted, borderRadius: 12, padding: 14, gap: 6 }}
+                    >
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                        <Text style={{ color: colors.foreground, fontSize: 16, fontFamily: "Inter_700Bold" }}>
+                          PKR {payment.amountPkr}
+                        </Text>
+                        <View style={{ backgroundColor: statusColor + "22", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 }}>
+                          <Text style={{ color: statusColor, fontSize: 11, fontFamily: "Inter_700Bold", textTransform: "uppercase" }}>
+                            {payment.status}
+                          </Text>
+                        </View>
+                      </View>
+                      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>
+                        {payment.pointsUsed} points · {new Date(payment.createdAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                      </Text>
+                      {payment.adminNote ? (
+                        <Text style={{ color: statusColor, fontSize: 12, fontFamily: "Inter_400Regular" }}>
+                          Note: {payment.adminNote}
+                        </Text>
+                      ) : null}
+                    </View>
+                  );
+                })}
               </View>
             </View>
           )}

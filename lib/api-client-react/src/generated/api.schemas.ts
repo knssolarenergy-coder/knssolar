@@ -523,11 +523,59 @@ export interface AdminReferral {
   referredEmail: string;
 }
 
+export interface PaymentRequest {
+  id: string;
+  userId: string;
+  pointsUsed: number;
+  amountPkr: number;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountTitle: string;
+  status: string;
+  adminNote?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export interface AdminPaymentRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
+  pointsUsed: number;
+  amountPkr: number;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountTitle: string;
+  status: string;
+  adminNote?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export interface PaymentStatusUpdate {
+  status: string;
+  adminNote?: string;
+}
+
 export type SearchWarrantyByInvoiceParams = {
 invoiceNumber: string;
 };
 
 export type GetWarrantiesParams = {
 userId?: string;
+};
+
+export type RedeemReferralPoints400 = {
+  error: string;
+};
+
+export type GetAdminPaymentRequestsParams = {
+status?: string;
+};
+
+export type UpdatePaymentRequest400 = {
+  error: string;
 };
 

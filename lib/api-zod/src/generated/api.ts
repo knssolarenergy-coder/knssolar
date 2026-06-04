@@ -900,3 +900,78 @@ export const GetAdminReferralsResponseItem = zod.object({
 export const GetAdminReferralsResponse = zod.array(GetAdminReferralsResponseItem)
 
 
+/**
+ * @summary Get my payment request history
+ */
+export const GetMyPaymentsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "pointsUsed": zod.number(),
+  "amountPkr": zod.number(),
+  "bankName": zod.string(),
+  "bankAccountNumber": zod.string(),
+  "bankAccountTitle": zod.string(),
+  "status": zod.string(),
+  "adminNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetMyPaymentsResponse = zod.array(GetMyPaymentsResponseItem)
+
+
+/**
+ * @summary List all payment requests (admin only)
+ */
+export const GetAdminPaymentRequestsQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const GetAdminPaymentRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "userName": zod.string(),
+  "userEmail": zod.string(),
+  "userPhone": zod.string(),
+  "pointsUsed": zod.number(),
+  "amountPkr": zod.number(),
+  "bankName": zod.string(),
+  "bankAccountNumber": zod.string(),
+  "bankAccountTitle": zod.string(),
+  "status": zod.string(),
+  "adminNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetAdminPaymentRequestsResponse = zod.array(GetAdminPaymentRequestsResponseItem)
+
+
+/**
+ * @summary Mark payment as paid or rejected (admin only)
+ */
+export const UpdatePaymentRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdatePaymentRequestBody = zod.object({
+  "status": zod.string(),
+  "adminNote": zod.string().optional()
+})
+
+export const UpdatePaymentRequestResponse = zod.object({
+  "id": zod.string(),
+  "userId": zod.string(),
+  "userName": zod.string(),
+  "userEmail": zod.string(),
+  "userPhone": zod.string(),
+  "pointsUsed": zod.number(),
+  "amountPkr": zod.number(),
+  "bankName": zod.string(),
+  "bankAccountNumber": zod.string(),
+  "bankAccountTitle": zod.string(),
+  "status": zod.string(),
+  "adminNote": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+

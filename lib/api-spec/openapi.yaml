@@ -1032,6 +1032,108 @@ paths:
                 items:
                   $ref: "#/components/schemas/AdminReferral"
 
+  /referral/redeem:
+    post:
+      operationId: redeemReferralPoints
+      tags: [referral]
+      summary: Request a payment for referral points
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Payment request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentRequest"
+        "400":
+          description: Bad request (no points, no bank account, etc.)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required: [error]
+
+  /referral/payments:
+    get:
+      operationId: getMyPayments
+      tags: [referral]
+      summary: Get my payment request history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of my payment requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentRequest"
+
+  /admin/payment-requests:
+    get:
+      operationId: getAdminPaymentRequests
+      tags: [referral]
+      summary: List all payment requests (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: List of payment requests with user info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPaymentRequest"
+
+  /admin/payment-requests/{id}:
+    patch:
+      operationId: updatePaymentRequest
+      tags: [referral]
+      summary: Mark payment as paid or rejected (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentStatusUpdate"
+      responses:
+        "200":
+          description: Updated payment request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPaymentRequest"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required: [error]
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1844,3 +1946,98 @@ components:
         - referrerEmail
         - referredName
         - referredEmail
+
+    PaymentRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        pointsUsed:
+          type: integer
+        amountPkr:
+          type: integer
+        bankName:
+          type: string
+        bankAccountNumber:
+          type: string
+        bankAccountTitle:
+          type: string
+        status:
+          type: string
+        adminNote:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - pointsUsed
+        - amountPkr
+        - bankName
+        - bankAccountNumber
+        - bankAccountTitle
+        - status
+        - createdAt
+
+    AdminPaymentRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        userEmail:
+          type: string
+        userPhone:
+          type: string
+        pointsUsed:
+          type: integer
+        amountPkr:
+          type: integer
+        bankName:
+          type: string
+        bankAccountNumber:
+          type: string
+        bankAccountTitle:
+          type: string
+        status:
+          type: string
+        adminNote:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - userName
+        - userEmail
+        - userPhone
+        - pointsUsed
+        - amountPkr
+        - bankName
+        - bankAccountNumber
+        - bankAccountTitle
+        - status
+        - createdAt
+
+    PaymentStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        adminNote:
+          type: string
+      required:
+        - status

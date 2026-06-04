@@ -123,6 +123,20 @@ export const referrals = pgTable("referrals", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const paymentRequests = pgTable("payment_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  pointsUsed: integer("points_used").notNull(),
+  amountPkr: integer("amount_pkr").notNull(),
+  bankName: text("bank_name").notNull(),
+  bankAccountNumber: text("bank_account_number").notNull(),
+  bankAccountTitle: text("bank_account_title").notNull(),
+  status: text("status").notNull().default("pending"),
+  adminNote: text("admin_note"),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   status: true,

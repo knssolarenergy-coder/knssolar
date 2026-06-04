@@ -1,6 +1,7 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import {
   getGetAdminUsersQueryKey,
+  getGetAdminPaymentRequestsQueryKey,
   useAdminResetUserPassword,
   useAssignBookingTechnician,
   useCreateTechnician,
@@ -8,6 +9,7 @@ import {
   useDeleteWarranty,
   useUpdateWarranty,
   useGetAdminUsers,
+  useGetAdminPaymentRequests,
   useGetBookings,
   useGetComplaints,
   useGetQuotes,
@@ -18,6 +20,7 @@ import {
   useUpdateBookingStatus,
   useUpdateComplaint,
   useUpdateComplaintStatus,
+  useUpdatePaymentRequest,
   useUpdateQuote,
   useUpdateSetting,
   useUpdateTechnician,
@@ -89,7 +92,7 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "settings";
+type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "settings";
 
 const QUOTE_STATUS_COLORS: Record<string, string> = {
   submitted:    "#3B82F6",
@@ -569,6 +572,10 @@ function AdminContent() {
   const [showAdminNew, setShowAdminNew] = useState(false);
   const [savingAdminPass, setSavingAdminPass] = useState(false);
 
+  // Payment requests state
+  const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
+  const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
+
   // Warranty panel
   const [warrantyExpandedId, setWarrantyExpandedId] = useState<string | null>(null);
 
@@ -618,6 +625,14 @@ function AdminContent() {
     query: { queryKey: ["admin-quotes"], enabled: tab === "quotes" },
   });
 
+  const {
+    data: adminPayments,
+    refetch: refetchPayments,
+    isRefetching: refetchingPayments,
+  } = useGetAdminPaymentRequests(undefined, {
+    query: { queryKey: getGetAdminPaymentRequestsQueryKey(), enabled: tab === "payments" },
+  });
+
   // Mutations
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
@@ -630,6 +645,21 @@ function AdminContent() {
     mutation: {
       onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchComplaints(); },
       onError: () => Alert.alert("Error", "Could not update complaint status"),
+    },
+  });
+
+  const { mutate: updatePaymentRequest } = useUpdatePaymentRequest({
+    mutation: {
+      onSuccess: (_data, vars) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setUpdatingPaymentId(null);
+        setPaymentNotes(prev => { const n = { ...prev }; delete n[vars.id]; return n; });
+        refetchPayments();
+      },
+      onError: () => {
+        setUpdatingPaymentId(null);
+        Alert.alert("Error", "Could not update payment request");
+      },
     },
   });
 
@@ -953,6 +983,7 @@ function AdminContent() {
   const pendingUsers = (adminUsers ?? []).filter((u) => u.status === "pending").length;
 
   const pendingQuotes = (adminQuotes ?? []).filter(q => q.status === "submitted" || q.status === "under_review").length;
+  const pendingPayments = (adminPayments ?? []).filter(p => p.status === "pending").length;
 
   const TAB_CONFIG: { id: Tab; icon: keyof typeof Feather.glyphMap; label: string; badge?: number }[] = [
     { id: "bookings", icon: "list", label: `Bookings${bookings ? ` (${bookings.length})` : ""}` },
@@ -960,6 +991,7 @@ function AdminContent() {
     { id: "quotes", icon: "package", label: `Quotes${adminQuotes ? ` (${adminQuotes.length})` : ""}`, badge: pendingQuotes },
     { id: "technicians", icon: "tool", label: `Technicians${technicians ? ` (${technicians.length})` : ""}` },
     { id: "users", icon: "users", label: "Users", badge: pendingUsers },
+    { id: "payments", icon: "credit-card", label: `Payments${adminPayments ? ` (${adminPayments.length})` : ""}`, badge: pendingPayments },
     { id: "settings", icon: "settings", label: "Settings" },
   ];
 
@@ -1011,6 +1043,7 @@ function AdminContent() {
               { id: "quotes" as Tab,      icon: "package"      as const, label: "Quotes",      sub: `${adminQuotes?.length ?? 0} requests`,  bg: "#7C3AED", badge: pendingQuotes },
               { id: "technicians" as Tab, icon: "tool"         as const, label: "Technicians", sub: `${technicians?.length ?? 0} registered`, bg: colors.primary },
               { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
+              { id: "payments" as Tab,    icon: "credit-card"  as const, label: "Payments",    sub: `${pendingPayments} pending`,              bg: "#10B981", badge: pendingPayments },
               { id: "settings" as Tab,    icon: "settings"     as const, label: "Settings",    sub: "Configure app",                         bg: "#64748B" },
             ] as const).map((section) => (
               <TouchableOpacity
@@ -1045,7 +1078,7 @@ function AdminContent() {
             <Text style={[dashStyles.backBtnText, { color: colors.secondary }]}>Dashboard</Text>
           </TouchableOpacity>
           <Text style={[dashStyles.backSection, { color: colors.foreground }]}>
-            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : "Settings"}
+            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : "Settings"}
           </Text>
           {TAB_CONFIG.find(t => t.id === tab)?.badge ? (
             <View style={[dashStyles.badge, { position: "relative", top: 0, right: 0, marginLeft: 4 }]}>
@@ -1755,7 +1788,120 @@ function AdminContent() {
         </>
       )}
 
-      {/* ── Settings Tab ── */}
+      {/* ── Payments Tab ── */}
+      {tab === "payments" && (
+        <FlatList
+          data={adminPayments ?? []}
+          keyExtractor={(item) => item.id}
+          refreshControl={<RefreshControl refreshing={refetchingPayments} onRefresh={refetchPayments} tintColor={colors.primary} />}
+          contentContainerStyle={{ padding: 16, paddingBottom: bottomPad + 40, gap: 12 }}
+          ListEmptyComponent={
+            <View style={{ alignItems: "center", paddingTop: 60, gap: 12 }}>
+              <Feather name="credit-card" size={36} color={colors.mutedForeground} />
+              <Text style={{ color: colors.mutedForeground, fontSize: 15, fontFamily: "Inter_400Regular" }}>No payment requests yet</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const statusColor = item.status === "pending" ? "#F59E0B" : item.status === "paid" ? "#10B981" : "#EF4444";
+            const isPending = item.status === "pending";
+            const isUpdating = updatingPaymentId === item.id;
+            return (
+              <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 16, gap: 12 }}>
+                {/* Status badge */}
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.foreground }}>
+                    #{item.id.slice(0, 8).toUpperCase()}
+                  </Text>
+                  <View style={{ backgroundColor: statusColor + "22", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 }}>
+                    <Text style={{ color: statusColor, fontSize: 11, fontFamily: "Inter_700Bold", textTransform: "uppercase" }}>{item.status}</Text>
+                  </View>
+                </View>
+
+                {/* Amount */}
+                <View style={{ backgroundColor: "#10B98112", borderRadius: 10, padding: 12, alignItems: "center" }}>
+                  <Text style={{ color: "#10B981", fontSize: 22, fontFamily: "Inter_700Bold" }}>PKR {item.amountPkr}</Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>{item.pointsUsed} points redeemed</Text>
+                </View>
+
+                {/* User info */}
+                <View style={{ gap: 4 }}>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", marginBottom: 2 }}>Customer</Text>
+                  <Text style={{ color: colors.foreground, fontSize: 14, fontFamily: "Inter_600SemiBold" }}>{item.userName}</Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular" }}>{item.userEmail}</Text>
+                  {item.userPhone ? <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular" }}>{item.userPhone}</Text> : null}
+                </View>
+
+                {/* Bank details */}
+                <View style={{ backgroundColor: colors.muted, borderRadius: 10, padding: 12, gap: 4 }}>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", marginBottom: 2 }}>Bank Details</Text>
+                  <Text style={{ color: colors.foreground, fontSize: 13, fontFamily: "Inter_600SemiBold" }}>{item.bankName || "—"}</Text>
+                  <Text style={{ color: colors.foreground, fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 0.5 }}>{item.bankAccountNumber || "—"}</Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 13, fontFamily: "Inter_400Regular" }}>{item.bankAccountTitle || "—"}</Text>
+                </View>
+
+                {/* Date */}
+                <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>
+                  Requested: {new Date(item.createdAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                </Text>
+
+                {/* Admin note if exists */}
+                {item.adminNote ? (
+                  <View style={{ backgroundColor: "#EF444418", borderRadius: 8, padding: 10 }}>
+                    <Text style={{ color: "#EF4444", fontSize: 12, fontFamily: "Inter_400Regular" }}>Note: {item.adminNote}</Text>
+                  </View>
+                ) : null}
+
+                {/* Actions — only for pending */}
+                {isPending && (
+                  <View style={{ gap: 8 }}>
+                    <TextInput
+                      style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border, borderWidth: 1, borderRadius: 10 }]}
+                      value={paymentNotes[item.id] ?? ""}
+                      onChangeText={(v) => setPaymentNotes(prev => ({ ...prev, [item.id]: v }))}
+                      placeholder="Admin note (optional)"
+                      placeholderTextColor={colors.mutedForeground}
+                    />
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                      <TouchableOpacity
+                        style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#10B981", borderRadius: 10, paddingVertical: 11 }}
+                        onPress={() => {
+                          hapticSelection();
+                          setUpdatingPaymentId(item.id);
+                          updatePaymentRequest({ id: item.id, data: { status: "paid", adminNote: paymentNotes[item.id] || undefined } });
+                        }}
+                        disabled={isUpdating}
+                        activeOpacity={0.85}
+                      >
+                        {isUpdating ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                          <><Feather name="check" size={14} color="#FFFFFF" /><Text style={{ color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_700Bold" }}>Mark as Paid</Text></>
+                        )}
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#EF444418", borderColor: "#EF444444", borderWidth: 1, borderRadius: 10, paddingVertical: 11 }}
+                        onPress={() => confirmAction(
+                          "Reject Request",
+                          "Reject this payment request? Points will be returned to the user.",
+                          () => {
+                            hapticSelection();
+                            setUpdatingPaymentId(item.id);
+                            updatePaymentRequest({ id: item.id, data: { status: "rejected", adminNote: paymentNotes[item.id] || undefined } });
+                          }
+                        )}
+                        disabled={isUpdating}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name="x" size={14} color="#EF4444" />
+                        <Text style={{ color: "#EF4444", fontSize: 13, fontFamily: "Inter_700Bold" }}>Reject</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+              </View>
+            );
+          }}
+        />
+      )}
+
       {tab === "settings" && (
         <ScrollView contentContainerStyle={[styles.settingsContent, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
           <Text style={[styles.settingsSection, { color: colors.secondary }]}>WhatsApp Contact Numbers</Text>

@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminPaymentRequest,
   AdminReferral,
   AdminResetPasswordRequest,
   AdminUser,
@@ -36,10 +37,14 @@ import type {
   CreateQuoteRequest,
   CreateTechnicianRequest,
   CreateWarrantyRequest,
+  GetAdminPaymentRequestsParams,
   GetWarrantiesParams,
   HealthStatus,
   LoginRequest,
+  PaymentRequest,
+  PaymentStatusUpdate,
   Quote,
+  RedeemReferralPoints400,
   ReferralStats,
   RegisterPendingResponse,
   RegisterRequest,
@@ -49,6 +54,7 @@ import type {
   SuccessResponse,
   Technician,
   UpdateComplaintRequest,
+  UpdatePaymentRequest400,
   UpdateProfileRequest,
   UpdateQuoteRequest,
   UpdateSettingRequest,
@@ -3332,4 +3338,307 @@ export function useGetAdminReferrals<TData = Awaited<ReturnType<typeof getAdminR
 
 
 
+
+export const getRedeemReferralPointsUrl = () => {
+
+
+
+
+  return `/api/referral/redeem`
+}
+
+/**
+ * @summary Request a payment for referral points
+ */
+export const redeemReferralPoints = async ( options?: RequestInit): Promise<PaymentRequest> => {
+
+  return customFetch<PaymentRequest>(getRedeemReferralPointsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRedeemReferralPointsMutationOptions = <TError = ErrorType<RedeemReferralPoints400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemReferralPoints>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemReferralPoints>>, TError,void, TContext> => {
+
+const mutationKey = ['redeemReferralPoints'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemReferralPoints>>, void> = () => {
+
+
+          return  redeemReferralPoints(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeemReferralPointsMutationResult = NonNullable<Awaited<ReturnType<typeof redeemReferralPoints>>>
+
+    export type RedeemReferralPointsMutationError = ErrorType<RedeemReferralPoints400>
+
+    /**
+ * @summary Request a payment for referral points
+ */
+export const useRedeemReferralPoints = <TError = ErrorType<RedeemReferralPoints400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemReferralPoints>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof redeemReferralPoints>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRedeemReferralPointsMutationOptions(options));
+    }
+
+export const getGetMyPaymentsUrl = () => {
+
+
+
+
+  return `/api/referral/payments`
+}
+
+/**
+ * @summary Get my payment request history
+ */
+export const getMyPayments = async ( options?: RequestInit): Promise<PaymentRequest[]> => {
+
+  return customFetch<PaymentRequest[]>(getGetMyPaymentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyPaymentsQueryKey = () => {
+    return [
+    `/api/referral/payments`
+    ] as const;
+    }
+
+
+export const getGetMyPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof getMyPayments>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPayments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyPaymentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyPayments>>> = ({ signal }) => getMyPayments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyPayments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyPayments>>>
+export type GetMyPaymentsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get my payment request history
+ */
+
+export function useGetMyPayments<TData = Awaited<ReturnType<typeof getMyPayments>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPayments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyPaymentsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAdminPaymentRequestsUrl = (params?: GetAdminPaymentRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/payment-requests?${stringifiedParams}` : `/api/admin/payment-requests`
+}
+
+/**
+ * @summary List all payment requests (admin only)
+ */
+export const getAdminPaymentRequests = async (params?: GetAdminPaymentRequestsParams, options?: RequestInit): Promise<AdminPaymentRequest[]> => {
+
+  return customFetch<AdminPaymentRequest[]>(getGetAdminPaymentRequestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminPaymentRequestsQueryKey = (params?: GetAdminPaymentRequestsParams,) => {
+    return [
+    `/api/admin/payment-requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminPaymentRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPaymentRequests>>, TError = ErrorType<unknown>>(params?: GetAdminPaymentRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminPaymentRequestsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminPaymentRequests>>> = ({ signal }) => getAdminPaymentRequests(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentRequests>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminPaymentRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminPaymentRequests>>>
+export type GetAdminPaymentRequestsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all payment requests (admin only)
+ */
+
+export function useGetAdminPaymentRequests<TData = Awaited<ReturnType<typeof getAdminPaymentRequests>>, TError = ErrorType<unknown>>(
+ params?: GetAdminPaymentRequestsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPaymentRequests>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminPaymentRequestsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdatePaymentRequestUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-requests/${id}`
+}
+
+/**
+ * @summary Mark payment as paid or rejected (admin only)
+ */
+export const updatePaymentRequest = async (id: string,
+    paymentStatusUpdate: PaymentStatusUpdate, options?: RequestInit): Promise<AdminPaymentRequest> => {
+
+  return customFetch<AdminPaymentRequest>(getUpdatePaymentRequestUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      paymentStatusUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdatePaymentRequestMutationOptions = <TError = ErrorType<UpdatePaymentRequest400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentRequest>>, TError,{id: string;data: BodyType<PaymentStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePaymentRequest>>, TError,{id: string;data: BodyType<PaymentStatusUpdate>}, TContext> => {
+
+const mutationKey = ['updatePaymentRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePaymentRequest>>, {id: string;data: BodyType<PaymentStatusUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePaymentRequest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePaymentRequestMutationResult = NonNullable<Awaited<ReturnType<typeof updatePaymentRequest>>>
+    export type UpdatePaymentRequestMutationBody = BodyType<PaymentStatusUpdate>
+    export type UpdatePaymentRequestMutationError = ErrorType<UpdatePaymentRequest400>
+
+    /**
+ * @summary Mark payment as paid or rejected (admin only)
+ */
+export const useUpdatePaymentRequest = <TError = ErrorType<UpdatePaymentRequest400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentRequest>>, TError,{id: string;data: BodyType<PaymentStatusUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePaymentRequest>>,
+        TError,
+        {id: string;data: BodyType<PaymentStatusUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdatePaymentRequestMutationOptions(options));
+    }
 
