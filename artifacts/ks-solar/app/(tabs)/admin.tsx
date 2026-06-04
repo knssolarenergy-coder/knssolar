@@ -450,6 +450,39 @@ const wStyles = StyleSheet.create({
   saveBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
 });
 
+const dashStyles = StyleSheet.create({
+  scrollContent: { padding: 16, gap: 0 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  card: {
+    width: "47%", borderRadius: 20, padding: 18, gap: 4,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,
+    position: "relative",
+  },
+  cardIconWrap: {
+    width: 52, height: 52, borderRadius: 15,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#FFFFFF20", marginBottom: 6,
+  },
+  cardTitle: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  cardSub: { color: "#FFFFFFBB", fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  badge: {
+    position: "absolute", top: 10, right: 10,
+    minWidth: 20, height: 20, borderRadius: 10,
+    backgroundColor: "#EF4444",
+    alignItems: "center", justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: "#FFFFFF", fontSize: 10, fontFamily: "Inter_700Bold" },
+  backBar: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1,
+  },
+  backBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
+  backBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  backSection: { flex: 1, fontSize: 15, fontFamily: "Inter_700Bold" },
+});
+
 function AdminContent() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -457,7 +490,7 @@ function AdminContent() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const { user, changePassword } = useAuth();
 
-  const [tab, setTab] = useState<Tab>("bookings");
+  const [tab, setTab] = useState<Tab | null>(null);
   const [bookingFilter, setBookingFilter] = useState<BookingFilter>("all");
   const [complaintFilter, setComplaintFilter] = useState<ComplaintFilter>("all");
   const [userFilter, setUserFilter] = useState<UserFilter>("all");
@@ -950,36 +983,63 @@ function AdminContent() {
         </View>
       </View>
 
-      {/* ── Tab Switcher ── */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={[styles.tabScrollWrap, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
-        contentContainerStyle={styles.tabScrollContent}
-      >
-        {TAB_CONFIG.map((t) => {
-          const active = tab === t.id;
-          return (
-            <TouchableOpacity
-              key={t.id}
-              style={[styles.tabBtn, active && { borderBottomColor: colors.secondary }]}
-              onPress={() => { hapticSelection(); setTab(t.id); setExpandedId(null); }}
-            >
-              <View style={{ position: "relative" }}>
-                <Feather name={t.icon} size={15} color={active ? colors.secondary : colors.mutedForeground} />
-                {t.badge && t.badge > 0 ? (
-                  <View style={[styles.tabBadge, { backgroundColor: "#EF4444" }]}>
-                    <Text style={styles.tabBadgeText}>{t.badge > 9 ? "9+" : t.badge}</Text>
+      {/* ── Dashboard Grid or Section Back Bar ── */}
+      {tab === null ? (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          style={{ flex: 1 }}
+          contentContainerStyle={[dashStyles.scrollContent, { paddingBottom: bottomPad + 40 }]}
+        >
+          <View style={dashStyles.grid}>
+            {([
+              { id: "bookings" as Tab,    icon: "droplet"      as const, label: "Bookings",    sub: `${bookings?.length ?? 0} total`,       bg: "#1E3A5F", badge: totalPending },
+              { id: "complaints" as Tab,  icon: "alert-circle" as const, label: "Complaints",  sub: `${totalOpenComplaints} open`,           bg: "#DC2626", badge: totalOpenComplaints },
+              { id: "quotes" as Tab,      icon: "package"      as const, label: "Quotes",      sub: `${adminQuotes?.length ?? 0} requests`,  bg: "#7C3AED", badge: pendingQuotes },
+              { id: "technicians" as Tab, icon: "tool"         as const, label: "Technicians", sub: `${technicians?.length ?? 0} registered`, bg: colors.primary },
+              { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
+              { id: "settings" as Tab,    icon: "settings"     as const, label: "Settings",    sub: "Configure app",                         bg: "#64748B" },
+            ] as const).map((section) => (
+              <TouchableOpacity
+                key={section.id}
+                style={[dashStyles.card, { backgroundColor: section.bg }]}
+                onPress={() => { hapticSelection(); setTab(section.id); setExpandedId(null); }}
+                activeOpacity={0.85}
+              >
+                {(section as any).badge > 0 ? (
+                  <View style={dashStyles.badge}>
+                    <Text style={dashStyles.badgeText}>{(section as any).badge > 9 ? "9+" : (section as any).badge}</Text>
                   </View>
                 ) : null}
-              </View>
-              <Text style={[styles.tabBtnText, { color: active ? colors.secondary : colors.mutedForeground }]}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+                <View style={dashStyles.cardIconWrap}>
+                  <Feather name={section.icon} size={28} color="#FFFFFF" />
+                </View>
+                <Text style={dashStyles.cardTitle}>{section.label}</Text>
+                <Text style={dashStyles.cardSub}>{section.sub}</Text>
+                <Feather name="chevron-right" size={13} color="#FFFFFF66" style={{ alignSelf: "flex-end", marginTop: 6 }} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      ) : (
+        <View style={[dashStyles.backBar, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+          <TouchableOpacity
+            style={dashStyles.backBtn}
+            onPress={() => { hapticSelection(); setTab(null); setExpandedId(null); }}
+            activeOpacity={0.7}
+          >
+            <Feather name="arrow-left" size={16} color={colors.secondary} />
+            <Text style={[dashStyles.backBtnText, { color: colors.secondary }]}>Dashboard</Text>
+          </TouchableOpacity>
+          <Text style={[dashStyles.backSection, { color: colors.foreground }]}>
+            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : "Settings"}
+          </Text>
+          {TAB_CONFIG.find(t => t.id === tab)?.badge ? (
+            <View style={[dashStyles.badge, { position: "relative", top: 0, right: 0, marginLeft: 4 }]}>
+              <Text style={dashStyles.badgeText}>{TAB_CONFIG.find(t => t.id === tab)!.badge}</Text>
+            </View>
+          ) : null}
+        </View>
+      )}
 
       {/* ── Booking Filter + List ── */}
       {tab === "bookings" && (
