@@ -16,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getGetReferralStatsQueryKey, useGetReferralStats } from "@workspace/api-client-react";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
@@ -34,12 +35,22 @@ export default function AccountScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  const { data: referralData } = useGetReferralStats({
+    query: { queryKey: getGetReferralStatsQueryKey(), enabled: !!user && !user.isAdmin },
+  });
+
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [city, setCity] = useState(user?.city ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const [citySearch, setCitySearch] = useState("");
+
+  // Bank account
+  const [bankName, setBankName] = useState(user?.bankName ?? "");
+  const [bankAccountNumber, setBankAccountNumber] = useState(user?.bankAccountNumber ?? "");
+  const [bankAccountTitle, setBankAccountTitle] = useState(user?.bankAccountTitle ?? "");
+  const [savingBank, setSavingBank] = useState(false);
 
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
@@ -54,6 +65,9 @@ export default function AccountScreen() {
       setName(user.name);
       setPhone(user.phone);
       setCity(user.city ?? "");
+      setBankName(user.bankName ?? "");
+      setBankAccountNumber(user.bankAccountNumber ?? "");
+      setBankAccountTitle(user.bankAccountTitle ?? "");
     }
   }, [user]);
 
@@ -118,6 +132,30 @@ export default function AccountScreen() {
     }
   }
 
+  async function handleSaveBank() {
+    if (!bankName.trim() || !bankAccountNumber.trim() || !bankAccountTitle.trim()) {
+      Alert.alert("Required", "Please fill in all bank account fields");
+      return;
+    }
+    setSavingBank(true);
+    try {
+      await updateProfile({
+        name: user!.name,
+        phone: user!.phone,
+        bankName: bankName.trim(),
+        bankAccountNumber: bankAccountNumber.trim(),
+        bankAccountTitle: bankAccountTitle.trim(),
+      });
+      hapticSuccess();
+      Alert.alert("Saved", "Bank account saved successfully");
+    } catch (err: any) {
+      hapticError();
+      Alert.alert("Error", err.message ?? "Could not save bank account");
+    } finally {
+      setSavingBank(false);
+    }
+  }
+
   async function handleLogout() {
     confirmAction(
       "Logout",
@@ -169,21 +207,46 @@ export default function AccountScreen() {
         </View>
 
         <View style={styles.body}>
-          {/* Referral Code Card — shown to all non-admin users */}
+          {/* Referral + Balance Card — shown to all non-admin users */}
           {!user.isAdmin && user.referralCode && (
             <View style={[styles.referralCard, { backgroundColor: "#0F766E" }]}>
+              {/* Header */}
               <View style={styles.referralCardTop}>
                 <View style={[styles.referralIconWrap, { backgroundColor: "#FFFFFF18" }]}>
                   <Feather name="gift" size={20} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.referralCardTitle}>Your Referral Code</Text>
-                  <Text style={styles.referralCardSub}>Share this code — earn points when friends join</Text>
+                  <Text style={styles.referralCardTitle}>Referral Program</Text>
+                  <Text style={styles.referralCardSub}>Share your code — earn points & balance</Text>
                 </View>
               </View>
+
+              {/* Stats row — points, referrals, balance */}
+              <View style={styles.referralStatsRow}>
+                <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                  <Feather name="star" size={14} color="#FCD34D" />
+                  <Text style={styles.referralStatNum}>{referralData?.points ?? user.referralPoints ?? 0}</Text>
+                  <Text style={styles.referralStatLabel}>Points</Text>
+                </View>
+                <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                  <Feather name="users" size={14} color="#6EE7B7" />
+                  <Text style={styles.referralStatNum}>{referralData?.referralCount ?? 0}</Text>
+                  <Text style={styles.referralStatLabel}>Referrals</Text>
+                </View>
+                <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                  <Feather name="dollar-sign" size={14} color="#FCD34D" />
+                  <Text style={styles.referralStatNum}>PKR {referralData?.balance ?? (user.referralPoints ?? 0)}</Text>
+                  <Text style={styles.referralStatLabel}>Balance</Text>
+                </View>
+              </View>
+
+              {/* Referral Code */}
               <View style={[styles.referralCodeBox, { backgroundColor: "#FFFFFF14" }]}>
+                <Text style={styles.referralCodeLabel}>Your Referral Code</Text>
                 <Text style={styles.referralCode}>{user.referralCode}</Text>
               </View>
+
+              {/* Buttons */}
               <View style={styles.referralBtnRow}>
                 <TouchableOpacity
                   style={[styles.referralBtn, { backgroundColor: "#FFFFFF22" }]}
@@ -285,6 +348,79 @@ export default function AccountScreen() {
               <Text style={styles.saveBtnText}>{savingProfile ? "Saving..." : "Save Profile"}</Text>
             </TouchableOpacity>
           </View>
+
+          {/* Bank Account — non-admin users only */}
+          {!user.isAdmin && (
+            <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.sectionHeader}>
+                <View style={[styles.sectionIcon, { backgroundColor: "#10B98118" }]}>
+                  <Feather name="credit-card" size={16} color="#10B981" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Bank Account</Text>
+                  <Text style={[styles.sectionSubtitle, { color: colors.mutedForeground }]}>
+                    For receiving referral balance payments
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.foreground }]}>Bank Name</Text>
+                <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                  <Feather name="home" size={15} color={colors.mutedForeground} />
+                  <TextInput
+                    style={[styles.input, { color: colors.foreground }]}
+                    value={bankName}
+                    onChangeText={setBankName}
+                    placeholder="e.g. HBL, Meezan, UBL, JazzCash"
+                    placeholderTextColor={colors.mutedForeground}
+                    autoCapitalize="words"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.foreground }]}>Account Number / IBAN</Text>
+                <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                  <Feather name="hash" size={15} color={colors.mutedForeground} />
+                  <TextInput
+                    style={[styles.input, { color: colors.foreground }]}
+                    value={bankAccountNumber}
+                    onChangeText={setBankAccountNumber}
+                    placeholder="e.g. 0123456789 or PK36SCBL..."
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="default"
+                    autoCapitalize="characters"
+                  />
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.foreground }]}>Account Title</Text>
+                <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                  <Feather name="user" size={15} color={colors.mutedForeground} />
+                  <TextInput
+                    style={[styles.input, { color: colors.foreground }]}
+                    value={bankAccountTitle}
+                    onChangeText={setBankAccountTitle}
+                    placeholder="Account holder name"
+                    placeholderTextColor={colors.mutedForeground}
+                    autoCapitalize="words"
+                  />
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: savingBank ? colors.mutedForeground : "#10B981" }]}
+                onPress={handleSaveBank}
+                disabled={savingBank}
+                activeOpacity={0.85}
+              >
+                <Feather name="check" size={16} color="#FFFFFF" />
+                <Text style={styles.saveBtnText}>{savingBank ? "Saving..." : "Save Bank Account"}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Change Password */}
           <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -503,7 +639,12 @@ const styles = StyleSheet.create({
   referralIconWrap: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   referralCardTitle: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
   referralCardSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
-  referralCodeBox: { borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  referralStatsRow: { flexDirection: "row", gap: 8 },
+  referralStat: { flex: 1, borderRadius: 10, padding: 10, alignItems: "center", gap: 4 },
+  referralStatNum: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_700Bold" },
+  referralStatLabel: { color: "#FFFFFFAA", fontSize: 10, fontFamily: "Inter_400Regular" },
+  referralCodeBox: { borderRadius: 12, paddingVertical: 14, alignItems: "center", gap: 4 },
+  referralCodeLabel: { color: "#FFFFFFAA", fontSize: 11, fontFamily: "Inter_500Medium", textTransform: "uppercase", letterSpacing: 1 },
   referralCode: { color: "#FFFFFF", fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: 7 },
   referralBtnRow: { flexDirection: "row", gap: 10 },
   referralBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11, borderRadius: 12 },
@@ -529,6 +670,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sectionSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
   fieldGroup: { gap: 6 },
   label: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   inputRow: {

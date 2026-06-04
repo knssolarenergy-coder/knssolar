@@ -7,6 +7,9 @@ export interface UpdateProfileData {
   name: string;
   phone: string;
   city?: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountTitle?: string | null;
 }
 
 const TOKEN_KEY = "ks_solar_token";
@@ -25,6 +28,10 @@ export interface UserProfile {
   specialty: string | null;
   createdAt: string;
   referralCode?: string | null;
+  referralPoints?: number;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountTitle?: string | null;
 }
 
 interface AuthContextType {

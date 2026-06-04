@@ -34,6 +34,10 @@ function sanitizeUser(user: typeof users.$inferSelect) {
     specialty: user.specialty ?? null,
     createdAt: user.createdAt,
     referralCode: user.referralCode ?? null,
+    referralPoints: user.referralPoints ?? 0,
+    bankName: user.bankName ?? null,
+    bankAccountNumber: user.bankAccountNumber ?? null,
+    bankAccountTitle: user.bankAccountTitle ?? null,
   };
 }
 
@@ -190,22 +194,28 @@ router.get("/auth/me", requireAuth, async (req, res) => {
   }
 });
 
-// Update own profile (name, phone, city)
+// Update own profile (name, phone, city, bank account)
 router.patch("/auth/me", requireAuth, async (req, res) => {
   try {
-    const { name, phone, city } = req.body;
+    const { name, phone, city, bankName, bankAccountNumber, bankAccountTitle } = req.body;
     if (!name || !phone) {
       res.status(400).json({ error: "Name and phone are required" });
       return;
     }
 
-    const updates: { name: string; phone: string; city?: string | null } = {
+    const updates: {
+      name: string; phone: string; city?: string | null;
+      bankName?: string | null; bankAccountNumber?: string | null; bankAccountTitle?: string | null;
+    } = {
       name: String(name).trim(),
       phone: String(phone).trim(),
     };
     if (city !== undefined) {
       updates.city = city === null ? null : String(city).trim() || null;
     }
+    if (bankName !== undefined) updates.bankName = bankName ? String(bankName).trim() : null;
+    if (bankAccountNumber !== undefined) updates.bankAccountNumber = bankAccountNumber ? String(bankAccountNumber).trim() : null;
+    if (bankAccountTitle !== undefined) updates.bankAccountTitle = bankAccountTitle ? String(bankAccountTitle).trim() : null;
 
     const [updated] = await db
       .update(users)

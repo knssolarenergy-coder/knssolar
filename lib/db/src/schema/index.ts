@@ -18,6 +18,9 @@ export const users = pgTable("users", {
   pushToken: text("push_token"),
   referralCode: text("referral_code").unique(),
   referralPoints: integer("referral_points").notNull().default(0),
+  bankName: text("bank_name"),
+  bankAccountNumber: text("bank_account_number"),
+  bankAccountTitle: text("bank_account_title"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
