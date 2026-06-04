@@ -24,6 +24,7 @@ export interface UserProfile {
   role: string;
   specialty: string | null;
   createdAt: string;
+  referralCode?: string | null;
 }
 
 interface AuthContextType {

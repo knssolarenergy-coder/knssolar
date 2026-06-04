@@ -33,6 +33,7 @@ function sanitizeUser(user: typeof users.$inferSelect) {
     role: user.role,
     specialty: user.specialty ?? null,
     createdAt: user.createdAt,
+    referralCode: user.referralCode ?? null,
   };
 }
 

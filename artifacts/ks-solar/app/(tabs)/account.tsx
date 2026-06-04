@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -8,6 +9,7 @@ import {
   Modal,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -167,6 +169,48 @@ export default function AccountScreen() {
         </View>
 
         <View style={styles.body}>
+          {/* Referral Code Card — shown to all non-admin users */}
+          {!user.isAdmin && user.referralCode && (
+            <View style={[styles.referralCard, { backgroundColor: "#0F766E" }]}>
+              <View style={styles.referralCardTop}>
+                <View style={[styles.referralIconWrap, { backgroundColor: "#FFFFFF18" }]}>
+                  <Feather name="gift" size={20} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.referralCardTitle}>Your Referral Code</Text>
+                  <Text style={styles.referralCardSub}>Share this code — earn points when friends join</Text>
+                </View>
+              </View>
+              <View style={[styles.referralCodeBox, { backgroundColor: "#FFFFFF14" }]}>
+                <Text style={styles.referralCode}>{user.referralCode}</Text>
+              </View>
+              <View style={styles.referralBtnRow}>
+                <TouchableOpacity
+                  style={[styles.referralBtn, { backgroundColor: "#FFFFFF22" }]}
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(user.referralCode!);
+                    Alert.alert("Copied!", `Code ${user.referralCode} copied to clipboard.`);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Feather name="copy" size={14} color="#FFFFFF" />
+                  <Text style={styles.referralBtnText}>Copy Code</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.referralBtn, { backgroundColor: "#FFFFFF22" }]}
+                  onPress={() => Share.share({
+                    message: `Join K&S Solar Energy app and use my referral code ${user.referralCode} when registering!`,
+                    title: "Join K&S Solar Energy",
+                  })}
+                  activeOpacity={0.8}
+                >
+                  <Feather name="share-2" size={14} color="#FFFFFF" />
+                  <Text style={styles.referralBtnText}>Share</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
           {/* Edit Profile */}
           <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.sectionHeader}>
@@ -454,6 +498,16 @@ const styles = StyleSheet.create({
   },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  referralCard: { borderRadius: 18, padding: 18, gap: 12, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 5 },
+  referralCardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  referralIconWrap: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  referralCardTitle: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  referralCardSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  referralCodeBox: { borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  referralCode: { color: "#FFFFFF", fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: 7 },
+  referralBtnRow: { flexDirection: "row", gap: 10 },
+  referralBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11, borderRadius: 12 },
+  referralBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
   body: { padding: 16, gap: 16 },
   section: {
     borderRadius: 18,
