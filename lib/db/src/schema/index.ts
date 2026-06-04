@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   status: text("status").notNull().default("pending"),
   role: text("role").notNull().default("customer"),
   specialty: text("specialty"),
+  pushToken: text("push_token"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

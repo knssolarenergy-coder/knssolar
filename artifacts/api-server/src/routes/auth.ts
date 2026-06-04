@@ -445,4 +445,20 @@ router.patch("/admin/users/:id/status", requireAuth, async (req, res) => {
   }
 });
 
+// Save Expo push token for the authenticated user
+router.post("/auth/push-token", requireAuth, async (req, res) => {
+  try {
+    const { pushToken } = req.body;
+    if (!pushToken || typeof pushToken !== "string") {
+      res.status(400).json({ error: "pushToken is required" });
+      return;
+    }
+    await db.update(users).set({ pushToken: String(pushToken) }).where(eq(users.id, req.auth!.userId));
+    res.json({ ok: true });
+  } catch (err) {
+    req.log.error({ err }, "Save push token failed");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;

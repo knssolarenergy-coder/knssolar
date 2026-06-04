@@ -2,6 +2,7 @@ import { and, eq, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db, complaints, users } from "@workspace/db";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import { notifyUser, complaintEmailHtml } from "../lib/notifications.js";
 
 const router = Router();
 
@@ -84,6 +85,15 @@ router.post("/complaints", requireAuth, async (req, res) => {
     }).returning();
 
     res.status(201).json(complaint);
+
+    // Non-blocking: send confirmation email + push notification
+    notifyUser(req.auth!.userId, {
+      emailSubject: "Complaint Received – K&S Solar Energy",
+      emailHtml: complaintEmailHtml(complaint.customerName ?? "Customer", complaint.subject, "submitted"),
+      pushTitle: "Complaint Received",
+      pushBody: `Your complaint about ${complaint.subject} has been received.`,
+      pushData: { type: "complaint", id: complaint.id },
+    }).catch((err) => req.log.warn({ err }, "Complaint notification failed"));
   } catch (err) {
     req.log.error({ err }, "Failed to create complaint");
     res.status(500).json({ error: "Internal server error" });
@@ -159,26 +169,38 @@ router.patch("/complaints/:id", requireAuth, async (req, res) => {
         res.status(400).json({ error: "Technicians can only set status to in_progress or resolved" });
         return;
       }
-      // Technicians may only update status, nothing else
       const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
+      const statusChanged = existing.status !== String(status);
       const [updated] = await db.update(complaints)
         .set({
           status: String(status),
-          statusHistory: existing.status !== String(status)
+          statusHistory: statusChanged
             ? [...history, { status: String(status), changedAt: new Date().toISOString() }]
             : history,
         })
         .where(eq(complaints.id, String(req.params.id)))
         .returning();
       res.json(updated);
+
+      // Non-blocking: notify customer of status change
+      if (statusChanged && updated.userId) {
+        notifyUser(updated.userId, {
+          emailSubject: "Complaint Update – K&S Solar Energy",
+          emailHtml: complaintEmailHtml(updated.customerName ?? "Customer", updated.subject, updated.status),
+          pushTitle: updated.status === "resolved" ? "Complaint Resolved ✓" : "Complaint Update",
+          pushBody: `Your complaint about ${updated.subject} is now ${updated.status}.`,
+          pushData: { type: "complaint", id: updated.id, status: updated.status },
+        }).catch((err) => req.log.warn({ err }, "Complaint status notification failed"));
+      }
       return;
     }
 
     // Admin path — full update
     const updates: Record<string, unknown> = {};
+    const statusChanged = status !== undefined && existing.status !== String(status);
     if (status !== undefined) {
       updates.status = String(status);
-      if (existing.status !== String(status)) {
+      if (statusChanged) {
         const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
         updates.statusHistory = [
           ...history,
@@ -217,6 +239,17 @@ router.patch("/complaints/:id", requireAuth, async (req, res) => {
       .returning();
 
     res.json(updated);
+
+    // Non-blocking: notify customer of status change
+    if (statusChanged && updated.userId) {
+      notifyUser(updated.userId, {
+        emailSubject: "Complaint Update – K&S Solar Energy",
+        emailHtml: complaintEmailHtml(updated.customerName ?? "Customer", updated.subject, updated.status),
+        pushTitle: updated.status === "resolved" ? "Complaint Resolved ✓" : "Complaint Update",
+        pushBody: `Your complaint about ${updated.subject} is now ${updated.status}.`,
+        pushData: { type: "complaint", id: updated.id, status: updated.status },
+      }).catch((err) => req.log.warn({ err }, "Complaint status notification failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to update complaint");
     res.status(500).json({ error: "Internal server error" });
@@ -242,10 +275,11 @@ router.patch("/complaints/:id/status", requireAuth, requireAdmin, async (req, re
     }
 
     const history = Array.isArray(existing.statusHistory) ? existing.statusHistory : [];
+    const statusChanged = existing.status !== String(status);
     const [complaint] = await db.update(complaints)
       .set({
         status: String(status),
-        statusHistory: existing.status !== String(status)
+        statusHistory: statusChanged
           ? [...history, { status: String(status), changedAt: new Date().toISOString() }]
           : history,
       })
@@ -253,6 +287,17 @@ router.patch("/complaints/:id/status", requireAuth, requireAdmin, async (req, re
       .returning();
 
     res.json(complaint);
+
+    // Non-blocking: notify customer of status change
+    if (statusChanged && complaint.userId) {
+      notifyUser(complaint.userId, {
+        emailSubject: "Complaint Update – K&S Solar Energy",
+        emailHtml: complaintEmailHtml(complaint.customerName ?? "Customer", complaint.subject, complaint.status),
+        pushTitle: complaint.status === "resolved" ? "Complaint Resolved ✓" : "Complaint Update",
+        pushBody: `Your complaint about ${complaint.subject} is now ${complaint.status}.`,
+        pushData: { type: "complaint", id: complaint.id, status: complaint.status },
+      }).catch((err) => req.log.warn({ err }, "Complaint legacy status notification failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to update complaint status");
     res.status(500).json({ error: "Internal server error" });

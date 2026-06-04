@@ -1,7 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { Router } from "express";
-import { db, bookings } from "@workspace/db";
+import { db, bookings, users } from "@workspace/db";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
+import { notifyUser, bookingEmailHtml } from "../lib/notifications.js";
 
 const router = Router();
 
@@ -121,6 +122,20 @@ router.post("/bookings", requireAuth, async (req, res) => {
     }).returning();
 
     res.status(201).json(booking);
+
+    // Non-blocking: send confirmation email + push notification
+    notifyUser(req.auth!.userId, {
+      emailSubject: "Booking Received – K&S Solar Energy",
+      emailHtml: bookingEmailHtml(booking.customerName, "pending", {
+        date: booking.preferredDate,
+        time: booking.preferredTime,
+        panels: `${booking.panelCount} (${booking.panelType})`,
+        address: `${booking.address}, ${booking.city}`,
+      }),
+      pushTitle: "Booking Received ✓",
+      pushBody: `Your panel washing booking for ${booking.preferredDate} has been received.`,
+      pushData: { type: "booking", id: booking.id },
+    }).catch((err) => req.log.warn({ err }, "Booking notification failed"));
   } catch (err) {
     req.log.error({ err }, "Failed to create booking");
     res.status(500).json({ error: "Internal server error" });
@@ -167,6 +182,17 @@ router.patch("/bookings/:id/status", requireAuth, async (req, res) => {
       return;
     }
     res.json(booking);
+
+    // Non-blocking: notify customer of status change
+    if (booking.userId) {
+      notifyUser(booking.userId, {
+        emailSubject: "Booking Update – K&S Solar Energy",
+        emailHtml: bookingEmailHtml(booking.customerName, booking.status),
+        pushTitle: `Booking ${booking.status === "confirmed" ? "Confirmed ✓" : booking.status === "completed" ? "Completed ✓" : "Updated"}`,
+        pushBody: `Your panel washing booking status: ${booking.status}.`,
+        pushData: { type: "booking", id: booking.id, status: booking.status },
+      }).catch((err) => req.log.warn({ err }, "Booking status notification failed"));
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to update booking status");
     res.status(500).json({ error: "Internal server error" });

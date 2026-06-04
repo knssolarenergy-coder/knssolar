@@ -9,14 +9,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Platform } from "react-native";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConfirmProvider } from "@/components/ConfirmModal";
+import { registerForPushNotificationsAsync } from "@/hooks/usePushNotifications";
 
 if (Platform.OS === "web") {
   if (typeof window !== "undefined") {
@@ -33,6 +34,26 @@ const queryClient = new QueryClient({
     queries: { retry: 1, staleTime: 30_000 },
   },
 });
+
+const API_BASE =
+  Platform.OS === "web" && typeof window !== "undefined"
+    ? `${window.location.origin}/api`
+    : `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
+
+function PushManager() {
+  const { user, token } = useAuth();
+  const lastUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!user || !token || Platform.OS === "web") return;
+    if (lastUserId.current === user.id) return;
+    lastUserId.current = user.id;
+
+    registerForPushNotificationsAsync(token, API_BASE).catch(() => {});
+  }, [user?.id, token]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -58,6 +79,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <ConfirmProvider>
+                  <PushManager />
                   <Stack screenOptions={{ headerShown: false }}>
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="(auth)" />
