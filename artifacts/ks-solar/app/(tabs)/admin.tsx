@@ -32,6 +32,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -552,6 +553,14 @@ function AdminContent() {
   const [savingContactAddress, setSavingContactAddress] = useState(false);
   const [savingContactHours, setSavingContactHours] = useState(false);
 
+  // Settings state — Referral System
+  const [referralEnabled, setReferralEnabled] = useState(false);
+  const [referralPointsPerRef, setReferralPointsPerRef] = useState("10");
+  const [referralMoneyPerPoint, setReferralMoneyPerPoint] = useState("100");
+  const [savingReferralEnabled, setSavingReferralEnabled] = useState(false);
+  const [savingReferralPoints, setSavingReferralPoints] = useState(false);
+  const [savingReferralMoney, setSavingReferralMoney] = useState(false);
+
   // Admin password change
   const [adminCurrentPass, setAdminCurrentPass] = useState("");
   const [adminNewPass, setAdminNewPass] = useState("");
@@ -681,6 +690,7 @@ function AdminContent() {
         setSavingSocialInstagram(false); setSavingSocialFacebook(false);
         setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
         setSavingSocialYoutube(false); setSavingSocialWebsite(false);
+        setSavingReferralEnabled(false); setSavingReferralPoints(false); setSavingReferralMoney(false);
         refetchSettings();
       },
       onError: () => {
@@ -691,6 +701,7 @@ function AdminContent() {
         setSavingSocialInstagram(false); setSavingSocialFacebook(false);
         setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
         setSavingSocialYoutube(false); setSavingSocialWebsite(false);
+        setSavingReferralEnabled(false); setSavingReferralPoints(false); setSavingReferralMoney(false);
         Alert.alert("Error", "Could not update setting");
       },
     },
@@ -779,6 +790,9 @@ function AdminContent() {
       setSocialLinkedin(settingsData.find((s) => s.key === "social_linkedin")?.value ?? "");
       setSocialYoutube(settingsData.find((s) => s.key === "social_youtube")?.value ?? "");
       setSocialWebsite(settingsData.find((s) => s.key === "social_website")?.value ?? "");
+      setReferralEnabled(settingsData.find((s) => s.key === "referral_enabled")?.value === "true");
+      setReferralPointsPerRef(settingsData.find((s) => s.key === "referral_points_per_referral")?.value ?? "10");
+      setReferralMoneyPerPoint(settingsData.find((s) => s.key === "referral_money_per_point")?.value ?? "100");
     }
   }, [settingsData]);
 
@@ -1937,6 +1951,93 @@ function AdminContent() {
                 <TouchableOpacity
                   style={[styles.saveBtn, { backgroundColor: colors.primary }]}
                   onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() } }); }}
+                  disabled={saving}
+                  activeOpacity={0.85}
+                >
+                  {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                    <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save {label}</Text></>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
+          {/* Referral System */}
+          <Text style={[styles.settingsSection, { color: "#10B981", marginTop: 8 }]}>Referral System</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Customers earn points when friends register using their code. Set the value per point to define cashback.
+          </Text>
+
+          {/* Toggle ON/OFF */}
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border, alignItems: "center" }]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: "#10B98118" }]}>
+              <Feather name="gift" size={18} color="#10B981" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.settingLabel, { color: colors.foreground }]}>Referral System</Text>
+              <Text style={[styles.settingsHint, { color: colors.mutedForeground, marginBottom: 0 }]}>
+                {referralEnabled ? "System is ON — customers can earn points" : "System is OFF — no points awarded"}
+              </Text>
+            </View>
+            {savingReferralEnabled ? (
+              <ActivityIndicator size="small" color="#10B981" />
+            ) : (
+              <Switch
+                value={referralEnabled}
+                onValueChange={(val) => {
+                  setReferralEnabled(val);
+                  setSavingReferralEnabled(true);
+                  updateSetting({ key: "referral_enabled", data: { value: val ? "true" : "false" } });
+                }}
+                trackColor={{ false: colors.border, true: "#10B981" }}
+                thumbColor="#FFFFFF"
+              />
+            )}
+          </View>
+
+          {/* Points per referral + Money per point */}
+          {[
+            {
+              key: "referral_points_per_referral",
+              label: "Points Per Referral",
+              icon: "star" as const,
+              val: referralPointsPerRef,
+              setVal: setReferralPointsPerRef,
+              saving: savingReferralPoints,
+              setSaving: setSavingReferralPoints,
+              hint: "Points awarded to referrer when someone registers with their code",
+              kbd: "number-pad" as const,
+            },
+            {
+              key: "referral_money_per_point",
+              label: "PKR Per Point",
+              icon: "dollar-sign" as const,
+              val: referralMoneyPerPoint,
+              setVal: setReferralMoneyPerPoint,
+              saving: savingReferralMoney,
+              setSaving: setSavingReferralMoney,
+              hint: "How many PKR each point is worth (shown to customers as their balance)",
+              kbd: "number-pad" as const,
+            },
+          ].map(({ key, label, icon, val, setVal, saving, setSaving, hint, kbd }) => (
+            <View key={key} style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.settingIconWrap, { backgroundColor: "#10B98118" }]}>
+                <Feather name={icon} size={18} color="#10B981" />
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+                <Text style={[styles.settingsHint, { color: colors.mutedForeground, marginBottom: 0 }]}>{hint}</Text>
+                <TextInput
+                  style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  value={val}
+                  onChangeText={setVal}
+                  keyboardType={kbd}
+                  placeholder="e.g. 10"
+                  placeholderTextColor={colors.mutedForeground}
+                />
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: "#10B981" }]}
+                  onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() || "0" } }); }}
                   disabled={saving}
                   activeOpacity={0.85}
                 >

@@ -27,7 +27,8 @@ export const RegisterBody = zod.object({
   "name": zod.string(),
   "email": zod.string().email(),
   "phone": zod.string(),
-  "password": zod.string().min(registerBodyPasswordMin)
+  "password": zod.string().min(registerBodyPasswordMin),
+  "referralCode": zod.string().optional().describe('Optional referral code from an existing user')
 })
 
 
@@ -868,5 +869,34 @@ export const SendAdminReplyParams = zod.object({
 export const SendAdminReplyBody = zod.object({
   "message": zod.string()
 })
+
+
+/**
+ * @summary Get my referral code, points, and balance
+ */
+export const GetReferralStatsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "code": zod.string().nullable(),
+  "points": zod.number(),
+  "balance": zod.number(),
+  "referralCount": zod.number()
+})
+
+
+/**
+ * @summary List all referrals (admin only)
+ */
+export const GetAdminReferralsResponseItem = zod.object({
+  "id": zod.string(),
+  "pointsAwarded": zod.number(),
+  "createdAt": zod.string(),
+  "referrerId": zod.string(),
+  "referredId": zod.string(),
+  "referrerName": zod.string(),
+  "referrerEmail": zod.string(),
+  "referredName": zod.string(),
+  "referredEmail": zod.string()
+})
+export const GetAdminReferralsResponse = zod.array(GetAdminReferralsResponseItem)
 
 

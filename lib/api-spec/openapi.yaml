@@ -28,6 +28,8 @@ tags:
     description: Solar installation quotation requests
   - name: warranties
     description: Customer warranty tracking
+  - name: referral
+    description: Referral system
 
 paths:
   /healthz:
@@ -998,6 +1000,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/ChatMessage"
 
+  /referral/my-stats:
+    get:
+      operationId: getReferralStats
+      tags: [referral]
+      summary: Get my referral code, points, and balance
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Referral stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralStats"
+
+  /admin/referrals:
+    get:
+      operationId: getAdminReferrals
+      tags: [referral]
+      summary: List all referrals (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of referrals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminReferral"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1027,6 +1061,9 @@ components:
         password:
           type: string
           minLength: 6
+        referralCode:
+          type: string
+          description: Optional referral code from an existing user
       required:
         - name
         - email
@@ -1754,3 +1791,56 @@ components:
         notes:
           type: string
           nullable: true
+
+    ReferralStats:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        code:
+          type: string
+          nullable: true
+        points:
+          type: integer
+        balance:
+          type: integer
+        referralCount:
+          type: integer
+      required:
+        - enabled
+        - code
+        - points
+        - balance
+        - referralCount
+
+    AdminReferral:
+      type: object
+      properties:
+        id:
+          type: string
+        pointsAwarded:
+          type: integer
+        createdAt:
+          type: string
+        referrerId:
+          type: string
+        referredId:
+          type: string
+        referrerName:
+          type: string
+        referrerEmail:
+          type: string
+        referredName:
+          type: string
+        referredEmail:
+          type: string
+      required:
+        - id
+        - pointsAwarded
+        - createdAt
+        - referrerId
+        - referredId
+        - referrerName
+        - referrerEmail
+        - referredName
+        - referredEmail

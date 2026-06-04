@@ -1,13 +1,16 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
-import { getGetBookingStatsQueryKey, getGetWarrantiesQueryKey, useGetBookingStats, useGetSettings, useGetWarranties, useUpdateMe } from "@workspace/api-client-react";
+import { getGetBookingStatsQueryKey, getGetReferralStatsQueryKey, getGetWarrantiesQueryKey, useGetBookingStats, useGetReferralStats, useGetSettings, useGetWarranties, useUpdateMe } from "@workspace/api-client-react";
+import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  Alert,
   FlatList,
   Linking,
   Modal,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -44,6 +47,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const { data: stats } = useGetBookingStats({ query: { queryKey: getGetBookingStatsQueryKey(), enabled: !!user && !user.isAdmin } });
+  const { data: referralData } = useGetReferralStats({ query: { queryKey: getGetReferralStatsQueryKey(), enabled: !!user && !user.isAdmin } });
   const { data: settings } = useGetSettings();
   const { data: warranties } = useGetWarranties(undefined, {
     query: { queryKey: getGetWarrantiesQueryKey(), enabled: !!user && !user.isAdmin },
@@ -298,6 +302,69 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
+        {/* Referral Card — visible to logged-in customers when referral system is enabled */}
+        {user && !user.isAdmin && referralData?.enabled && referralData.code && (
+          <View style={[styles.referralCard, { backgroundColor: "#0F766E" }]}>
+            <View style={styles.referralTop}>
+              <View style={[styles.referralIconWrap, { backgroundColor: "#FFFFFF18" }]}>
+                <Feather name="gift" size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.referralTitle}>Referral Program</Text>
+                <Text style={styles.referralSub}>Share your code — earn bonus points</Text>
+              </View>
+            </View>
+
+            <View style={[styles.referralCodeBox, { backgroundColor: "#FFFFFF14" }]}>
+              <Text style={styles.referralCodeLabel}>Your Code</Text>
+              <Text style={styles.referralCode}>{referralData.code}</Text>
+            </View>
+
+            <View style={styles.referralStatsRow}>
+              <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                <Feather name="star" size={14} color="#FCD34D" />
+                <Text style={styles.referralStatNum}>{referralData.points}</Text>
+                <Text style={styles.referralStatLabel}>Points</Text>
+              </View>
+              <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                <Feather name="users" size={14} color="#6EE7B7" />
+                <Text style={styles.referralStatNum}>{referralData.referralCount}</Text>
+                <Text style={styles.referralStatLabel}>Referrals</Text>
+              </View>
+              <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
+                <Feather name="dollar-sign" size={14} color="#FCD34D" />
+                <Text style={styles.referralStatNum}>PKR {referralData.balance}</Text>
+                <Text style={styles.referralStatLabel}>Balance</Text>
+              </View>
+            </View>
+
+            <View style={styles.referralBtnRow}>
+              <TouchableOpacity
+                style={[styles.referralBtn, { backgroundColor: "#FFFFFF22" }]}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(referralData.code!);
+                  Alert.alert("Copied!", `Referral code ${referralData.code} copied to clipboard.`);
+                }}
+                activeOpacity={0.8}
+              >
+                <Feather name="copy" size={14} color="#FFFFFF" />
+                <Text style={styles.referralBtnText}>Copy Code</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.referralBtn, { backgroundColor: "#FFFFFF22" }]}
+                onPress={() => Share.share({
+                  message: `Join K&S Solar Energy app and use my referral code ${referralData.code} when registering! Download the app from K&S Solar Energy.`,
+                  title: "Join K&S Solar Energy",
+                })}
+                activeOpacity={0.8}
+              >
+                <Feather name="share-2" size={14} color="#FFFFFF" />
+                <Text style={styles.referralBtnText}>Share</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         {/* WhatsApp Support — full width */}
         <TouchableOpacity
           style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
@@ -516,6 +583,22 @@ const styles = StyleSheet.create({
   contactTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
   contactRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   contactText: { color: "#FFFFFFCC", fontSize: 14, fontFamily: "Inter_400Regular" },
+  // Referral card
+  referralCard: { borderRadius: 18, padding: 18, gap: 14, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5 },
+  referralTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  referralIconWrap: { width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  referralTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
+  referralSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular" },
+  referralCodeBox: { borderRadius: 12, padding: 14, alignItems: "center", gap: 4 },
+  referralCodeLabel: { color: "#FFFFFFAA", fontSize: 11, fontFamily: "Inter_500Medium", textTransform: "uppercase", letterSpacing: 1 },
+  referralCode: { color: "#FFFFFF", fontSize: 28, fontFamily: "Inter_700Bold", letterSpacing: 6 },
+  referralStatsRow: { flexDirection: "row", gap: 8 },
+  referralStat: { flex: 1, borderRadius: 10, padding: 10, alignItems: "center", gap: 4 },
+  referralStatNum: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
+  referralStatLabel: { color: "#FFFFFFAA", fontSize: 10, fontFamily: "Inter_400Regular" },
+  referralBtnRow: { flexDirection: "row", gap: 10 },
+  referralBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11, borderRadius: 12 },
+  referralBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
   // City modal
   modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "#00000066" },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: "65%", paddingBottom: Platform.OS === "ios" ? 40 : 24 },

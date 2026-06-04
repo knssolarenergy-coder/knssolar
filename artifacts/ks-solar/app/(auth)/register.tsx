@@ -55,6 +55,7 @@ export default function RegisterScreen() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -89,7 +90,8 @@ export default function RegisterScreen() {
         phone.trim(),
         password,
         isMaster,
-        isMaster ? null : selectedBrand
+        isMaster ? null : selectedBrand,
+        referralCode.trim() || null
       );
       hapticNotify(Haptics.NotificationFeedbackType.Success);
       if (isPending) {
@@ -334,6 +336,32 @@ export default function RegisterScreen() {
                 autoCapitalize="none"
               />
             </View>
+          </View>
+
+          {/* Referral Code — optional */}
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: colors.foreground }]}>Referral Code <Text style={{ color: colors.mutedForeground, fontFamily: "Inter_400Regular" }}>(optional)</Text></Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: referralCode.trim() ? "#10B981" : colors.border }]}>
+              <Feather name="gift" size={16} color={referralCode.trim() ? "#10B981" : colors.mutedForeground} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground }]}
+                value={referralCode}
+                onChangeText={(v) => setReferralCode(v.toUpperCase())}
+                placeholder="Enter referral code e.g. AB3X7Q"
+                placeholderTextColor={colors.mutedForeground}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={8}
+              />
+              {referralCode.trim().length > 0 && (
+                <TouchableOpacity onPress={() => setReferralCode("")} activeOpacity={0.7}>
+                  <Feather name="x-circle" size={16} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text style={[styles.typeHintText, { color: colors.mutedForeground, marginTop: 2 }]}>
+              Got a referral code from a friend? Enter it here to give them bonus points.
+            </Text>
           </View>
 
           <TouchableOpacity

@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("customer"),
   specialty: text("specialty"),
   pushToken: text("push_token"),
+  referralCode: text("referral_code").unique(),
+  referralPoints: integer("referral_points").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -107,6 +109,14 @@ export const passwordResetTokens = pgTable("password_reset_tokens", {
   token: text("token").notNull().unique(),
   expiresAt: timestamp("expires_at").notNull(),
   usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const referrals = pgTable("referrals", {
+  id: text("id").primaryKey(),
+  referrerId: text("referrer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  referredId: text("referred_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  pointsAwarded: integer("points_awarded").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

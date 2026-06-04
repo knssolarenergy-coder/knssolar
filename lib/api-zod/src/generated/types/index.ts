@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminReferral';
 export * from './adminResetPasswordRequest';
 export * from './adminUser';
 export * from './adminUserStatus';
@@ -39,6 +40,7 @@ export * from './quote';
 export * from './quotePropertyType';
 export * from './quoteStatus';
 export * from './quoteSystemType';
+export * from './referralStats';
 export * from './registerPendingResponse';
 export * from './registerRequest';
 export * from './searchWarrantyByInvoiceParams';

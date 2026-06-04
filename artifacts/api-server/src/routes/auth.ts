@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { eq, ne } from "drizzle-orm";
 import { Router } from "express";
 import { Resend } from "resend";
-import { db, users, passwordResetTokens } from "@workspace/db";
+import { db, users, referrals, settings, passwordResetTokens } from "@workspace/db";
 import { signToken } from "../lib/jwt.js";
 import { requireAuth } from "../middleware/auth.js";
 
@@ -13,6 +13,10 @@ const router = Router();
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+}
+
+function generateReferralCode(): string {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
 function sanitizeUser(user: typeof users.$inferSelect) {
@@ -51,7 +55,7 @@ function sanitizeAdminUser(user: typeof users.$inferSelect) {
 // Register — creates a pending account, does NOT issue a token
 router.post("/auth/register", async (req, res) => {
   try {
-    const { name, email, phone, password, isMaster, inverterBrand } = req.body;
+    const { name, email, phone, password, isMaster, inverterBrand, referralCode } = req.body;
 
     if (!name || !email || !phone || !password) {
       res.status(400).json({ error: "All fields are required" });
@@ -71,9 +75,19 @@ router.post("/auth/register", async (req, res) => {
     const masterFlag = isMaster === true || isMaster === "true";
     const brand = masterFlag ? null : (inverterBrand ? String(inverterBrand) : null);
 
+    // Generate unique referral code (retry if collision)
+    let newReferralCode: string;
+    let collision = true;
+    do {
+      newReferralCode = generateReferralCode();
+      const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.referralCode, newReferralCode));
+      collision = !!existing;
+    } while (collision);
+
     const passwordHash = await bcrypt.hash(String(password), 10);
+    const newId = generateId();
     await db.insert(users).values({
-      id: generateId(),
+      id: newId,
       name: String(name),
       email: String(email).toLowerCase(),
       phone: String(phone),
@@ -82,7 +96,38 @@ router.post("/auth/register", async (req, res) => {
       isMaster: masterFlag,
       inverterBrand: brand,
       status: "pending",
+      referralCode: newReferralCode,
     });
+
+    // Process referral if a valid code was supplied
+    if (referralCode && typeof referralCode === "string") {
+      try {
+        const settingsRows = await db.select().from(settings);
+        const referralEnabled = settingsRows.find((s) => s.key === "referral_enabled")?.value === "true";
+
+        if (referralEnabled) {
+          const [referrer] = await db.select().from(users).where(eq(users.referralCode, referralCode.toUpperCase().trim()));
+          if (referrer && referrer.id !== newId) {
+            const pointsPerReferral = parseInt(
+              settingsRows.find((s) => s.key === "referral_points_per_referral")?.value ?? "10"
+            );
+            await db
+              .update(users)
+              .set({ referralPoints: referrer.referralPoints + pointsPerReferral })
+              .where(eq(users.id, referrer.id));
+            await db.insert(referrals).values({
+              id: generateId(),
+              referrerId: referrer.id,
+              referredId: newId,
+              pointsAwarded: pointsPerReferral,
+            });
+            req.log.info({ referrerId: referrer.id, referredId: newId, points: pointsPerReferral }, "Referral points awarded");
+          }
+        }
+      } catch (refErr) {
+        req.log.warn({ refErr }, "Referral processing failed (non-fatal)");
+      }
+    }
 
     res.status(201).json({ message: "Account request submitted. Admin will review and approve your account.", pending: true });
   } catch (err) {

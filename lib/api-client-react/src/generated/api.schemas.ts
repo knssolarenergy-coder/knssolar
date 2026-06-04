@@ -15,6 +15,8 @@ export interface RegisterRequest {
   phone: string;
   /** @minLength 6 */
   password: string;
+  /** Optional referral code from an existing user */
+  referralCode?: string;
 }
 
 export interface LoginRequest {
@@ -499,6 +501,26 @@ export interface UpdateWarrantyRequest {
   /** @minimum 1 */
   durationMonths?: number;
   notes?: string | null;
+}
+
+export interface ReferralStats {
+  enabled: boolean;
+  code: string | null;
+  points: number;
+  balance: number;
+  referralCount: number;
+}
+
+export interface AdminReferral {
+  id: string;
+  pointsAwarded: number;
+  createdAt: string;
+  referrerId: string;
+  referredId: string;
+  referrerName: string;
+  referrerEmail: string;
+  referredName: string;
+  referredEmail: string;
 }
 
 export type SearchWarrantyByInvoiceParams = {

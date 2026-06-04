@@ -38,7 +38,8 @@ interface AuthContextType {
     phone: string,
     password: string,
     isMaster: boolean,
-    inverterBrand: string | null
+    inverterBrand: string | null,
+    referralCode?: string | null
   ) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (data: UpdateProfileData) => Promise<void>;
@@ -139,11 +140,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone: string,
     password: string,
     isMaster: boolean,
-    inverterBrand: string | null
+    inverterBrand: string | null,
+    referralCode?: string | null
   ): Promise<boolean> => {
     const result = await apiPost<{ pending?: boolean; message?: string; token?: string; user?: UserProfile }>(
       "/auth/register",
-      { name, email, phone, password, isMaster, inverterBrand }
+      { name, email, phone, password, isMaster, inverterBrand, ...(referralCode ? { referralCode } : {}) }
     );
     if (result.pending) {
       return true;

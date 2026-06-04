@@ -8,6 +8,7 @@ import chatRouter from "./chat.js";
 import techniciansRouter from "./technicians.js";
 import quotesRouter from "./quotes.js";
 import warrantiesRouter from "./warranties.js";
+import referralRouter from "./referral.js";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(chatRouter);
 router.use(techniciansRouter);
 router.use(quotesRouter);
 router.use(warrantiesRouter);
+router.use(referralRouter);
 
 export default router;

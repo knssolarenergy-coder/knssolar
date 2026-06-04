@@ -12,4 +12,6 @@ export interface RegisterRequest {
   phone: string;
   /** @minLength 6 */
   password: string;
+  /** Optional referral code from an existing user */
+  referralCode?: string;
 }
