@@ -244,7 +244,7 @@ export default function AccountScreen() {
                 </View>
               </View>
 
-              {/* Stats row — points, referrals, balance */}
+              {/* Stats row — points, referrals */}
               <View style={styles.referralStatsRow}>
                 <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
                   <Feather name="star" size={14} color="#FCD34D" />
@@ -256,10 +256,29 @@ export default function AccountScreen() {
                   <Text style={styles.referralStatNum}>{referralData?.referralCount ?? 0}</Text>
                   <Text style={styles.referralStatLabel}>Referrals</Text>
                 </View>
-                <View style={[styles.referralStat, { backgroundColor: "#FFFFFF14" }]}>
-                  <Feather name="dollar-sign" size={14} color="#FCD34D" />
-                  <Text style={styles.referralStatNum}>PKR {referralData?.balance ?? (user.referralPoints ?? 0)}</Text>
-                  <Text style={styles.referralStatLabel}>Balance</Text>
+              </View>
+
+              {/* Balance summary — available vs received */}
+              <View style={styles.referralBalanceRow}>
+                <View style={[styles.referralBalanceBox, { backgroundColor: "#FFFFFF14" }]}>
+                  <View style={styles.referralBalanceTop}>
+                    <Feather name="trending-up" size={13} color="#FCD34D" />
+                    <Text style={styles.referralBalanceSub}>Available Balance</Text>
+                  </View>
+                  <Text style={styles.referralBalanceAmt}>
+                    PKR {referralData?.balance ?? (user.referralPoints ?? 0)}
+                  </Text>
+                  <Text style={styles.referralBalanceHint}>Ready to withdraw</Text>
+                </View>
+                <View style={[styles.referralBalanceBox, { backgroundColor: "#FFFFFF14" }]}>
+                  <View style={styles.referralBalanceTop}>
+                    <Feather name="check-circle" size={13} color="#6EE7B7" />
+                    <Text style={styles.referralBalanceSub}>Total Received</Text>
+                  </View>
+                  <Text style={styles.referralBalanceAmt}>
+                    PKR {(myPayments ?? []).filter(p => p.status === "paid").reduce((s, p) => s + p.amountPkr, 0)}
+                  </Text>
+                  <Text style={styles.referralBalanceHint}>All-time earnings</Text>
                 </View>
               </View>
 
@@ -344,45 +363,108 @@ export default function AccountScreen() {
             </View>
           )}
 
-          {/* Payment History */}
-          {!user.isAdmin && myPayments && myPayments.length > 0 && (
+          {/* Payment History — always visible for non-admin */}
+          {!user.isAdmin && (
             <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.sectionHeader}>
                 <View style={[styles.sectionIcon, { backgroundColor: "#10B98118" }]}>
                   <Feather name="credit-card" size={16} color="#10B981" />
                 </View>
-                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Payment History</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Received History</Text>
+                  <Text style={[styles.sectionSubtitle, { color: colors.mutedForeground }]}>
+                    All payment withdrawals
+                  </Text>
+                </View>
               </View>
-              <View style={{ gap: 10 }}>
-                {myPayments.map((payment) => {
-                  const statusColor = payment.status === "pending" ? "#F59E0B" : payment.status === "paid" ? "#10B981" : "#EF4444";
-                  return (
-                    <View
-                      key={payment.id}
-                      style={{ backgroundColor: colors.muted, borderRadius: 12, padding: 14, gap: 6 }}
-                    >
-                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                        <Text style={{ color: colors.foreground, fontSize: 16, fontFamily: "Inter_700Bold" }}>
-                          PKR {payment.amountPkr}
-                        </Text>
-                        <View style={{ backgroundColor: statusColor + "22", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 }}>
-                          <Text style={{ color: statusColor, fontSize: 11, fontFamily: "Inter_700Bold", textTransform: "uppercase" }}>
-                            {payment.status}
+
+              {/* Summary bar */}
+              {myPayments && myPayments.length > 0 && (
+                <View style={[styles.paymentSummaryBar, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                  <View style={styles.paymentSummaryItem}>
+                    <Text style={[styles.paymentSummaryVal, { color: "#10B981" }]}>
+                      PKR {myPayments.filter(p => p.status === "paid").reduce((s, p) => s + p.amountPkr, 0)}
+                    </Text>
+                    <Text style={[styles.paymentSummaryLbl, { color: colors.mutedForeground }]}>Total Received</Text>
+                  </View>
+                  <View style={[styles.paymentSummarySep, { backgroundColor: colors.border }]} />
+                  <View style={styles.paymentSummaryItem}>
+                    <Text style={[styles.paymentSummaryVal, { color: "#F59E0B" }]}>
+                      PKR {myPayments.filter(p => p.status === "pending").reduce((s, p) => s + p.amountPkr, 0)}
+                    </Text>
+                    <Text style={[styles.paymentSummaryLbl, { color: colors.mutedForeground }]}>Pending</Text>
+                  </View>
+                  <View style={[styles.paymentSummarySep, { backgroundColor: colors.border }]} />
+                  <View style={styles.paymentSummaryItem}>
+                    <Text style={[styles.paymentSummaryVal, { color: colors.foreground }]}>
+                      {myPayments.length}
+                    </Text>
+                    <Text style={[styles.paymentSummaryLbl, { color: colors.mutedForeground }]}>Requests</Text>
+                  </View>
+                </View>
+              )}
+
+              {/* Payment list */}
+              {!myPayments || myPayments.length === 0 ? (
+                <View style={styles.paymentEmpty}>
+                  <Feather name="inbox" size={32} color={colors.mutedForeground} />
+                  <Text style={[styles.paymentEmptyTitle, { color: colors.foreground }]}>No payments yet</Text>
+                  <Text style={[styles.paymentEmptyMsg, { color: colors.mutedForeground }]}>
+                    Earn points by referring friends, then withdraw your balance here.
+                  </Text>
+                </View>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {myPayments.map((payment) => {
+                    const isPaid = payment.status === "paid";
+                    const isPending = payment.status === "pending";
+                    const statusColor = isPending ? "#F59E0B" : isPaid ? "#10B981" : "#EF4444";
+                    const statusLabel = isPaid ? "Received" : isPending ? "Pending" : "Rejected";
+                    return (
+                      <View
+                        key={payment.id}
+                        style={[styles.paymentRow, { backgroundColor: colors.muted, borderLeftColor: statusColor }]}
+                      >
+                        {/* Icon */}
+                        <View style={[styles.paymentIcon, { backgroundColor: statusColor + "20" }]}>
+                          <Feather
+                            name={isPaid ? "check-circle" : isPending ? "clock" : "x-circle"}
+                            size={18}
+                            color={statusColor}
+                          />
+                        </View>
+
+                        {/* Details */}
+                        <View style={{ flex: 1, gap: 3 }}>
+                          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                            <Text style={{ color: colors.foreground, fontSize: 16, fontFamily: "Inter_700Bold" }}>
+                              PKR {payment.amountPkr.toLocaleString()}
+                            </Text>
+                            <View style={{ backgroundColor: statusColor + "22", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20 }}>
+                              <Text style={{ color: statusColor, fontSize: 11, fontFamily: "Inter_700Bold" }}>
+                                {statusLabel}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>
+                            {payment.pointsUsed} points redeemed · {new Date(payment.createdAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
                           </Text>
+                          {isPaid && payment.paidAt && (
+                            <Text style={{ color: "#10B981", fontSize: 12, fontFamily: "Inter_600SemiBold" }}>
+                              ✓ Paid on {new Date(payment.paidAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                            </Text>
+                          )}
+                          {payment.adminNote ? (
+                            <Text style={{ color: statusColor, fontSize: 12, fontFamily: "Inter_400Regular" }}>
+                              Note: {payment.adminNote}
+                            </Text>
+                          ) : null}
                         </View>
                       </View>
-                      <Text style={{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }}>
-                        {payment.pointsUsed} points · {new Date(payment.createdAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
-                      </Text>
-                      {payment.adminNote ? (
-                        <Text style={{ color: statusColor, fontSize: 12, fontFamily: "Inter_400Regular" }}>
-                          Note: {payment.adminNote}
-                        </Text>
-                      ) : null}
-                    </View>
-                  );
-                })}
-              </View>
+                    );
+                  })}
+                </View>
+              )}
             </View>
           )}
 
@@ -761,6 +843,22 @@ const styles = StyleSheet.create({
   referralBtnRow: { flexDirection: "row", gap: 10 },
   referralBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11, borderRadius: 12 },
   referralBtnText: { color: "#FFFFFF", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  referralBalanceRow: { flexDirection: "row", gap: 8 },
+  referralBalanceBox: { flex: 1, borderRadius: 12, padding: 12, gap: 4 },
+  referralBalanceTop: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 2 },
+  referralBalanceSub: { color: "#FFFFFFBB", fontSize: 11, fontFamily: "Inter_500Medium" },
+  referralBalanceAmt: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
+  referralBalanceHint: { color: "#FFFFFF88", fontSize: 10, fontFamily: "Inter_400Regular" },
+  paymentSummaryBar: { flexDirection: "row", borderRadius: 12, borderWidth: 1, padding: 12, gap: 0 },
+  paymentSummaryItem: { flex: 1, alignItems: "center", gap: 3 },
+  paymentSummaryVal: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  paymentSummaryLbl: { fontSize: 10, fontFamily: "Inter_400Regular" },
+  paymentSummarySep: { width: 1, marginVertical: 4, marginHorizontal: 8 },
+  paymentEmpty: { alignItems: "center", paddingVertical: 28, gap: 10 },
+  paymentEmptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  paymentEmptyMsg: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, paddingHorizontal: 10 },
+  paymentRow: { flexDirection: "row", gap: 12, borderRadius: 12, padding: 14, borderLeftWidth: 3, alignItems: "flex-start" },
+  paymentIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   body: { padding: 16, gap: 16 },
   section: {
     borderRadius: 18,
