@@ -104,6 +104,11 @@ router.post("/auth/register", async (req, res) => {
 
     const passwordHash = await bcrypt.hash(String(password), 10);
     const newId = generateId();
+    // Store referral code used (points awarded on admin approval, not at registration)
+    const usedReferralCode = referralCode && typeof referralCode === "string"
+      ? referralCode.toUpperCase().trim()
+      : null;
+
     await db.insert(users).values({
       id: newId,
       name: String(name),
@@ -115,37 +120,8 @@ router.post("/auth/register", async (req, res) => {
       inverterBrand: brand,
       status: "pending",
       referralCode: newReferralCode,
+      referredByCode: usedReferralCode,
     });
-
-    // Process referral if a valid code was supplied
-    if (referralCode && typeof referralCode === "string") {
-      try {
-        const settingsRows = await db.select().from(settings);
-        const referralEnabled = settingsRows.find((s) => s.key === "referral_enabled")?.value === "true";
-
-        if (referralEnabled) {
-          const [referrer] = await db.select().from(users).where(eq(users.referralCode, referralCode.toUpperCase().trim()));
-          if (referrer && referrer.id !== newId) {
-            const pointsPerReferral = parseInt(
-              settingsRows.find((s) => s.key === "referral_points_per_referral")?.value ?? "10"
-            );
-            await db
-              .update(users)
-              .set({ referralPoints: referrer.referralPoints + pointsPerReferral })
-              .where(eq(users.id, referrer.id));
-            await db.insert(referrals).values({
-              id: generateId(),
-              referrerId: referrer.id,
-              referredId: newId,
-              pointsAwarded: pointsPerReferral,
-            });
-            req.log.info({ referrerId: referrer.id, referredId: newId, points: pointsPerReferral }, "Referral points awarded");
-          }
-        }
-      } catch (refErr) {
-        req.log.warn({ refErr }, "Referral processing failed (non-fatal)");
-      }
-    }
 
     res.status(201).json({ message: "Account request submitted. Admin will review and approve your account.", pending: true });
   } catch (err) {
@@ -507,6 +483,50 @@ router.patch("/admin/users/:id/status", requireAuth, async (req, res) => {
     if (!updated) {
       res.status(404).json({ error: "User not found" });
       return;
+    }
+
+    // Award referral points when a user is approved for the first time
+    if (String(status) === "approved" && updated.referredByCode) {
+      try {
+        const settingsRows = await db.select().from(settings);
+        const referralEnabled = settingsRows.find((s) => s.key === "referral_enabled")?.value === "true";
+        if (referralEnabled) {
+          // Check not already awarded (no duplicate referral record)
+          const [existing] = await db
+            .select({ id: referrals.id })
+            .from(referrals)
+            .where(eq(referrals.referredId, updated.id));
+
+          if (!existing) {
+            const [referrer] = await db
+              .select()
+              .from(users)
+              .where(eq(users.referralCode, updated.referredByCode));
+
+            if (referrer && referrer.id !== updated.id) {
+              const pointsPerReferral = parseInt(
+                settingsRows.find((s) => s.key === "referral_points_per_referral")?.value ?? "10"
+              );
+              await db
+                .update(users)
+                .set({ referralPoints: referrer.referralPoints + pointsPerReferral })
+                .where(eq(users.id, referrer.id));
+              await db.insert(referrals).values({
+                id: generateId(),
+                referrerId: referrer.id,
+                referredId: updated.id,
+                pointsAwarded: pointsPerReferral,
+              });
+              req.log.info(
+                { referrerId: referrer.id, referredId: updated.id, points: pointsPerReferral },
+                "Referral points awarded on approval"
+              );
+            }
+          }
+        }
+      } catch (refErr) {
+        req.log.warn({ refErr }, "Referral award on approval failed (non-fatal)");
+      }
     }
 
     res.json(sanitizeAdminUser(updated));

@@ -64,6 +64,9 @@ async function seedSettings() {
     { key: "social_linkedin", value: "" },
     { key: "social_youtube", value: "" },
     { key: "social_website", value: "" },
+    { key: "referral_enabled", value: "true" },
+    { key: "referral_points_per_referral", value: "10" },
+    { key: "referral_pkr_per_point", value: "1" },
   ];
   try {
     for (const row of defaults) {
