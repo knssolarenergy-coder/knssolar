@@ -134,6 +134,114 @@ export default function HomeScreen() {
     },
   ];
 
+  // ── Technician Home (simplified dashboard) ──
+  if (user?.role === "technician") {
+    return (
+      <ScrollView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        contentContainerStyle={{ paddingBottom: bottomPad + 100 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Hero */}
+        <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: "#1E3A5F" }]}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.logoRow}>
+              <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
+                <Feather name="sun" size={26} color="#FFFFFF" />
+              </View>
+              <View>
+                <Text style={styles.brandName}>K&S Solar Energy</Text>
+                <Text style={styles.brandTagline}>Technician Portal</Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              style={[styles.logoutBtn, { backgroundColor: "#FFFFFF18" }]}
+              onPress={logout}
+              activeOpacity={0.7}
+            >
+              <Feather name="log-out" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.welcomeBox, { backgroundColor: "#FFFFFF12" }]}>
+            <Feather name="tool" size={15} color="#FFFFFF99" />
+            <Text style={styles.welcomeText}>
+              Welcome back, <Text style={styles.welcomeName}>{user.name}</Text> 🔧
+            </Text>
+          </View>
+        </View>
+
+        <View style={{ paddingHorizontal: 16, paddingTop: 18, gap: 12 }}>
+          {/* My Jobs quick access */}
+          <TouchableOpacity
+            style={[styles.serviceFullCard, { backgroundColor: "#1E3A5F" }]}
+            onPress={() => router.push("/(tabs)/technician")}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+              <Feather name="briefcase" size={26} color="#FFFFFF" />
+            </View>
+            <View style={styles.serviceFullText}>
+              <Text style={styles.serviceCardTitle}>My Jobs</Text>
+              <Text style={styles.serviceCardSub}>View and manage your assigned bookings & complaints</Text>
+            </View>
+            <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+
+          {/* WhatsApp Support */}
+          <TouchableOpacity
+            style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
+            onPress={() => openWhatsApp(supportPhone, "Hi K&S Solar Energy, I need support.")}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
+              <Feather name="message-circle" size={26} color="#FFFFFF" />
+            </View>
+            <View style={styles.serviceFullText}>
+              <Text style={styles.serviceCardTitle}>WhatsApp Support</Text>
+              <Text style={styles.serviceCardSub}>Contact admin or office via WhatsApp</Text>
+            </View>
+            <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Social Links */}
+        {socialLinks.length > 0 && (
+          <View style={[styles.socialCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 14 }]}>Follow Us</Text>
+            <View style={styles.socialGrid}>
+              {socialLinks.map((s) => (
+                <TouchableOpacity
+                  key={s.key}
+                  style={[styles.socialBtn, { backgroundColor: s.color + "15", borderColor: s.color + "44" }]}
+                  onPress={() => Linking.openURL(s.url).catch(() => {})}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.socialBtnIcon, { backgroundColor: s.color }]}>
+                    <FontAwesome5 name={s.icon} size={16} color="#FFFFFF" />
+                  </View>
+                  <Text style={[styles.socialBtnLabel, { color: colors.foreground }]}>{s.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Contact */}
+        {contactRows.length > 0 && (
+          <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
+            <Text style={styles.contactTitle}>Contact Us</Text>
+            {contactRows.map((c) => (
+              <View key={c.text} style={styles.contactRow}>
+                <Feather name={c.icon} size={15} color="#FFFFFF88" />
+                <Text style={styles.contactText}>{c.text}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
+
   return (
     <>
     <ScrollView
