@@ -979,3 +979,99 @@ export const UpdatePaymentRequestResponse = zod.object({
 })
 
 
+/**
+ * @summary List sites (admin=all, technician=assigned only)
+ */
+export const GetSitesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "clientName": zod.string(),
+  "clientPhone": zod.string(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "technicianIds": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+})
+export const GetSitesResponse = zod.array(GetSitesResponseItem)
+
+
+/**
+ * @summary Create a new working site (admin only)
+ */
+export const CreateSiteBody = zod.object({
+  "name": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "clientName": zod.string(),
+  "clientPhone": zod.string(),
+  "notes": zod.string().optional(),
+  "technicianIds": zod.array(zod.string()).optional()
+})
+
+
+/**
+ * @summary Update site status or details (admin only)
+ */
+export const UpdateSiteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateSiteBody = zod.object({
+  "name": zod.string().optional(),
+  "address": zod.string().optional(),
+  "city": zod.string().optional(),
+  "clientName": zod.string().optional(),
+  "clientPhone": zod.string().optional(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'cancelled']).optional()
+})
+
+export const UpdateSiteResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "clientName": zod.string(),
+  "clientPhone": zod.string(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "technicianIds": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a site (admin only)
+ */
+export const DeleteSiteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * @summary Assign technicians to a site (admin only)
+ */
+export const AssignSiteTechniciansParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AssignSiteTechniciansBody = zod.object({
+  "technicianIds": zod.array(zod.string())
+})
+
+export const AssignSiteTechniciansResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "clientName": zod.string(),
+  "clientPhone": zod.string(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "technicianIds": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+})
+
+

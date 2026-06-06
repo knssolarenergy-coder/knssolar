@@ -24,6 +24,7 @@ import type {
   AdminReferral,
   AdminResetPasswordRequest,
   AdminUser,
+  AssignSiteTechniciansRequest,
   AssignTechniciansRequest,
   AuthResponse,
   Booking,
@@ -35,6 +36,7 @@ import type {
   CreateBookingRequest,
   CreateComplaintRequest,
   CreateQuoteRequest,
+  CreateSiteRequest,
   CreateTechnicianRequest,
   CreateWarrantyRequest,
   GetAdminPaymentRequestsParams,
@@ -51,6 +53,7 @@ import type {
   SearchWarrantyByInvoiceParams,
   SendMessageRequest,
   Setting,
+  Site,
   SuccessResponse,
   Technician,
   UpdateComplaintRequest,
@@ -58,6 +61,7 @@ import type {
   UpdateProfileRequest,
   UpdateQuoteRequest,
   UpdateSettingRequest,
+  UpdateSiteRequest,
   UpdateStatusRequest,
   UpdateTechnicianRequest,
   UpdateWarrantyRequest,
@@ -3640,5 +3644,367 @@ export const useUpdatePaymentRequest = <TError = ErrorType<UpdatePaymentRequest4
         TContext
       > => {
       return useMutation(getUpdatePaymentRequestMutationOptions(options));
+    }
+
+export const getGetSitesUrl = () => {
+
+
+
+
+  return `/api/sites`
+}
+
+/**
+ * @summary List sites (admin=all, technician=assigned only)
+ */
+export const getSites = async ( options?: RequestInit): Promise<Site[]> => {
+
+  return customFetch<Site[]>(getGetSitesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSitesQueryKey = () => {
+    return [
+    `/api/sites`
+    ] as const;
+    }
+
+
+export const getGetSitesQueryOptions = <TData = Awaited<ReturnType<typeof getSites>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSitesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSites>>> = ({ signal }) => getSites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSites>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSitesQueryResult = NonNullable<Awaited<ReturnType<typeof getSites>>>
+export type GetSitesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List sites (admin=all, technician=assigned only)
+ */
+
+export function useGetSites<TData = Awaited<ReturnType<typeof getSites>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSitesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSiteUrl = () => {
+
+
+
+
+  return `/api/sites`
+}
+
+/**
+ * @summary Create a new working site (admin only)
+ */
+export const createSite = async (createSiteRequest: CreateSiteRequest, options?: RequestInit): Promise<Site> => {
+
+  return customFetch<Site>(getCreateSiteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSiteRequest,)
+  }
+);}
+
+
+
+
+export const getCreateSiteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSite>>, TError,{data: BodyType<CreateSiteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSite>>, TError,{data: BodyType<CreateSiteRequest>}, TContext> => {
+
+const mutationKey = ['createSite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSite>>, {data: BodyType<CreateSiteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSiteMutationResult = NonNullable<Awaited<ReturnType<typeof createSite>>>
+    export type CreateSiteMutationBody = BodyType<CreateSiteRequest>
+    export type CreateSiteMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a new working site (admin only)
+ */
+export const useCreateSite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSite>>, TError,{data: BodyType<CreateSiteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSite>>,
+        TError,
+        {data: BodyType<CreateSiteRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateSiteMutationOptions(options));
+    }
+
+export const getUpdateSiteUrl = (id: string,) => {
+
+
+
+
+  return `/api/sites/${id}`
+}
+
+/**
+ * @summary Update site status or details (admin only)
+ */
+export const updateSite = async (id: string,
+    updateSiteRequest: UpdateSiteRequest, options?: RequestInit): Promise<Site> => {
+
+  return customFetch<Site>(getUpdateSiteUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateSiteRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateSiteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSite>>, TError,{id: string;data: BodyType<UpdateSiteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSite>>, TError,{id: string;data: BodyType<UpdateSiteRequest>}, TContext> => {
+
+const mutationKey = ['updateSite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSite>>, {id: string;data: BodyType<UpdateSiteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSite(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSiteMutationResult = NonNullable<Awaited<ReturnType<typeof updateSite>>>
+    export type UpdateSiteMutationBody = BodyType<UpdateSiteRequest>
+    export type UpdateSiteMutationError = ErrorType<void>
+
+    /**
+ * @summary Update site status or details (admin only)
+ */
+export const useUpdateSite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSite>>, TError,{id: string;data: BodyType<UpdateSiteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSite>>,
+        TError,
+        {id: string;data: BodyType<UpdateSiteRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateSiteMutationOptions(options));
+    }
+
+export const getDeleteSiteUrl = (id: string,) => {
+
+
+
+
+  return `/api/sites/${id}`
+}
+
+/**
+ * @summary Delete a site (admin only)
+ */
+export const deleteSite = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSiteUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteSiteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSite>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteSite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSite>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSite(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSiteMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSite>>>
+
+    export type DeleteSiteMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a site (admin only)
+ */
+export const useDeleteSite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSite>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteSiteMutationOptions(options));
+    }
+
+export const getAssignSiteTechniciansUrl = (id: string,) => {
+
+
+
+
+  return `/api/sites/${id}/technicians`
+}
+
+/**
+ * @summary Assign technicians to a site (admin only)
+ */
+export const assignSiteTechnicians = async (id: string,
+    assignSiteTechniciansRequest: AssignSiteTechniciansRequest, options?: RequestInit): Promise<Site> => {
+
+  return customFetch<Site>(getAssignSiteTechniciansUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignSiteTechniciansRequest,)
+  }
+);}
+
+
+
+
+export const getAssignSiteTechniciansMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignSiteTechnicians>>, TError,{id: string;data: BodyType<AssignSiteTechniciansRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignSiteTechnicians>>, TError,{id: string;data: BodyType<AssignSiteTechniciansRequest>}, TContext> => {
+
+const mutationKey = ['assignSiteTechnicians'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignSiteTechnicians>>, {id: string;data: BodyType<AssignSiteTechniciansRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignSiteTechnicians(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignSiteTechniciansMutationResult = NonNullable<Awaited<ReturnType<typeof assignSiteTechnicians>>>
+    export type AssignSiteTechniciansMutationBody = BodyType<AssignSiteTechniciansRequest>
+    export type AssignSiteTechniciansMutationError = ErrorType<void>
+
+    /**
+ * @summary Assign technicians to a site (admin only)
+ */
+export const useAssignSiteTechnicians = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignSiteTechnicians>>, TError,{id: string;data: BodyType<AssignSiteTechniciansRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignSiteTechnicians>>,
+        TError,
+        {id: string;data: BodyType<AssignSiteTechniciansRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignSiteTechniciansMutationOptions(options));
     }
 

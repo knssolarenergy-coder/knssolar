@@ -30,6 +30,8 @@ tags:
     description: Customer warranty tracking
   - name: referral
     description: Referral system
+  - name: sites
+    description: Working sites management (admin)
 
 paths:
   /healthz:
@@ -1134,6 +1136,125 @@ paths:
                     type: string
                 required: [error]
 
+  /sites:
+    get:
+      operationId: getSites
+      tags: [sites]
+      summary: List sites (admin=all, technician=assigned only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sites list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+    post:
+      operationId: createSite
+      tags: [sites]
+      summary: Create a new working site (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSiteRequest"
+      responses:
+        "201":
+          description: Site created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "403":
+          description: Forbidden
+
+  /sites/{id}:
+    patch:
+      operationId: updateSite
+      tags: [sites]
+      summary: Update site status or details (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSiteRequest"
+      responses:
+        "200":
+          description: Site updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSite
+      tags: [sites]
+      summary: Delete a site (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /sites/{id}/technicians:
+    put:
+      operationId: assignSiteTechnicians
+      tags: [sites]
+      summary: Assign technicians to a site (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignSiteTechniciansRequest"
+      responses:
+        "200":
+          description: Technicians assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1623,6 +1744,101 @@ components:
         - technicianId
 
     AssignTechniciansRequest:
+      type: object
+      properties:
+        technicianIds:
+          type: array
+          items:
+            type: string
+      required:
+        - technicianIds
+
+    Site:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        clientName:
+          type: string
+        clientPhone:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, completed, cancelled]
+        technicianIds:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - address
+        - city
+        - clientName
+        - clientPhone
+        - status
+        - technicianIds
+        - createdAt
+
+    CreateSiteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        clientName:
+          type: string
+        clientPhone:
+          type: string
+        notes:
+          type: string
+        technicianIds:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - address
+        - city
+        - clientName
+        - clientPhone
+
+    UpdateSiteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        clientName:
+          type: string
+        clientPhone:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, completed, cancelled]
+
+    AssignSiteTechniciansRequest:
       type: object
       properties:
         technicianIds:

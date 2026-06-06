@@ -4,8 +4,11 @@ import {
   getGetAdminPaymentRequestsQueryKey,
   useAdminResetUserPassword,
   useAssignBookingTechnicians,
+  useAssignSiteTechnicians,
+  useCreateSite,
   useCreateTechnician,
   useCreateWarranty,
+  useDeleteSite,
   useDeleteWarranty,
   useUpdateWarranty,
   useGetAdminUsers,
@@ -14,6 +17,7 @@ import {
   useGetComplaints,
   useGetQuotes,
   useGetSettings,
+  useGetSites,
   useGetTechnicians,
   useGetWarranties,
   useUpdateAdminUserStatus,
@@ -23,6 +27,7 @@ import {
   useUpdatePaymentRequest,
   useUpdateQuote,
   useUpdateSetting,
+  useUpdateSite,
   useUpdateTechnician,
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
@@ -92,7 +97,13 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "settings";
+type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "sites" | "settings";
+
+const SITE_STATUS_COLORS: Record<string, string> = {
+  active: "#10B981",
+  completed: "#3B82F6",
+  cancelled: "#EF4444",
+};
 
 const QUOTE_STATUS_COLORS: Record<string, string> = {
   submitted:    "#3B82F6",
@@ -576,6 +587,20 @@ function AdminContent() {
   const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
   const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
 
+  // Sites state
+  const [siteExpandedId, setSiteExpandedId] = useState<string | null>(null);
+  const [showAddSiteForm, setShowAddSiteForm] = useState(false);
+  const [siteName, setSiteName] = useState("");
+  const [siteAddress, setSiteAddress] = useState("");
+  const [siteCity, setSiteCity] = useState("");
+  const [siteClientName, setSiteClientName] = useState("");
+  const [siteClientPhone, setSiteClientPhone] = useState("");
+  const [siteNotes, setSiteNotes] = useState("");
+  const [savingNewSite, setSavingNewSite] = useState(false);
+  const [siteTechPick, setSiteTechPick] = useState<Record<string, string[]>>({});
+  const [siteAssigning, setSiteAssigning] = useState<Record<string, boolean>>({});
+  const [siteStatusSaving, setSiteStatusSaving] = useState<Record<string, boolean>>({});
+
   // Warranty panel
   const [warrantyExpandedId, setWarrantyExpandedId] = useState<string | null>(null);
 
@@ -631,6 +656,14 @@ function AdminContent() {
     isRefetching: refetchingPayments,
   } = useGetAdminPaymentRequests(undefined, {
     query: { queryKey: getGetAdminPaymentRequestsQueryKey(), enabled: tab === "payments" },
+  });
+
+  const {
+    data: sites,
+    refetch: refetchSites,
+    isRefetching: refetchingSites,
+  } = useGetSites({
+    query: { queryKey: ["admin-sites"], enabled: tab === "sites" },
   });
 
   // Mutations
@@ -758,6 +791,61 @@ function AdminContent() {
       onError: () => Alert.alert("Error", "Could not update technician assignment"),
       onSettled: (_data, _err, vars) => {
         setBookingTechAssigning(prev => ({ ...prev, [vars.id]: false }));
+      },
+    },
+  });
+
+  const { mutate: createSite } = useCreateSite({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setSiteName(""); setSiteAddress(""); setSiteCity("");
+        setSiteClientName(""); setSiteClientPhone(""); setSiteNotes("");
+        setShowAddSiteForm(false); setSavingNewSite(false);
+        refetchSites();
+      },
+      onError: (err: any) => {
+        setSavingNewSite(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Could not create site");
+      },
+    },
+  });
+
+  const { mutate: updateSiteStatus } = useUpdateSite({
+    mutation: {
+      onSuccess: (_data, vars) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setSiteStatusSaving(prev => ({ ...prev, [vars.id]: false }));
+        refetchSites();
+      },
+      onError: (_err, vars) => {
+        setSiteStatusSaving(prev => ({ ...prev, [vars.id]: false }));
+        Alert.alert("Error", "Could not update site status");
+      },
+    },
+  });
+
+  const { mutate: deleteSiteById } = useDeleteSite({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setSiteExpandedId(null);
+        refetchSites();
+      },
+      onError: () => Alert.alert("Error", "Could not delete site"),
+    },
+  });
+
+  const { mutate: assignSiteTechs } = useAssignSiteTechnicians({
+    mutation: {
+      onSuccess: (_data, vars) => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setSiteAssigning(prev => ({ ...prev, [vars.id]: false }));
+        refetchSites();
+      },
+      onError: (_err, vars) => {
+        setSiteAssigning(prev => ({ ...prev, [vars.id]: false }));
+        Alert.alert("Error", "Could not assign technicians");
       },
     },
   });
@@ -1049,6 +1137,7 @@ function AdminContent() {
             {([
               { id: "bookings" as Tab,    icon: "droplet"      as const, label: "Bookings",    sub: `${bookings?.length ?? 0} total`,       bg: "#1E3A5F", badge: totalPending },
               { id: "complaints" as Tab,  icon: "alert-circle" as const, label: "Complaints",  sub: `${totalOpenComplaints} open`,           bg: "#DC2626", badge: totalOpenComplaints },
+              { id: "sites" as Tab,       icon: "map-pin"      as const, label: "Sites",       sub: `${sites?.length ?? 0} working sites`,   bg: "#0F766E" },
               { id: "quotes" as Tab,      icon: "package"      as const, label: "Quotes",      sub: `${adminQuotes?.length ?? 0} requests`,  bg: "#7C3AED", badge: pendingQuotes },
               { id: "technicians" as Tab, icon: "tool"         as const, label: "Technicians", sub: `${technicians?.length ?? 0} registered`, bg: colors.primary },
               { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
@@ -1087,7 +1176,7 @@ function AdminContent() {
             <Text style={[dashStyles.backBtnText, { color: colors.secondary }]}>Dashboard</Text>
           </TouchableOpacity>
           <Text style={[dashStyles.backSection, { color: colors.foreground }]}>
-            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : "Settings"}
+            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : tab === "sites" ? "Working Sites" : "Settings"}
           </Text>
           {TAB_CONFIG.find(t => t.id === tab)?.badge ? (
             <View style={[dashStyles.badge, { position: "relative", top: 0, right: 0, marginLeft: 4 }]}>
@@ -1917,6 +2006,208 @@ function AdminContent() {
         />
       )}
 
+      {/* ── Working Sites Tab ── */}
+      {tab === "sites" && (
+        <>
+          {/* Add Site button */}
+          <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+            <TouchableOpacity
+              style={[styles.addBtn, { backgroundColor: "#0F766E18", borderColor: "#0F766E44" }]}
+              onPress={() => { hapticSelection(); setShowAddSiteForm(v => !v); }}
+              activeOpacity={0.85}
+            >
+              <Feather name={showAddSiteForm ? "minus" : "plus"} size={15} color="#0F766E" />
+              <Text style={[styles.addBtnText, { color: "#0F766E" }]}>{showAddSiteForm ? "Cancel" : "Add Working Site"}</Text>
+            </TouchableOpacity>
+
+            {showAddSiteForm && (
+              <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.formTitle, { color: colors.foreground }]}>New Working Site</Text>
+                {[
+                  { label: "Site Name *", value: siteName, setter: setSiteName, placeholder: "e.g. Gulberg Commercial" },
+                  { label: "Address *", value: siteAddress, setter: setSiteAddress, placeholder: "Full address" },
+                  { label: "City *", value: siteCity, setter: setSiteCity, placeholder: "e.g. Lahore" },
+                  { label: "Client Name *", value: siteClientName, setter: setSiteClientName, placeholder: "Client / company name" },
+                  { label: "Client Phone *", value: siteClientPhone, setter: setSiteClientPhone, placeholder: "03001234567", keyboardType: "phone-pad" as const },
+                  { label: "Notes", value: siteNotes, setter: setSiteNotes, placeholder: "Optional notes" },
+                ].map(f => (
+                  <View key={f.label} style={{ marginBottom: 10 }}>
+                    <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{f.label}</Text>
+                    <TextInput
+                      style={[styles.formInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
+                      value={f.value}
+                      onChangeText={f.setter}
+                      placeholder={f.placeholder}
+                      placeholderTextColor={colors.mutedForeground}
+                      keyboardType={f.keyboardType}
+                    />
+                  </View>
+                ))}
+                <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Assign Technicians</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                  <View style={{ flexDirection: "row", gap: 6, paddingVertical: 4 }}>
+                    {(technicians ?? []).filter(t => t.status === "active").map(tech => {
+                      const picked = (siteTechPick["__new__"] ?? []).includes(tech.id);
+                      return (
+                        <TouchableOpacity
+                          key={tech.id}
+                          style={[styles.techPill, picked && styles.techPillActive, { borderColor: picked ? colors.secondary : colors.border }]}
+                          onPress={() => {
+                            hapticSelection();
+                            setSiteTechPick(prev => {
+                              const cur = prev["__new__"] ?? [];
+                              return { ...prev, "__new__": picked ? cur.filter(id => id !== tech.id) : [...cur, tech.id] };
+                            });
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <View style={[styles.techPillDot, { backgroundColor: picked ? colors.secondary : colors.mutedForeground }]} />
+                          <Text style={[styles.techPillText, { color: picked ? colors.secondary : colors.foreground }]}>{tech.name}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: "#0F766E", opacity: savingNewSite ? 0.7 : 1 }]}
+                  onPress={() => {
+                    if (!siteName || !siteAddress || !siteCity || !siteClientName || !siteClientPhone) {
+                      Alert.alert("Missing fields", "Please fill all required fields"); return;
+                    }
+                    setSavingNewSite(true);
+                    createSite({ data: { name: siteName, address: siteAddress, city: siteCity, clientName: siteClientName, clientPhone: siteClientPhone, notes: siteNotes || undefined, technicianIds: siteTechPick["__new__"] ?? [] } });
+                  }}
+                  disabled={savingNewSite}
+                  activeOpacity={0.85}
+                >
+                  {savingNewSite ? <ActivityIndicator color="#fff" size="small" /> : <Feather name="check" size={15} color="#fff" />}
+                  <Text style={styles.saveBtnText}>{savingNewSite ? "Creating…" : "Create Site"}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+
+          <FlatList
+            data={sites ?? []}
+            keyExtractor={item => item.id}
+            contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refetchingSites} onRefresh={refetchSites} tintColor="#0F766E" />}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Feather name="map-pin" size={40} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No working sites yet</Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const sc = SITE_STATUS_COLORS[item.status] ?? "#64748B";
+              const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+              const expanded = siteExpandedId === item.id;
+              const assignedTechs = (technicians ?? []).filter(t => item.technicianIds.includes(t.id));
+              const pickedIds: string[] = siteTechPick[item.id] ?? item.technicianIds;
+              return (
+                <TouchableOpacity
+                  style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  onPress={() => { hapticSelection(); setSiteExpandedId(prev => prev === item.id ? null : item.id); setSiteTechPick(prev => ({ ...prev, [item.id]: prev[item.id] ?? [...item.technicianIds] })); }}
+                  activeOpacity={0.9}
+                >
+                  <View style={styles.cardTop}>
+                    <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
+                      <Feather name="map-pin" size={18} color={sc} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.name}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.clientName} · {item.clientPhone}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}, {item.city}</Text>
+                      {assignedTechs.length > 0 && (
+                        <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                          Techs: {assignedTechs.map(t => t.name).join(", ")}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={{ alignItems: "flex-end", gap: 6 }}>
+                      <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                        <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                        <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
+                      </View>
+                      <Feather name={expanded ? "chevron-up" : "chevron-down"} size={14} color={colors.mutedForeground} />
+                    </View>
+                  </View>
+
+                  {expanded && (
+                    <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+                      {item.notes ? (
+                        <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 10, lineHeight: 18 }]}>{item.notes}</Text>
+                      ) : null}
+
+                      {/* Technician assignment */}
+                      <Text style={[styles.formLabel, { color: colors.mutedForeground, marginBottom: 6 }]}>Assign Technicians</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                        <View style={{ flexDirection: "row", gap: 6, paddingVertical: 2 }}>
+                          {(technicians ?? []).filter(t => t.status === "active").map(tech => {
+                            const picked = pickedIds.includes(tech.id);
+                            return (
+                              <TouchableOpacity
+                                key={tech.id}
+                                style={[styles.techPill, picked && styles.techPillActive, { borderColor: picked ? colors.secondary : colors.border }]}
+                                onPress={e => { e.stopPropagation?.(); hapticSelection(); setSiteTechPick(prev => { const cur = prev[item.id] ?? [...item.technicianIds]; return { ...prev, [item.id]: picked ? cur.filter(id => id !== tech.id) : [...cur, tech.id] }; }); }}
+                                activeOpacity={0.7}
+                              >
+                                <View style={[styles.techPillDot, { backgroundColor: picked ? colors.secondary : colors.mutedForeground }]} />
+                                <Text style={[styles.techPillText, { color: picked ? colors.secondary : colors.foreground }]}>{tech.name}</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </ScrollView>
+                      <TouchableOpacity
+                        style={[styles.actionBtn, { flexDirection: "row", justifyContent: "center", backgroundColor: colors.secondary + "18", borderColor: colors.secondary + "44", borderWidth: 1, marginBottom: 10 }]}
+                        onPress={e => { e.stopPropagation?.(); setSiteAssigning(prev => ({ ...prev, [item.id]: true })); assignSiteTechs({ id: item.id, data: { technicianIds: pickedIds } }); }}
+                        disabled={siteAssigning[item.id]}
+                        activeOpacity={0.85}
+                      >
+                        {siteAssigning[item.id] ? <ActivityIndicator size="small" color={colors.secondary} /> : <Feather name="users" size={13} color={colors.secondary} />}
+                        <Text style={[styles.actionBtnText, { color: colors.secondary }]}>Save Technicians</Text>
+                      </TouchableOpacity>
+
+                      {/* Status change */}
+                      <Text style={[styles.formLabel, { color: colors.mutedForeground, marginBottom: 6 }]}>Change Status</Text>
+                      <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                        {(["active", "completed", "cancelled"] as const).filter(s => s !== item.status).map(s => {
+                          const c = SITE_STATUS_COLORS[s];
+                          return (
+                            <TouchableOpacity
+                              key={s}
+                              style={[styles.actionBtn, { flex: 1, backgroundColor: c + "18", borderColor: c + "44", borderWidth: 1 }]}
+                              onPress={e => { e.stopPropagation?.(); setSiteStatusSaving(prev => ({ ...prev, [item.id]: true })); updateSiteStatus({ id: item.id, data: { status: s } }); }}
+                              disabled={siteStatusSaving[item.id]}
+                              activeOpacity={0.85}
+                            >
+                              <View style={[styles.statusDot, { backgroundColor: c }]} />
+                              <Text style={[styles.actionBtnText, { color: c }]}>{s.charAt(0).toUpperCase() + s.slice(1)}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+
+                      {/* Delete */}
+                      <TouchableOpacity
+                        style={[styles.actionBtn, { flexDirection: "row", justifyContent: "center", backgroundColor: "#EF444418", borderColor: "#EF444444", borderWidth: 1 }]}
+                        onPress={e => { e.stopPropagation?.(); confirmAction("Delete Site", `Delete "${item.name}"? This cannot be undone.`, () => deleteSiteById({ id: item.id })); }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name="trash-2" size={13} color="#EF4444" />
+                        <Text style={[styles.actionBtnText, { color: "#EF4444" }]}>Delete Site</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </>
+      )}
+
       {tab === "settings" && (
         <ScrollView contentContainerStyle={[styles.settingsContent, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
           <Text style={[styles.settingsSection, { color: colors.secondary }]}>WhatsApp Contact Numbers</Text>
@@ -2396,6 +2687,20 @@ const styles = StyleSheet.create({
     gap: 8, paddingVertical: 12, borderRadius: 12,
   },
   saveBtnText: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
+  // Sites tab shared
+  addBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  addBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  formCard: { borderRadius: 16, borderWidth: 1, padding: 16, marginTop: 12 },
+  formTitle: { fontSize: 15, fontFamily: "Inter_700Bold", marginBottom: 14 },
+  formLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
+  formInput: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, fontFamily: "Inter_400Regular" },
+  techPillActive: { },
+  techPillDot: { width: 6, height: 6, borderRadius: 3 },
+  list: { padding: 16, gap: 12 },
+  empty: { alignItems: "center" as const, paddingTop: 60, gap: 10 },
+  card: { borderRadius: 16, borderWidth: 1, overflow: "hidden" as const, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 3 },
+  cardTop: { flexDirection: "row" as const, alignItems: "flex-start" as const, gap: 12, padding: 14 },
+  iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: "center" as const, justifyContent: "center" as const },
 });
 
 export default function AdminScreen() {

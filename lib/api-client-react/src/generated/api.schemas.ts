@@ -291,6 +291,61 @@ export interface AssignTechniciansRequest {
   technicianIds: string[];
 }
 
+export type SiteStatus = typeof SiteStatus[keyof typeof SiteStatus];
+
+
+export const SiteStatus = {
+  active: 'active',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface Site {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  clientName: string;
+  clientPhone: string;
+  notes?: string | null;
+  status: SiteStatus;
+  technicianIds: string[];
+  createdAt: string;
+}
+
+export interface CreateSiteRequest {
+  name: string;
+  address: string;
+  city: string;
+  clientName: string;
+  clientPhone: string;
+  notes?: string;
+  technicianIds?: string[];
+}
+
+export type UpdateSiteRequestStatus = typeof UpdateSiteRequestStatus[keyof typeof UpdateSiteRequestStatus];
+
+
+export const UpdateSiteRequestStatus = {
+  active: 'active',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateSiteRequest {
+  name?: string;
+  address?: string;
+  city?: string;
+  clientName?: string;
+  clientPhone?: string;
+  notes?: string | null;
+  status?: UpdateSiteRequestStatus;
+}
+
+export interface AssignSiteTechniciansRequest {
+  technicianIds: string[];
+}
+
 export type UpdateComplaintRequestStatus = typeof UpdateComplaintRequestStatus[keyof typeof UpdateComplaintRequestStatus];
 
 

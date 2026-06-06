@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetBookings, useGetComplaints, useUpdateBookingStatus, useUpdateComplaint } from "@workspace/api-client-react";
+import { useGetBookings, useGetComplaints, useGetSites, useUpdateBookingStatus, useUpdateComplaint } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
@@ -43,7 +43,13 @@ function formatDate(iso: string) {
   } catch { return iso; }
 }
 
-type JobTab = "bookings" | "complaints";
+const SITE_STATUS_COLORS: Record<string, string> = {
+  active: "#10B981",
+  completed: "#3B82F6",
+  cancelled: "#EF4444",
+};
+
+type JobTab = "bookings" | "complaints" | "sites";
 
 export default function TechnicianScreen() {
   const colors = useColors();
@@ -56,6 +62,7 @@ export default function TechnicianScreen() {
 
   const { data: bookings, refetch: refetchBookings, isRefetching: refetchingBookings } = useGetBookings();
   const { data: complaints, refetch: refetchComplaints, isRefetching: refetchingComplaints } = useGetComplaints();
+  const { data: sites, refetch: refetchSites, isRefetching: refetchingSites } = useGetSites();
 
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
@@ -104,17 +111,17 @@ export default function TechnicianScreen() {
             <Text style={styles.statNum}>{bookings?.length ?? 0}</Text>
             <Text style={styles.statLabel}>Bookings</Text>
           </View>
-          <View style={[styles.statPill, { backgroundColor: "#8B5CF633" }]}>
-            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "in_progress").length}</Text>
-            <Text style={styles.statLabel}>In Progress</Text>
-          </View>
           <View style={[styles.statPill, { backgroundColor: "#FFFFFF18" }]}>
             <Text style={styles.statNum}>{complaints?.length ?? 0}</Text>
             <Text style={styles.statLabel}>Complaints</Text>
           </View>
           <View style={[styles.statPill, { backgroundColor: "#10B98133" }]}>
-            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "completed").length}</Text>
-            <Text style={styles.statLabel}>Done</Text>
+            <Text style={styles.statNum}>{(sites ?? []).filter(s => s.status === "active").length}</Text>
+            <Text style={styles.statLabel}>Sites</Text>
+          </View>
+          <View style={[styles.statPill, { backgroundColor: "#8B5CF633" }]}>
+            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "in_progress").length}</Text>
+            <Text style={styles.statLabel}>In Progress</Text>
           </View>
         </View>
       </View>
@@ -124,6 +131,7 @@ export default function TechnicianScreen() {
         {([
           { id: "bookings" as const, icon: "droplet" as const, label: `Bookings (${bookings?.length ?? 0})` },
           { id: "complaints" as const, icon: "alert-circle" as const, label: `Complaints (${complaints?.length ?? 0})` },
+          { id: "sites" as const, icon: "map-pin" as const, label: `Sites (${sites?.length ?? 0})` },
         ]).map(t => {
           const active = jobTab === t.id;
           return (
@@ -199,6 +207,46 @@ export default function TechnicianScreen() {
                       <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>{statusLabel}</Text>
                     </View>
                   )}
+                </View>
+              </View>
+            );
+          }}
+        />
+      )}
+
+      {/* Sites */}
+      {jobTab === "sites" && (
+        <FlatList
+          data={sites ?? []}
+          keyExtractor={item => item.id}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refetchingSites} onRefresh={refetchSites} tintColor={colors.secondary} />}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Feather name="map-pin" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned sites yet</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const sc = SITE_STATUS_COLORS[item.status] ?? "#64748B";
+            const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+            return (
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.cardTop}>
+                  <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
+                    <Feather name="map-pin" size={18} color={sc} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.name}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.clientName} · {item.clientPhone}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}, {item.city}</Text>
+                    {item.notes ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.notes}</Text> : null}
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                    <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                    <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
+                  </View>
                 </View>
               </View>
             );
