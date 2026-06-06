@@ -225,6 +225,11 @@ export default function TechnicianScreen() {
       Alert.alert("Not supported", "Camera not available in browser preview.");
       return;
     }
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission denied", "Camera permission is required to take photos.");
+      return;
+    }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ["images"],
       quality: 0.7,
@@ -236,7 +241,7 @@ export default function TechnicianScreen() {
     }
   }
 
-  async function handleCheckIn() {
+  async function submitCheckIn() {
     setCheckInLoading(true);
     try {
       let selfieUrl: string | undefined;
@@ -259,6 +264,15 @@ export default function TechnicianScreen() {
       setCheckInLoading(false);
       Alert.alert("Error", "Check-in failed. Please try again.");
     }
+  }
+
+  function handleCheckIn() {
+    confirmAction(
+      "Confirm Check-In",
+      "Record your attendance for today?",
+      () => { submitCheckIn(); },
+      "Check In",
+    );
   }
 
   function handleCheckOut() {
