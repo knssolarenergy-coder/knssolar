@@ -45,7 +45,20 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
 }
 
 export function requireTechnician(req: Request, res: Response, next: NextFunction) {
-  if (!req.auth?.isTechnician && !req.auth?.isAdmin) {
+  if (!req.auth) {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    try {
+      req.auth = verifyToken(header.slice(7));
+    } catch {
+      res.status(401).json({ error: "Invalid or expired token" });
+      return;
+    }
+  }
+  if (!req.auth.isTechnician && !req.auth.isAdmin) {
     res.status(403).json({ error: "Forbidden — technician or admin only" });
     return;
   }
