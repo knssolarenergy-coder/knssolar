@@ -3,7 +3,7 @@ import {
   getGetAdminUsersQueryKey,
   getGetAdminPaymentRequestsQueryKey,
   useAdminResetUserPassword,
-  useAssignBookingTechnician,
+  useAssignBookingTechnicians,
   useCreateTechnician,
   useCreateWarranty,
   useDeleteWarranty,
@@ -749,13 +749,13 @@ function AdminContent() {
     },
   });
 
-  const { mutate: assignBookingTechnician } = useAssignBookingTechnician({
+  const { mutate: assignBookingTechnicians } = useAssignBookingTechnicians({
     mutation: {
       onSuccess: () => {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
         refetchBookings();
       },
-      onError: () => Alert.alert("Error", "Could not assign technician"),
+      onError: () => Alert.alert("Error", "Could not update technician assignment"),
       onSettled: (_data, _err, vars) => {
         setBookingTechAssigning(prev => ({ ...prev, [vars.id]: false }));
       },
@@ -894,10 +894,19 @@ function AdminContent() {
     }
   }
 
-  function assignTechToBooking(bookingId: string, techId: string | null) {
+  function toggleTechForBooking(bookingId: string, techId: string, currentIds: string[]) {
+    hapticSelection();
+    const newIds = currentIds.includes(techId)
+      ? currentIds.filter((id) => id !== techId)
+      : [...currentIds, techId];
+    setBookingTechAssigning(prev => ({ ...prev, [bookingId]: true }));
+    assignBookingTechnicians({ id: bookingId, data: { technicianIds: newIds } });
+  }
+
+  function clearBookingTechnicians(bookingId: string) {
     hapticSelection();
     setBookingTechAssigning(prev => ({ ...prev, [bookingId]: true }));
-    assignBookingTechnician({ id: bookingId, data: { technicianId: techId } });
+    assignBookingTechnicians({ id: bookingId, data: { technicianIds: [] } });
   }
 
   function handleCreateTechnician() {
@@ -1124,7 +1133,10 @@ function AdminContent() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
-                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.city} · {item.panelCount} panels · {item.preferredDate}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                        {item.city} · {item.panelCount} panels · {item.preferredDate}
+                        {item.technicianIds.length > 0 ? ` · ${item.technicianIds.length} tech${item.technicianIds.length > 1 ? "s" : ""}` : ""}
+                      </Text>
                     </View>
                     <View style={{ alignItems: "flex-end", gap: 6 }}>
                       <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
@@ -1148,28 +1160,31 @@ function AdminContent() {
                       <InfoRow icon="clock" label="Preferred Time" value={item.preferredTime.charAt(0).toUpperCase() + item.preferredTime.slice(1)} colors={colors} />
                       {item.notes ? <InfoRow icon="file-text" label="Notes" value={item.notes} colors={colors} /> : null}
                       <InfoRow icon="calendar" label="Booked On" value={formatDate(item.createdAt)} colors={colors} />
-                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 8 }]}>Assign Technician</Text>
+                      <Text style={[styles.sectionLabel, { color: colors.secondary, marginTop: 8 }]}>
+                        Assign Technicians{item.technicianIds.length > 0 ? ` (${item.technicianIds.length} assigned)` : ""}
+                      </Text>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }} contentContainerStyle={styles.techPickerRow}>
                         {bookingTechAssigning[item.id]
                           ? <ActivityIndicator size="small" color={colors.secondary} style={{ marginRight: 8 }} />
                           : null}
                         <TouchableOpacity
-                          style={[styles.techPill, { backgroundColor: !item.technicianId ? colors.secondary : colors.muted, borderColor: !item.technicianId ? colors.secondary : colors.border }]}
-                          onPress={() => assignTechToBooking(item.id, null)}
+                          style={[styles.techPill, { backgroundColor: item.technicianIds.length === 0 ? "#EF444418" : colors.muted, borderColor: item.technicianIds.length === 0 ? "#EF4444" : colors.border }]}
+                          onPress={() => clearBookingTechnicians(item.id)}
                           disabled={bookingTechAssigning[item.id]}
                         >
-                          <Text style={[styles.techPillText, { color: !item.technicianId ? "#FFFFFF" : colors.mutedForeground }]}>None</Text>
+                          <Feather name="x" size={11} color={item.technicianIds.length === 0 ? "#EF4444" : colors.mutedForeground} />
+                          <Text style={[styles.techPillText, { color: item.technicianIds.length === 0 ? "#EF4444" : colors.mutedForeground }]}>Clear All</Text>
                         </TouchableOpacity>
                         {(technicians ?? []).filter(t => t.status === "active").map((t) => {
-                          const isAssigned = item.technicianId === t.id;
+                          const isAssigned = item.technicianIds.includes(t.id);
                           return (
                             <TouchableOpacity
                               key={t.id}
                               style={[styles.techPill, { backgroundColor: isAssigned ? colors.secondary : colors.muted, borderColor: isAssigned ? colors.secondary : colors.border }]}
-                              onPress={() => assignTechToBooking(item.id, t.id)}
+                              onPress={() => toggleTechForBooking(item.id, t.id, item.technicianIds)}
                               disabled={bookingTechAssigning[item.id]}
                             >
-                              <Feather name="user" size={11} color={isAssigned ? "#FFFFFF" : colors.mutedForeground} />
+                              <Feather name={isAssigned ? "check" : "user"} size={11} color={isAssigned ? "#FFFFFF" : colors.mutedForeground} />
                               <Text style={[styles.techPillText, { color: isAssigned ? "#FFFFFF" : colors.foreground }]}>{t.name}{t.specialty ? ` · ${t.specialty}` : ""}</Text>
                             </TouchableOpacity>
                           );

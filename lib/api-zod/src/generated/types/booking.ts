@@ -23,5 +23,6 @@ export interface Booking {
   notes?: string;
   status: BookingStatus;
   technicianId?: string | null;
+  technicianIds: string[];
   createdAt: Date;
 }

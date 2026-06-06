@@ -624,11 +624,11 @@ paths:
         "404":
           description: Not found
 
-  /bookings/{id}/technician:
-    patch:
-      operationId: assignBookingTechnician
+  /bookings/{id}/technicians:
+    put:
+      operationId: assignBookingTechnicians
       tags: [bookings]
-      summary: Assign a technician to a booking (admin only)
+      summary: Assign multiple technicians to a booking (admin only)
       security:
         - bearerAuth: []
       parameters:
@@ -642,10 +642,10 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AssignTechnicianRequest"
+              $ref: "#/components/schemas/AssignTechniciansRequest"
       responses:
         "200":
-          description: Technician assigned
+          description: Technicians assigned
           content:
             application/json:
               schema:
@@ -1407,6 +1407,10 @@ components:
         technicianId:
           type: string
           nullable: true
+        technicianIds:
+          type: array
+          items:
+            type: string
         createdAt:
           type: string
           format: date-time
@@ -1422,6 +1426,7 @@ components:
         - preferredDate
         - preferredTime
         - status
+        - technicianIds
         - createdAt
 
     BookingStats:
@@ -1616,6 +1621,16 @@ components:
           nullable: true
       required:
         - technicianId
+
+    AssignTechniciansRequest:
+      type: object
+      properties:
+        technicianIds:
+          type: array
+          items:
+            type: string
+      required:
+        - technicianIds
 
     UpdateComplaintRequest:
       type: object

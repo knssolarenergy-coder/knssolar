@@ -177,6 +177,7 @@ export interface Booking {
   notes?: string;
   status: BookingStatus;
   technicianId?: string | null;
+  technicianIds: string[];
   createdAt: string;
 }
 
@@ -284,6 +285,10 @@ export interface UpdateTechnicianRequest {
 
 export interface AssignTechnicianRequest {
   technicianId: string | null;
+}
+
+export interface AssignTechniciansRequest {
+  technicianIds: string[];
 }
 
 export type UpdateComplaintRequestStatus = typeof UpdateComplaintRequestStatus[keyof typeof UpdateComplaintRequestStatus];

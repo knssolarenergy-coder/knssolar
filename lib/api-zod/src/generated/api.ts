@@ -137,6 +137,7 @@ export const GetBookingsResponseItem = zod.object({
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
+  "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
 export const GetBookingsResponse = zod.array(GetBookingsResponseItem)
@@ -182,6 +183,7 @@ export const GetBookingByIdResponse = zod.object({
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
+  "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
 
@@ -211,6 +213,7 @@ export const UpdateBookingStatusResponse = zod.object({
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
+  "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
 
@@ -544,17 +547,17 @@ export const UpdateTechnicianResponse = zod.object({
 
 
 /**
- * @summary Assign a technician to a booking (admin only)
+ * @summary Assign multiple technicians to a booking (admin only)
  */
-export const AssignBookingTechnicianParams = zod.object({
+export const AssignBookingTechniciansParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const AssignBookingTechnicianBody = zod.object({
-  "technicianId": zod.string().nullable()
+export const AssignBookingTechniciansBody = zod.object({
+  "technicianIds": zod.array(zod.string())
 })
 
-export const AssignBookingTechnicianResponse = zod.object({
+export const AssignBookingTechniciansResponse = zod.object({
   "id": zod.string(),
   "userId": zod.string(),
   "customerName": zod.string(),
@@ -568,6 +571,7 @@ export const AssignBookingTechnicianResponse = zod.object({
   "notes": zod.string().optional(),
   "status": zod.enum(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']),
   "technicianId": zod.string().nullish(),
+  "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
 

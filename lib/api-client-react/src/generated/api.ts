@@ -24,7 +24,7 @@ import type {
   AdminReferral,
   AdminResetPasswordRequest,
   AdminUser,
-  AssignTechnicianRequest,
+  AssignTechniciansRequest,
   AuthResponse,
   Booking,
   BookingStats,
@@ -1990,38 +1990,38 @@ export const useUpdateTechnician = <TError = ErrorType<void>,
       return useMutation(getUpdateTechnicianMutationOptions(options));
     }
 
-export const getAssignBookingTechnicianUrl = (id: string,) => {
+export const getAssignBookingTechniciansUrl = (id: string,) => {
 
 
 
 
-  return `/api/bookings/${id}/technician`
+  return `/api/bookings/${id}/technicians`
 }
 
 /**
- * @summary Assign a technician to a booking (admin only)
+ * @summary Assign multiple technicians to a booking (admin only)
  */
-export const assignBookingTechnician = async (id: string,
-    assignTechnicianRequest: AssignTechnicianRequest, options?: RequestInit): Promise<Booking> => {
+export const assignBookingTechnicians = async (id: string,
+    assignTechniciansRequest: AssignTechniciansRequest, options?: RequestInit): Promise<Booking> => {
 
-  return customFetch<Booking>(getAssignBookingTechnicianUrl(id),
+  return customFetch<Booking>(getAssignBookingTechniciansUrl(id),
   {
     ...options,
-    method: 'PATCH',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      assignTechnicianRequest,)
+      assignTechniciansRequest,)
   }
 );}
 
 
 
 
-export const getAssignBookingTechnicianMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext> => {
+export const getAssignBookingTechniciansMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnicians>>, TError,{id: string;data: BodyType<AssignTechniciansRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnicians>>, TError,{id: string;data: BodyType<AssignTechniciansRequest>}, TContext> => {
 
-const mutationKey = ['assignBookingTechnician'];
+const mutationKey = ['assignBookingTechnicians'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2031,10 +2031,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignBookingTechnician>>, {id: string;data: BodyType<AssignTechnicianRequest>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignBookingTechnicians>>, {id: string;data: BodyType<AssignTechniciansRequest>}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  assignBookingTechnician(id,data,requestOptions)
+          return  assignBookingTechnicians(id,data,requestOptions)
         }
 
 
@@ -2044,22 +2044,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type AssignBookingTechnicianMutationResult = NonNullable<Awaited<ReturnType<typeof assignBookingTechnician>>>
-    export type AssignBookingTechnicianMutationBody = BodyType<AssignTechnicianRequest>
-    export type AssignBookingTechnicianMutationError = ErrorType<void>
+    export type AssignBookingTechniciansMutationResult = NonNullable<Awaited<ReturnType<typeof assignBookingTechnicians>>>
+    export type AssignBookingTechniciansMutationBody = BodyType<AssignTechniciansRequest>
+    export type AssignBookingTechniciansMutationError = ErrorType<void>
 
     /**
- * @summary Assign a technician to a booking (admin only)
+ * @summary Assign multiple technicians to a booking (admin only)
  */
-export const useAssignBookingTechnician = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnician>>, TError,{id: string;data: BodyType<AssignTechnicianRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useAssignBookingTechnicians = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignBookingTechnicians>>, TError,{id: string;data: BodyType<AssignTechniciansRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof assignBookingTechnician>>,
+        Awaited<ReturnType<typeof assignBookingTechnicians>>,
         TError,
-        {id: string;data: BodyType<AssignTechnicianRequest>},
+        {id: string;data: BodyType<AssignTechniciansRequest>},
         TContext
       > => {
-      return useMutation(getAssignBookingTechnicianMutationOptions(options));
+      return useMutation(getAssignBookingTechniciansMutationOptions(options));
     }
 
 export const getGetChatMessagesUrl = () => {

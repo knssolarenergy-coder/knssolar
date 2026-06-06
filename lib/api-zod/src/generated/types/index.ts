@@ -12,6 +12,7 @@ export * from './adminResetPasswordRequest';
 export * from './adminUser';
 export * from './adminUserStatus';
 export * from './assignTechnicianRequest';
+export * from './assignTechniciansRequest';
 export * from './authResponse';
 export * from './booking';
 export * from './bookingPanelType';
