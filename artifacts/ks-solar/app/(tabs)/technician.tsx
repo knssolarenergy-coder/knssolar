@@ -221,20 +221,25 @@ export default function TechnicianScreen() {
   }
 
   async function pickPhoto(type: "selfie" | "site") {
+    let result: ImagePicker.ImagePickerResult;
     if (Platform.OS === "web") {
-      Alert.alert("Not supported", "Camera not available in browser preview.");
-      return;
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.7,
+        allowsEditing: false,
+      });
+    } else {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission denied", "Camera permission is required to take photos.");
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.7,
+        allowsEditing: false,
+      });
     }
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission denied", "Camera permission is required to take photos.");
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      quality: 0.7,
-      allowsEditing: false,
-    });
     if (!result.canceled && result.assets[0]) {
       if (type === "selfie") setSelfieUri(result.assets[0].uri);
       else setSitePhotoUri(result.assets[0].uri);
@@ -631,44 +636,42 @@ export default function TechnicianScreen() {
                 </TouchableOpacity>
 
                 {/* Photo buttons */}
-                {Platform.OS !== "web" && (
-                  <View style={attStyles.photoRow}>
-                    <TouchableOpacity
-                      style={[attStyles.photoPickBtn, {
-                        borderColor: selfieUri ? "#10B98166" : colors.border,
-                        backgroundColor: selfieUri ? "#10B98110" : colors.muted,
-                        flex: 1,
-                      }]}
-                      onPress={() => pickPhoto("selfie")}
-                      activeOpacity={0.85}
-                    >
-                      {selfieUri
-                        ? <Image source={{ uri: selfieUri }} style={attStyles.photoThumb} />
-                        : <Feather name="camera" size={16} color={colors.secondary} />
-                      }
-                      <Text style={[attStyles.photoPickText, { color: selfieUri ? "#10B981" : colors.secondary }]}>
-                        {selfieUri ? "Selfie ✓" : "Selfie"}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[attStyles.photoPickBtn, {
-                        borderColor: sitePhotoUri ? "#10B98166" : colors.border,
-                        backgroundColor: sitePhotoUri ? "#10B98110" : colors.muted,
-                        flex: 1,
-                      }]}
-                      onPress={() => pickPhoto("site")}
-                      activeOpacity={0.85}
-                    >
-                      {sitePhotoUri
-                        ? <Image source={{ uri: sitePhotoUri }} style={attStyles.photoThumb} />
-                        : <Feather name="image" size={16} color={colors.secondary} />
-                      }
-                      <Text style={[attStyles.photoPickText, { color: sitePhotoUri ? "#10B981" : colors.secondary }]}>
-                        {sitePhotoUri ? "Site ✓" : "Site Photo"}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
+                <View style={attStyles.photoRow}>
+                  <TouchableOpacity
+                    style={[attStyles.photoPickBtn, {
+                      borderColor: selfieUri ? "#10B98166" : colors.border,
+                      backgroundColor: selfieUri ? "#10B98110" : colors.muted,
+                      flex: 1,
+                    }]}
+                    onPress={() => pickPhoto("selfie")}
+                    activeOpacity={0.85}
+                  >
+                    {selfieUri
+                      ? <Image source={{ uri: selfieUri }} style={attStyles.photoThumb} />
+                      : <Feather name="camera" size={16} color={colors.secondary} />
+                    }
+                    <Text style={[attStyles.photoPickText, { color: selfieUri ? "#10B981" : colors.secondary }]}>
+                      {selfieUri ? "Selfie ✓" : "Selfie"}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[attStyles.photoPickBtn, {
+                      borderColor: sitePhotoUri ? "#10B98166" : colors.border,
+                      backgroundColor: sitePhotoUri ? "#10B98110" : colors.muted,
+                      flex: 1,
+                    }]}
+                    onPress={() => pickPhoto("site")}
+                    activeOpacity={0.85}
+                  >
+                    {sitePhotoUri
+                      ? <Image source={{ uri: sitePhotoUri }} style={attStyles.photoThumb} />
+                      : <Feather name="image" size={16} color={colors.secondary} />
+                    }
+                    <Text style={[attStyles.photoPickText, { color: sitePhotoUri ? "#10B981" : colors.secondary }]}>
+                      {sitePhotoUri ? "Site ✓" : "Site Photo"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
                 {/* Notes */}
                 <View style={[attStyles.notesWrap, { borderColor: colors.border, backgroundColor: colors.muted }]}>
