@@ -145,7 +145,7 @@ router.post("/bookings", requireAuth, async (req, res) => {
         address: `${booking.address}, ${booking.city}`,
       }),
       pushTitle: "Booking Received ✓",
-      pushBody: `Your panel washing booking for ${booking.preferredDate} has been received.`,
+      pushBody: `Your solar panels washing booking for ${booking.preferredDate} has been received.`,
       pushData: { type: "booking", id: booking.id },
     }).catch((err) => req.log.warn({ err }, "Booking notification failed"));
   } catch (err) {
@@ -193,7 +193,7 @@ router.patch("/bookings/:id/status", requireAuth, async (req, res) => {
         emailSubject: "Booking Update – K&S Solar Energy",
         emailHtml: bookingEmailHtml(updated.customerName, updated.status),
         pushTitle: `Booking ${updated.status === "confirmed" ? "Confirmed ✓" : updated.status === "completed" ? "Completed ✓" : "Updated"}`,
-        pushBody: `Your panel washing booking status: ${updated.status}.`,
+        pushBody: `Your solar panels washing booking status: ${updated.status}.`,
         pushData: { type: "booking", id: updated.id, status: updated.status },
       }).catch((err) => req.log.warn({ err }, "Booking status notification failed"));
     }

@@ -87,7 +87,7 @@ export default function BookingScreen() {
     const f = formRef.current;
     const clean = waNum.replace(/\D/g, "");
     const msg =
-      `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
+      `Hello K&S Solar Energy! 🌞\n\nNew Solar Panels Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
     Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() =>
       Alert.alert("Error", "Could not open WhatsApp"),
     );
@@ -102,7 +102,7 @@ export default function BookingScreen() {
       if (waNum) {
         const f = formRef.current;
         const clean = waNum.replace(/\D/g, "");
-        const msg = `Hello K&S Solar Energy! 🌞\n\nNew Panel Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
+        const msg = `Hello K&S Solar Energy! 🌞\n\nNew Solar Panels Washing Booking:\n• Name: ${f.customerName}\n• Phone: ${f.phone}\n• Address: ${f.address}, ${f.city}\n• Panels: ${f.panelCount} (${f.panelType})\n• Date: ${f.preferredDate} (${f.preferredTime})\n\nPlease confirm my booking. Thank you!`;
         Linking.openURL(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`).catch(() => {});
       }
     },
@@ -220,7 +220,7 @@ export default function BookingScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.primary }]}>
-        <Text style={styles.headerTitle}>Book Panel Washing</Text>
+        <Text style={styles.headerTitle}>Book Solar Panels Washing</Text>
         <Text style={styles.headerSub}>Fill in your details and we'll get back to you</Text>
       </View>
 

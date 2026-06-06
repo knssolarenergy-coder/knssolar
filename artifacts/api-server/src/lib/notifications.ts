@@ -115,7 +115,7 @@ export function bookingEmailHtml(
     <h2 style="color:#1E3A5F;margin:0 0 12px;font-size:18px;">${isNew ? "Booking Received!" : "Booking Status Updated"}</h2>
     <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 8px;">Hello <strong>${name}</strong>,</p>
     <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 12px;">
-      ${isNew ? "Your panel washing booking has been received and is pending review." : "Your booking status has been updated."}
+      ${isNew ? "Your solar panels washing booking has been received and is pending review." : "Your booking status has been updated."}
     </p>
     <p style="font-size:14px;margin:0 0 4px;">Status: <span style="background:${accentColor};color:#fff;padding:3px 12px;border-radius:20px;font-size:13px;font-weight:bold;">${label}</span></p>
     ${detailRows}

@@ -112,7 +112,7 @@ export default function HomeScreen() {
       route: "/(tabs)/inverter",
     },
     {
-      title: "Panel Washing",
+      title: "Solar Panels Washing",
       sub: "Book cleaning service",
       icon: "droplet",
       bg: colors.primary,
