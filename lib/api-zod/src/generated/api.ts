@@ -1244,11 +1244,8 @@ export const GetTodayAttendanceResponse = zod.object({
 /**
  * @summary Get technician performance stats
  */
-export const GetTechnicianReportParams = zod.object({
-  "id": zod.coerce.string()
-})
-
 export const GetTechnicianReportQueryParams = zod.object({
+  "technicianId": zod.coerce.string(),
   "from": zod.coerce.string().optional(),
   "to": zod.coerce.string().optional()
 })

@@ -720,6 +720,7 @@ technicianId?: string;
 };
 
 export type GetTechnicianReportParams = {
+technicianId: string;
 from?: string;
 to?: string;
 };

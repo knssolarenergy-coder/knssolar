@@ -4543,8 +4543,7 @@ export function useGetTodayAttendance<TData = Awaited<ReturnType<typeof getToday
 
 
 
-export const getGetTechnicianReportUrl = (id: string,
-    params?: GetTechnicianReportParams,) => {
+export const getGetTechnicianReportUrl = (params: GetTechnicianReportParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -4556,16 +4555,15 @@ export const getGetTechnicianReportUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/reports/technician/${id}?${stringifiedParams}` : `/api/reports/technician/${id}`
+  return stringifiedParams.length > 0 ? `/api/reports/technician?${stringifiedParams}` : `/api/reports/technician`
 }
 
 /**
  * @summary Get technician performance stats
  */
-export const getTechnicianReport = async (id: string,
-    params?: GetTechnicianReportParams, options?: RequestInit): Promise<TechnicianReport> => {
+export const getTechnicianReport = async (params: GetTechnicianReportParams, options?: RequestInit): Promise<TechnicianReport> => {
 
-  return customFetch<TechnicianReport>(getGetTechnicianReportUrl(id,params),
+  return customFetch<TechnicianReport>(getGetTechnicianReportUrl(params),
   {
     ...options,
     method: 'GET'
@@ -4578,31 +4576,29 @@ export const getTechnicianReport = async (id: string,
 
 
 
-export const getGetTechnicianReportQueryKey = (id: string,
-    params?: GetTechnicianReportParams,) => {
+export const getGetTechnicianReportQueryKey = (params?: GetTechnicianReportParams,) => {
     return [
-    `/api/reports/technician/${id}`, ...(params ? [params] : [])
+    `/api/reports/technician`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetTechnicianReportQueryOptions = <TData = Awaited<ReturnType<typeof getTechnicianReport>>, TError = ErrorType<unknown>>(id: string,
-    params?: GetTechnicianReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTechnicianReportQueryOptions = <TData = Awaited<ReturnType<typeof getTechnicianReport>>, TError = ErrorType<unknown>>(params: GetTechnicianReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetTechnicianReportQueryKey(id,params);
+  const queryKey =  queryOptions?.queryKey ?? getGetTechnicianReportQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTechnicianReport>>> = ({ signal }) => getTechnicianReport(id,params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTechnicianReport>>> = ({ signal }) => getTechnicianReport(params, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetTechnicianReportQueryResult = NonNullable<Awaited<ReturnType<typeof getTechnicianReport>>>
@@ -4614,12 +4610,11 @@ export type GetTechnicianReportQueryError = ErrorType<unknown>
  */
 
 export function useGetTechnicianReport<TData = Awaited<ReturnType<typeof getTechnicianReport>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: GetTechnicianReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params: GetTechnicianReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetTechnicianReportQueryOptions(id,params,options)
+  const queryOptions = getGetTechnicianReportQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -13,12 +13,14 @@ import {
   useUpdateWarranty,
   useGetAdminUsers,
   useGetAdminPaymentRequests,
+  useGetAttendance,
   useGetBookings,
   useGetComplaints,
   useGetQuotes,
   useGetSettings,
   useGetSites,
   useGetTechnicians,
+  useGetTechnicianReport,
   useGetWarranties,
   useUpdateAdminUserStatus,
   useUpdateBookingStatus,
@@ -36,6 +38,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Platform,
   RefreshControl,
   ScrollView,
@@ -97,7 +100,7 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "sites" | "settings";
+type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "sites" | "settings" | "attendance" | "reports";
 
 const SITE_STATUS_COLORS: Record<string, string> = {
   active: "#10B981",
@@ -513,7 +516,7 @@ function AdminContent() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const { user, changePassword } = useAuth();
+  const { user, token, changePassword } = useAuth();
 
   const [tab, setTab] = useState<Tab | null>(null);
   const [bookingFilter, setBookingFilter] = useState<BookingFilter>("all");
@@ -597,6 +600,19 @@ function AdminContent() {
   const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
   const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
 
+  // Attendance filter state
+  const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
+  const [attendanceTechFilter, setAttendanceTechFilter] = useState("");
+
+  // Reports state
+  const [reportTechId, setReportTechId] = useState("");
+  const [reportFrom, setReportFrom] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  });
+  const [reportTo, setReportTo] = useState(() => new Date().toISOString().split("T")[0]);
+  const [reportDownloading, setReportDownloading] = useState(false);
+
   // Sites state
   const [siteExpandedId, setSiteExpandedId] = useState<string | null>(null);
   const [showAddSiteForm, setShowAddSiteForm] = useState(false);
@@ -675,6 +691,25 @@ function AdminContent() {
   } = useGetSites({
     query: { queryKey: ["admin-sites"], enabled: tab === "sites" },
   });
+
+  const {
+    data: attendanceRecords,
+    refetch: refetchAttendance,
+    isRefetching: refetchingAttendance,
+  } = useGetAttendance(
+    { date: attendanceDateFilter || undefined, technicianId: attendanceTechFilter || undefined },
+    { query: { queryKey: ["admin-attendance", attendanceDateFilter, attendanceTechFilter], enabled: tab === "attendance" } }
+  );
+
+  const {
+    data: techReport,
+    refetch: refetchReport,
+    isRefetching: refetchingReport,
+    isFetched: reportFetched,
+  } = useGetTechnicianReport(
+    { technicianId: reportTechId, from: reportFrom, to: reportTo },
+    { query: { queryKey: ["technician-report", reportTechId, reportFrom, reportTo], enabled: tab === "reports" && !!reportTechId } }
+  );
 
   // Mutations
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
@@ -1152,6 +1187,8 @@ function AdminContent() {
               { id: "technicians" as Tab, icon: "tool"         as const, label: "Technicians", sub: `${technicians?.length ?? 0} registered`, bg: colors.primary },
               { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
               { id: "payments" as Tab,    icon: "credit-card"  as const, label: "Payments",    sub: `${pendingPayments} pending`,              bg: "#10B981", badge: pendingPayments },
+              { id: "attendance" as Tab,  icon: "clock"        as const, label: "Attendance",  sub: "GPS check-in records",                  bg: "#0891B2" },
+              { id: "reports" as Tab,     icon: "bar-chart-2"  as const, label: "Reports",     sub: "Download Excel reports",                bg: "#7C3AED" },
               { id: "settings" as Tab,    icon: "settings"     as const, label: "Settings",    sub: "Configure app",                         bg: "#64748B" },
             ] as const).map((section) => (
               <TouchableOpacity
@@ -1186,7 +1223,7 @@ function AdminContent() {
             <Text style={[dashStyles.backBtnText, { color: colors.secondary }]}>Dashboard</Text>
           </TouchableOpacity>
           <Text style={[dashStyles.backSection, { color: colors.foreground }]}>
-            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : tab === "sites" ? "Working Sites" : "Settings"}
+            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : tab === "sites" ? "Working Sites" : tab === "attendance" ? "Attendance" : tab === "reports" ? "Reports" : "Settings"}
           </Text>
           {TAB_CONFIG.find(t => t.id === tab)?.badge ? (
             <View style={[dashStyles.badge, { position: "relative", top: 0, right: 0, marginLeft: 4 }]}>
@@ -2216,6 +2253,316 @@ function AdminContent() {
             }}
           />
         </View>
+      )}
+
+      {/* ── Attendance Tab ── */}
+      {tab === "attendance" && (
+        <View style={{ flex: 1 }}>
+          {/* Filters */}
+          <View style={[{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border, padding: 12, gap: 8 }]}>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={[{ flex: 1, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.muted, paddingHorizontal: 10, paddingVertical: 8 }]}>
+                <Text style={[styles.formLabel, { color: colors.mutedForeground, marginBottom: 0 }]}>Date (YYYY-MM-DD)</Text>
+                <TextInput
+                  style={[{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.foreground, paddingVertical: 2 }]}
+                  value={attendanceDateFilter}
+                  onChangeText={setAttendanceDateFilter}
+                  placeholder={new Date().toISOString().split("T")[0]}
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="numbers-and-punctuation"
+                />
+              </View>
+              <TouchableOpacity
+                style={[{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.secondary, justifyContent: "center" }]}
+                onPress={() => refetchAttendance()}
+                activeOpacity={0.85}
+              >
+                <Feather name="search" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+              {attendanceDateFilter ? (
+                <TouchableOpacity
+                  style={[{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.border, justifyContent: "center" }]}
+                  onPress={() => { setAttendanceDateFilter(""); setAttendanceTechFilter(""); }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="x" size={16} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {[{ label: "Today", val: new Date().toISOString().split("T")[0] }, {
+                  label: "Yesterday", val: (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().split("T")[0]; })()
+                }].map(opt => (
+                  <TouchableOpacity
+                    key={opt.label}
+                    style={[{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: attendanceDateFilter === opt.val ? colors.secondary : colors.border, backgroundColor: attendanceDateFilter === opt.val ? colors.secondary + "18" : "transparent" }]}
+                    onPress={() => { hapticSelection(); setAttendanceDateFilter(opt.val); }}
+                  >
+                    <Text style={[{ fontSize: 12, fontFamily: "Inter_500Medium", color: attendanceDateFilter === opt.val ? colors.secondary : colors.mutedForeground }]}>{opt.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+          <FlatList
+            data={attendanceRecords ?? []}
+            keyExtractor={item => item.id}
+            contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refetchingAttendance} onRefresh={refetchAttendance} tintColor={colors.secondary} />}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Feather name="clock" size={40} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No attendance records found</Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const lateColor = item.isLate ? "#F59E0B" : "#10B981";
+              const lateLabel = item.isLate ? "Late" : "On Time";
+              const checkInTime = new Date(item.checkInAt).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: true });
+              const checkOutTime = item.checkOutAt ? new Date(item.checkOutAt).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: true }) : null;
+              const dateLabel = new Date(item.checkInAt).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" });
+              return (
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.cardTop}>
+                    <View style={[styles.iconWrap, { backgroundColor: lateColor + "18" }]}>
+                      <Feather name="clock" size={18} color={lateColor} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: colors.foreground, marginBottom: 2 }]}>{item.technicianName}</Text>
+                      <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 1 }]}>{dateLabel}</Text>
+                      <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 1 }]}>
+                        In: {checkInTime}{checkOutTime ? `  ·  Out: ${checkOutTime}` : "  ·  Not checked out"}
+                      </Text>
+                      {item.totalHours != null ? (
+                        <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }]}>
+                          {item.totalHours.toFixed(1)} hrs{item.overtimeHours && item.overtimeHours > 0 ? `  ·  OT: ${item.overtimeHours.toFixed(1)} hrs` : ""}
+                        </Text>
+                      ) : null}
+                      {item.locationAddress ? (
+                        <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }]} numberOfLines={1}>📍 {item.locationAddress}</Text>
+                      ) : null}
+                    </View>
+                    <View style={[{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1, borderColor: lateColor + "44", backgroundColor: lateColor + "18" }]}>
+                      <View style={[{ width: 6, height: 6, borderRadius: 3, backgroundColor: lateColor }]} />
+                      <Text style={[{ fontSize: 11, fontFamily: "Inter_600SemiBold", color: lateColor }]}>{lateLabel}</Text>
+                    </View>
+                  </View>
+                  {(item.selfieUrl || item.sitePhotoUrl) && (
+                    <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingBottom: 12 }}>
+                      {item.selfieUrl ? (
+                        <View style={{ alignItems: "center", gap: 4 }}>
+                          <Image source={{ uri: item.selfieUrl }} style={{ width: 70, height: 70, borderRadius: 8 }} />
+                          <Text style={[{ fontSize: 10, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>Selfie</Text>
+                        </View>
+                      ) : null}
+                      {item.sitePhotoUrl ? (
+                        <View style={{ alignItems: "center", gap: 4 }}>
+                          <Image source={{ uri: item.sitePhotoUrl }} style={{ width: 70, height: 70, borderRadius: 8 }} />
+                          <Text style={[{ fontSize: 10, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>Site</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
+              );
+            }}
+          />
+        </View>
+      )}
+
+      {/* ── Reports Tab ── */}
+      {tab === "reports" && (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.settingsContent, { paddingBottom: bottomPad + 40 }]}
+          refreshControl={<RefreshControl refreshing={refetchingReport} onRefresh={refetchReport} tintColor={colors.secondary} />}
+        >
+          <Text style={[styles.settingsSection, { color: colors.secondary }]}>Technician Performance Report</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Select a technician and date range, then view stats or download the Excel report.
+          </Text>
+
+          {/* Technician picker */}
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: colors.secondary + "18" }]}>
+              <Feather name="user" size={18} color={colors.secondary} />
+            </View>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={[styles.settingLabel, { color: colors.foreground }]}>Technician</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View style={{ flexDirection: "row", gap: 6 }}>
+                  {(technicians ?? []).map(tech => (
+                    <TouchableOpacity
+                      key={tech.id}
+                      style={[styles.techPill, {
+                        borderColor: reportTechId === tech.id ? colors.secondary : colors.border,
+                        backgroundColor: reportTechId === tech.id ? colors.secondary + "18" : colors.muted,
+                      }]}
+                      onPress={() => { hapticSelection(); setReportTechId(tech.id); }}
+                    >
+                      <Text style={[styles.techPillText, { color: reportTechId === tech.id ? colors.secondary : colors.foreground }]}>{tech.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
+              {(technicians ?? []).length === 0 && (
+                <Text style={[{ fontSize: 13, fontFamily: "Inter_400Regular", color: colors.mutedForeground }]}>No technicians registered</Text>
+              )}
+            </View>
+          </View>
+
+          {/* Date range */}
+          <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.settingIconWrap, { backgroundColor: "#7C3AED18" }]}>
+              <Feather name="calendar" size={18} color="#7C3AED" />
+            </View>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={[styles.settingLabel, { color: colors.foreground }]}>Date Range</Text>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>From</Text>
+                  <TextInput
+                    style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    value={reportFrom}
+                    onChangeText={setReportFrom}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>To</Text>
+                  <TextInput
+                    style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    value={reportTo}
+                    onChangeText={setReportTo}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </View>
+              </View>
+              {/* Quick range buttons */}
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {[
+                  { label: "This Month", fn: () => {
+                    const d = new Date();
+                    setReportFrom(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-01`);
+                    setReportTo(d.toISOString().split("T")[0]);
+                  }},
+                  { label: "Last Month", fn: () => {
+                    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-1);
+                    const lastDay = new Date(d.getFullYear(), d.getMonth()+1, 0);
+                    setReportFrom(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-01`);
+                    setReportTo(lastDay.toISOString().split("T")[0]);
+                  }},
+                ].map(btn => (
+                  <TouchableOpacity
+                    key={btn.label}
+                    style={[{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: colors.border }]}
+                    onPress={() => { hapticSelection(); btn.fn(); }}
+                  >
+                    <Text style={[{ fontSize: 12, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>{btn.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          </View>
+
+          {/* Load report button */}
+          {reportTechId ? (
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: colors.secondary }]}
+              onPress={() => refetchReport()}
+              disabled={refetchingReport}
+              activeOpacity={0.85}
+            >
+              {refetchingReport
+                ? <ActivityIndicator size="small" color="#FFFFFF" />
+                : <><Feather name="bar-chart-2" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Load Report</Text></>
+              }
+            </TouchableOpacity>
+          ) : null}
+
+          {/* Report stats */}
+          {techReport && reportFetched && (
+            <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: "column", gap: 12 }]}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={[styles.settingIconWrap, { backgroundColor: colors.secondary + "18" }]}>
+                  <Feather name="user" size={18} color={colors.secondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[{ fontSize: 16, fontFamily: "Inter_700Bold", color: colors.foreground }]}>{techReport.technicianName}</Text>
+                  <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }]}>{techReport.from} → {techReport.to}</Text>
+                </View>
+              </View>
+
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {[
+                  { label: "Working Days", value: techReport.totalDays, color: colors.secondary },
+                  { label: "Present", value: techReport.presentDays, color: "#10B981" },
+                  { label: "Absent", value: techReport.absentDays ?? (techReport.totalDays - techReport.presentDays), color: "#EF4444" },
+                  { label: "Late", value: techReport.lateDays, color: "#F59E0B" },
+                  { label: "Total Hours", value: `${techReport.totalHours.toFixed(1)}h`, color: "#8B5CF6" },
+                  { label: "Overtime", value: `${techReport.overtimeHours.toFixed(1)}h`, color: "#F59E0B" },
+                  { label: "Bookings Done", value: techReport.bookingsCompleted, color: "#10B981" },
+                  { label: "Sites Done", value: techReport.sitesCompleted, color: "#0891B2" },
+                  { label: "Complaints", value: techReport.complaintsHandled, color: "#DC2626" },
+                ].map(stat => (
+                  <View key={stat.label} style={[{ flex: 1, minWidth: 90, borderRadius: 12, padding: 10, backgroundColor: stat.color + "12", borderWidth: 1, borderColor: stat.color + "30", alignItems: "center" }]}>
+                    <Text style={[{ fontSize: 20, fontFamily: "Inter_700Bold", color: stat.color }]}>{stat.value}</Text>
+                    <Text style={[{ fontSize: 10, fontFamily: "Inter_400Regular", color: colors.mutedForeground, textAlign: "center" }]}>{stat.label}</Text>
+                  </View>
+                ))}
+              </View>
+
+              {/* Download Excel */}
+              <TouchableOpacity
+                style={[styles.saveBtn, { backgroundColor: "#10B981", opacity: reportDownloading ? 0.7 : 1 }]}
+                onPress={async () => {
+                  try {
+                    setReportDownloading(true);
+                    const apiBase = Platform.OS === "web"
+                      ? `${window.location.origin}/api`
+                      : `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ""}/api`;
+                    const url = `${apiBase}/reports/technician/download?technicianId=${encodeURIComponent(reportTechId)}&from=${encodeURIComponent(reportFrom)}&to=${encodeURIComponent(reportTo)}`;
+                    const resp = await fetch(url, { headers: { Authorization: `Bearer ${token ?? ""}` } });
+                    if (!resp.ok) throw new Error("Download failed");
+                    const blob = await resp.blob();
+                    if (Platform.OS === "web") {
+                      const anchor = document.createElement("a");
+                      anchor.href = URL.createObjectURL(blob);
+                      anchor.download = `report-${techReport.technicianName.replace(/\s+/g,"-")}-${reportFrom}.xlsx`;
+                      anchor.click();
+                    } else {
+                      Alert.alert("Downloaded", "Excel report downloaded successfully.");
+                    }
+                  } catch {
+                    Alert.alert("Error", "Could not download report.");
+                  } finally {
+                    setReportDownloading(false);
+                  }
+                }}
+                disabled={reportDownloading}
+                activeOpacity={0.85}
+              >
+                {reportDownloading
+                  ? <ActivityIndicator size="small" color="#FFFFFF" />
+                  : <><Feather name="download" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Download Excel Report</Text></>
+                }
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {!reportTechId && (
+            <View style={styles.emptyState}>
+              <Feather name="bar-chart-2" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>Select a technician to view report</Text>
+            </View>
+          )}
+        </ScrollView>
       )}
 
       {tab === "settings" && (

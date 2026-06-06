@@ -118,10 +118,13 @@ async function buildReport(techId: string, from: Date, to: Date) {
   };
 }
 
-// GET /reports/technician/:id
-router.get("/reports/technician/:id", requireAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { from, to } = req.query as { from?: string; to?: string };
+// GET /reports/technician
+router.get("/reports/technician", requireAdmin, async (req, res) => {
+  const { technicianId: id, from, to } = req.query as { technicianId?: string; from?: string; to?: string };
+  if (!id) {
+    res.status(400).json({ error: "technicianId is required" });
+    return;
+  }
 
   const fromDate = from ? new Date(from) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const toDate = to ? new Date(to) : new Date();
@@ -135,10 +138,13 @@ router.get("/reports/technician/:id", requireAdmin, async (req, res) => {
   res.json(report);
 });
 
-// GET /reports/technician/:id/download — Excel
-router.get("/reports/technician/:id/download", requireAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { from, to } = req.query as { from?: string; to?: string };
+// GET /reports/technician/download — Excel
+router.get("/reports/technician/download", requireAdmin, async (req, res) => {
+  const { technicianId: id, from, to } = req.query as { technicianId?: string; from?: string; to?: string };
+  if (!id) {
+    res.status(400).json({ error: "technicianId is required" });
+    return;
+  }
 
   const fromDate = from ? new Date(from) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const toDate = to ? new Date(to) : new Date();

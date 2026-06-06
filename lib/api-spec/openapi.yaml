@@ -1391,14 +1391,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/AttendanceTodayResponse'
 
-  /reports/technician/{id}:
+  /reports/technician:
     get:
       tags: [reports]
       operationId: getTechnicianReport
       summary: Get technician performance stats
       parameters:
-        - name: id
-          in: path
+        - name: technicianId
+          in: query
           required: true
           schema:
             type: string

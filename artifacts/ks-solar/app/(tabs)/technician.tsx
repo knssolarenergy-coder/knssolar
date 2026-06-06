@@ -1,16 +1,31 @@
 import { Feather } from "@expo/vector-icons";
-import { useGetBookings, useGetComplaints, useGetSites, useUpdateBookingStatus, useUpdateComplaint } from "@workspace/api-client-react";
+import {
+  requestUploadUrl,
+  useCheckIn,
+  useCheckOut,
+  useGetBookings,
+  useGetComplaints,
+  useGetMyAttendance,
+  useGetSites,
+  useGetTodayAttendance,
+  useUpdateBookingStatus,
+  useUpdateComplaint,
+} from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Image,
   Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -43,6 +58,12 @@ function formatDate(iso: string) {
   } catch { return iso; }
 }
 
+function formatTime(iso: string) {
+  try {
+    return new Date(iso).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: true });
+  } catch { return iso; }
+}
+
 const SITE_STATUS_COLORS: Record<string, string> = {
   active: "#10B981",
   in_progress: "#8B5CF6",
@@ -59,7 +80,23 @@ const SITE_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-type JobTab = "bookings" | "complaints" | "sites";
+type JobTab = "bookings" | "complaints" | "sites" | "attendance";
+
+async function uploadPhoto(uri: string): Promise<string> {
+  const res = await fetch(uri);
+  const blob = await res.blob();
+  const { uploadURL, objectPath } = await requestUploadUrl({
+    name: `photo-${Date.now()}.jpg`,
+    size: blob.size,
+    contentType: "image/jpeg",
+  });
+  await fetch(uploadURL, {
+    method: "PUT",
+    body: blob,
+    headers: { "Content-Type": "image/jpeg" },
+  });
+  return objectPath;
+}
 
 export default function TechnicianScreen() {
   const colors = useColors();
@@ -70,9 +107,26 @@ export default function TechnicianScreen() {
 
   const [jobTab, setJobTab] = useState<JobTab>("bookings");
 
+  // Attendance state
+  const [checkInLoading, setCheckInLoading] = useState(false);
+  const [checkOutLoading, setCheckOutLoading] = useState(false);
+  const [selfieUri, setSelfieUri] = useState<string | null>(null);
+  const [sitePhotoUri, setSitePhotoUri] = useState<string | null>(null);
+  const [attendanceNotes, setAttendanceNotes] = useState("");
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: string; lng: string; address: string } | null>(null);
+
   const { data: bookings, refetch: refetchBookings, isRefetching: refetchingBookings } = useGetBookings();
   const { data: complaints, refetch: refetchComplaints, isRefetching: refetchingComplaints } = useGetComplaints();
   const { data: sites, refetch: refetchSites, isRefetching: refetchingSites } = useGetSites();
+  const { data: todayData, refetch: refetchToday, isRefetching: refetchingToday } = useGetTodayAttendance({
+    query: { queryKey: ["today-attendance"], enabled: jobTab === "attendance" },
+  });
+  const { data: myAttendance, refetch: refetchMyAttendance, isRefetching: refetchingMyAttendance } = useGetMyAttendance({
+    query: { queryKey: ["my-attendance"], enabled: jobTab === "attendance" },
+  });
+
+  const todayRecord = todayData?.record ?? null;
 
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
     mutation: {
@@ -88,6 +142,40 @@ export default function TechnicianScreen() {
     },
   });
 
+  const { mutate: doCheckIn } = useCheckIn({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setCheckInLoading(false);
+        setSelfieUri(null);
+        setSitePhotoUri(null);
+        setAttendanceNotes("");
+        setGpsCoords(null);
+        refetchToday();
+        refetchMyAttendance();
+      },
+      onError: (err: any) => {
+        setCheckInLoading(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Check-in failed");
+      },
+    },
+  });
+
+  const { mutate: doCheckOut } = useCheckOut({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setCheckOutLoading(false);
+        refetchToday();
+        refetchMyAttendance();
+      },
+      onError: (err: any) => {
+        setCheckOutLoading(false);
+        Alert.alert("Error", err?.response?.data?.error ?? "Check-out failed");
+      },
+    },
+  });
+
   function changeBookingStatus(id: string, status: string) {
     const label = status === "in_progress" ? "In Progress" : "Completed";
     confirmAction("Update Status", `Mark as "${label}"?`, () =>
@@ -100,6 +188,85 @@ export default function TechnicianScreen() {
     confirmAction("Update Status", `Mark as "${label}"?`, () =>
       updateComplaint({ id, data: { status } })
     );
+  }
+
+  async function captureGps() {
+    if (Platform.OS === "web") {
+      Alert.alert("Not supported", "GPS not available in browser preview.");
+      return;
+    }
+    setGpsLoading(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission denied", "Location permission is required for check-in.");
+        setGpsLoading(false);
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude, longitude } = loc.coords;
+      let address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      try {
+        const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
+        if (geo[0]) {
+          const g = geo[0];
+          address = [g.street, g.district, g.city, g.region].filter(Boolean).join(", ");
+        }
+      } catch { }
+      setGpsCoords({ lat: latitude.toString(), lng: longitude.toString(), address });
+    } catch {
+      Alert.alert("Error", "Could not get location.");
+    }
+    setGpsLoading(false);
+  }
+
+  async function pickPhoto(type: "selfie" | "site") {
+    if (Platform.OS === "web") {
+      Alert.alert("Not supported", "Camera not available in browser preview.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsEditing: false,
+    });
+    if (!result.canceled && result.assets[0]) {
+      if (type === "selfie") setSelfieUri(result.assets[0].uri);
+      else setSitePhotoUri(result.assets[0].uri);
+    }
+  }
+
+  async function handleCheckIn() {
+    setCheckInLoading(true);
+    try {
+      let selfieUrl: string | undefined;
+      let sitePhotoUrl: string | undefined;
+
+      if (selfieUri) selfieUrl = await uploadPhoto(selfieUri);
+      if (sitePhotoUri) sitePhotoUrl = await uploadPhoto(sitePhotoUri);
+
+      doCheckIn({
+        data: {
+          selfieUrl: selfieUrl ?? null,
+          sitePhotoUrl: sitePhotoUrl ?? null,
+          latitude: gpsCoords?.lat ?? null,
+          longitude: gpsCoords?.lng ?? null,
+          locationAddress: gpsCoords?.address ?? null,
+          notes: attendanceNotes.trim() || null,
+        },
+      });
+    } catch {
+      setCheckInLoading(false);
+      Alert.alert("Error", "Check-in failed. Please try again.");
+    }
+  }
+
+  function handleCheckOut() {
+    if (!todayRecord) return;
+    confirmAction("Check Out", "Confirm check-out for today?", () => {
+      setCheckOutLoading(true);
+      doCheckOut({ id: todayRecord.id });
+    });
   }
 
   return (
@@ -129,9 +296,11 @@ export default function TechnicianScreen() {
             <Text style={styles.statNum}>{(sites ?? []).filter(s => s.status === "active").length}</Text>
             <Text style={styles.statLabel}>Sites</Text>
           </View>
-          <View style={[styles.statPill, { backgroundColor: "#8B5CF633" }]}>
-            <Text style={styles.statNum}>{(bookings ?? []).filter(b => b.status === "in_progress").length}</Text>
-            <Text style={styles.statLabel}>In Progress</Text>
+          <View style={[styles.statPill, { backgroundColor: todayRecord ? "#10B98133" : "#FFFFFF18" }]}>
+            <Feather name="clock" size={12} color={todayRecord ? "#10B981" : "#FFFFFFBB"} />
+            <Text style={[styles.statLabel, { color: todayRecord ? "#10B981" : "#FFFFFFBB" }]}>
+              {todayRecord ? (todayRecord.checkOutAt ? "Done" : "In") : "Out"}
+            </Text>
           </View>
         </View>
       </View>
@@ -142,6 +311,7 @@ export default function TechnicianScreen() {
           { id: "bookings" as const, icon: "droplet" as const, label: `Bookings (${bookings?.length ?? 0})` },
           { id: "complaints" as const, icon: "alert-circle" as const, label: `Complaints (${complaints?.length ?? 0})` },
           { id: "sites" as const, icon: "map-pin" as const, label: `Sites (${sites?.length ?? 0})` },
+          { id: "attendance" as const, icon: "clock" as const, label: "Attendance" },
         ]).map(t => {
           const active = jobTab === t.id;
           return (
@@ -332,9 +502,288 @@ export default function TechnicianScreen() {
           }}
         />
       )}
+
+      {/* Attendance tab */}
+      {jobTab === "attendance" && (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refetchingToday || refetchingMyAttendance}
+              onRefresh={() => { refetchToday(); refetchMyAttendance(); }}
+              tintColor={colors.secondary}
+            />
+          }
+        >
+          {/* Today status card */}
+          {todayRecord ? (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.cardTop, { alignItems: "center" }]}>
+                <View style={[styles.iconWrap, { backgroundColor: "#10B98118" }]}>
+                  <Feather name="check-circle" size={18} color="#10B981" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Today's Attendance</Text>
+                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                    Check-in: {formatTime(todayRecord.checkInAt)}
+                    {todayRecord.isLate ? "  ⚠️ Late" : "  ✅ On Time"}
+                  </Text>
+                  {todayRecord.checkOutAt ? (
+                    <Text style={[styles.cardSub, { color: "#10B981" }]}>
+                      Check-out: {formatTime(todayRecord.checkOutAt)}
+                      {todayRecord.totalHours != null ? `  ·  ${todayRecord.totalHours.toFixed(1)} hrs` : ""}
+                    </Text>
+                  ) : (
+                    <Text style={[styles.cardSub, { color: "#F59E0B" }]}>Still checked in</Text>
+                  )}
+                  {todayRecord.locationAddress ? (
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                      📍 {todayRecord.locationAddress}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+
+              {/* Photos row */}
+              {(todayRecord.selfieUrl || todayRecord.sitePhotoUrl) && (
+                <View style={attStyles.photosRow}>
+                  {todayRecord.selfieUrl ? (
+                    <View style={attStyles.photoWrap}>
+                      <Image source={{ uri: todayRecord.selfieUrl }} style={attStyles.photo} />
+                      <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
+                    </View>
+                  ) : null}
+                  {todayRecord.sitePhotoUrl ? (
+                    <View style={attStyles.photoWrap}>
+                      <Image source={{ uri: todayRecord.sitePhotoUrl }} style={attStyles.photo} />
+                      <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Site</Text>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+
+              {/* Check out button */}
+              {!todayRecord.checkOutAt && (
+                <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { flex: 1, backgroundColor: "#EF444418", borderColor: "#EF444444" }]}
+                    onPress={handleCheckOut}
+                    disabled={checkOutLoading}
+                    activeOpacity={0.85}
+                  >
+                    {checkOutLoading
+                      ? <ActivityIndicator size="small" color="#EF4444" />
+                      : <>
+                        <Feather name="log-out" size={13} color="#EF4444" />
+                        <Text style={[styles.actionBtnText, { color: "#EF4444" }]}>Check Out</Text>
+                      </>
+                    }
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          ) : (
+            /* Check-in form */
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={attStyles.formHeader}>
+                <View style={[styles.iconWrap, { backgroundColor: colors.secondary + "18" }]}>
+                  <Feather name="clock" size={18} color={colors.secondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Check In Today</Text>
+                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>Record your attendance</Text>
+                </View>
+              </View>
+
+              <View style={attStyles.formBody}>
+                {/* GPS */}
+                <TouchableOpacity
+                  style={[attStyles.gpsBtn, {
+                    borderColor: gpsCoords ? "#10B98166" : colors.border,
+                    backgroundColor: gpsCoords ? "#10B98110" : colors.muted,
+                  }]}
+                  onPress={captureGps}
+                  disabled={gpsLoading}
+                  activeOpacity={0.85}
+                >
+                  {gpsLoading
+                    ? <ActivityIndicator size="small" color={colors.secondary} />
+                    : <Feather name="map-pin" size={16} color={gpsCoords ? "#10B981" : colors.secondary} />
+                  }
+                  <Text style={[attStyles.gpsBtnText, { color: gpsCoords ? "#10B981" : colors.secondary }]}>
+                    {gpsCoords ? gpsCoords.address.slice(0, 50) + (gpsCoords.address.length > 50 ? "…" : "") : "Capture GPS Location"}
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Photo buttons */}
+                {Platform.OS !== "web" && (
+                  <View style={attStyles.photoRow}>
+                    <TouchableOpacity
+                      style={[attStyles.photoPickBtn, {
+                        borderColor: selfieUri ? "#10B98166" : colors.border,
+                        backgroundColor: selfieUri ? "#10B98110" : colors.muted,
+                        flex: 1,
+                      }]}
+                      onPress={() => pickPhoto("selfie")}
+                      activeOpacity={0.85}
+                    >
+                      {selfieUri
+                        ? <Image source={{ uri: selfieUri }} style={attStyles.photoThumb} />
+                        : <Feather name="camera" size={16} color={colors.secondary} />
+                      }
+                      <Text style={[attStyles.photoPickText, { color: selfieUri ? "#10B981" : colors.secondary }]}>
+                        {selfieUri ? "Selfie ✓" : "Selfie"}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[attStyles.photoPickBtn, {
+                        borderColor: sitePhotoUri ? "#10B98166" : colors.border,
+                        backgroundColor: sitePhotoUri ? "#10B98110" : colors.muted,
+                        flex: 1,
+                      }]}
+                      onPress={() => pickPhoto("site")}
+                      activeOpacity={0.85}
+                    >
+                      {sitePhotoUri
+                        ? <Image source={{ uri: sitePhotoUri }} style={attStyles.photoThumb} />
+                        : <Feather name="image" size={16} color={colors.secondary} />
+                      }
+                      <Text style={[attStyles.photoPickText, { color: sitePhotoUri ? "#10B981" : colors.secondary }]}>
+                        {sitePhotoUri ? "Site ✓" : "Site Photo"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {/* Notes */}
+                <View style={[attStyles.notesWrap, { borderColor: colors.border, backgroundColor: colors.muted }]}>
+                  <TextInput
+                    style={[attStyles.notesInput, { color: colors.foreground }]}
+                    value={attendanceNotes}
+                    onChangeText={setAttendanceNotes}
+                    placeholder="Notes (optional)"
+                    placeholderTextColor={colors.mutedForeground}
+                    multiline
+                    numberOfLines={2}
+                  />
+                </View>
+
+                {/* Check in button */}
+                <TouchableOpacity
+                  style={[attStyles.checkInBtn, { backgroundColor: colors.secondary, opacity: checkInLoading ? 0.7 : 1 }]}
+                  onPress={handleCheckIn}
+                  disabled={checkInLoading}
+                  activeOpacity={0.85}
+                >
+                  {checkInLoading
+                    ? <ActivityIndicator size="small" color="#FFFFFF" />
+                    : <>
+                      <Feather name="log-in" size={16} color="#FFFFFF" />
+                      <Text style={attStyles.checkInBtnText}>Check In</Text>
+                    </>
+                  }
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {/* Attendance History */}
+          {(myAttendance ?? []).length > 0 && (
+            <View style={{ marginTop: 4 }}>
+              <Text style={[attStyles.historyTitle, { color: colors.foreground }]}>Recent Attendance</Text>
+              {(myAttendance ?? []).slice(0, 20).map(rec => {
+                const lateColor = rec.isLate ? "#F59E0B" : "#10B981";
+                const lateLabel = rec.isLate ? "Late" : "On Time";
+                return (
+                  <View key={rec.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 10 }]}>
+                    <View style={styles.cardTop}>
+                      <View style={[styles.iconWrap, { backgroundColor: lateColor + "18" }]}>
+                        <Feather name="clock" size={18} color={lateColor} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.cardTitle, { color: colors.foreground }]}>{formatDate(rec.checkInAt)}</Text>
+                        <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                          In: {formatTime(rec.checkInAt)}
+                          {rec.checkOutAt ? `  ·  Out: ${formatTime(rec.checkOutAt)}` : "  ·  Not checked out"}
+                        </Text>
+                        {rec.totalHours != null ? (
+                          <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                            {rec.totalHours.toFixed(1)} hrs
+                            {rec.overtimeHours && rec.overtimeHours > 0 ? `  ·  OT: ${rec.overtimeHours.toFixed(1)} hrs` : ""}
+                          </Text>
+                        ) : null}
+                        {rec.locationAddress ? (
+                          <Text style={[styles.cardSub, { color: colors.mutedForeground }]} numberOfLines={1}>📍 {rec.locationAddress}</Text>
+                        ) : null}
+                      </View>
+                      <View style={[styles.statusBadge, { backgroundColor: lateColor + "18", borderColor: lateColor + "44" }]}>
+                        <View style={[styles.statusDot, { backgroundColor: lateColor }]} />
+                        <Text style={[styles.statusBadgeText, { color: lateColor }]}>{lateLabel}</Text>
+                      </View>
+                    </View>
+                    {(rec.selfieUrl || rec.sitePhotoUrl) && (
+                      <View style={attStyles.photosRow}>
+                        {rec.selfieUrl ? (
+                          <View style={attStyles.photoWrap}>
+                            <Image source={{ uri: rec.selfieUrl }} style={attStyles.photo} />
+                            <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
+                          </View>
+                        ) : null}
+                        {rec.sitePhotoUrl ? (
+                          <View style={attStyles.photoWrap}>
+                            <Image source={{ uri: rec.sitePhotoUrl }} style={attStyles.photo} />
+                            <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Site</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {(myAttendance ?? []).length === 0 && !refetchingMyAttendance && (
+            <View style={styles.empty}>
+              <Feather name="clock" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No attendance records yet</Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 }
+
+const attStyles = StyleSheet.create({
+  formHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, paddingBottom: 0 },
+  formBody: { padding: 14, gap: 10 },
+  gpsBtn: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10,
+  },
+  gpsBtnText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
+  photoRow: { flexDirection: "row", gap: 10 },
+  photoPickBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, borderRadius: 10, borderWidth: 1, paddingVertical: 10,
+  },
+  photoPickText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  photoThumb: { width: 24, height: 24, borderRadius: 4 },
+  notesWrap: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 },
+  notesInput: { fontSize: 13, fontFamily: "Inter_400Regular", minHeight: 44 },
+  checkInBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 13, borderRadius: 12, marginTop: 4,
+  },
+  checkInBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_700Bold" },
+  photosRow: { flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingBottom: 12 },
+  photoWrap: { alignItems: "center", gap: 4 },
+  photo: { width: 70, height: 70, borderRadius: 8 },
+  photoLabel: { fontSize: 10, fontFamily: "Inter_500Medium" },
+  historyTitle: { fontSize: 14, fontFamily: "Inter_700Bold", marginBottom: 10 },
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -353,7 +802,7 @@ const styles = StyleSheet.create({
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 6, paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: "transparent",
   },
-  tabBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  tabBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   list: { padding: 16, gap: 12 },
   card: {
     borderRadius: 16, borderWidth: 1, overflow: "hidden",
