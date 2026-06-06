@@ -11,6 +11,8 @@ export type UpdateSiteRequestStatus = typeof UpdateSiteRequestStatus[keyof typeo
 
 export const UpdateSiteRequestStatus = {
   active: 'active',
+  in_progress: 'in_progress',
   completed: 'completed',
+  closed: 'closed',
   cancelled: 'cancelled',
 } as const;

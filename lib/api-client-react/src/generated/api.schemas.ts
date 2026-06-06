@@ -296,7 +296,9 @@ export type SiteStatus = typeof SiteStatus[keyof typeof SiteStatus];
 
 export const SiteStatus = {
   active: 'active',
+  in_progress: 'in_progress',
   completed: 'completed',
+  closed: 'closed',
   cancelled: 'cancelled',
 } as const;
 
@@ -328,7 +330,9 @@ export type UpdateSiteRequestStatus = typeof UpdateSiteRequestStatus[keyof typeo
 
 export const UpdateSiteRequestStatus = {
   active: 'active',
+  in_progress: 'in_progress',
   completed: 'completed',
+  closed: 'closed',
   cancelled: 'cancelled',
 } as const;
 

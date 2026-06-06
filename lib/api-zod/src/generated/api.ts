@@ -990,7 +990,7 @@ export const GetSitesResponseItem = zod.object({
   "clientName": zod.string(),
   "clientPhone": zod.string(),
   "notes": zod.string().nullish(),
-  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "status": zod.enum(['active', 'in_progress', 'completed', 'closed', 'cancelled']),
   "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
@@ -1025,7 +1025,7 @@ export const UpdateSiteBody = zod.object({
   "clientName": zod.string().optional(),
   "clientPhone": zod.string().optional(),
   "notes": zod.string().nullish(),
-  "status": zod.enum(['active', 'completed', 'cancelled']).optional()
+  "status": zod.enum(['active', 'in_progress', 'completed', 'closed', 'cancelled']).optional()
 })
 
 export const UpdateSiteResponse = zod.object({
@@ -1036,7 +1036,7 @@ export const UpdateSiteResponse = zod.object({
   "clientName": zod.string(),
   "clientPhone": zod.string(),
   "notes": zod.string().nullish(),
-  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "status": zod.enum(['active', 'in_progress', 'completed', 'closed', 'cancelled']),
   "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })
@@ -1069,7 +1069,7 @@ export const AssignSiteTechniciansResponse = zod.object({
   "clientName": zod.string(),
   "clientPhone": zod.string(),
   "notes": zod.string().nullish(),
-  "status": zod.enum(['active', 'completed', 'cancelled']),
+  "status": zod.enum(['active', 'in_progress', 'completed', 'closed', 'cancelled']),
   "technicianIds": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
 })

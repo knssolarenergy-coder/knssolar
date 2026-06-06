@@ -45,8 +45,18 @@ function formatDate(iso: string) {
 
 const SITE_STATUS_COLORS: Record<string, string> = {
   active: "#10B981",
+  in_progress: "#8B5CF6",
   completed: "#3B82F6",
+  closed: "#64748B",
   cancelled: "#EF4444",
+};
+
+const SITE_STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  in_progress: "In Progress",
+  completed: "Completed",
+  closed: "Closed",
+  cancelled: "Cancelled",
 };
 
 type JobTab = "bookings" | "complaints" | "sites";
@@ -230,7 +240,7 @@ export default function TechnicianScreen() {
           }
           renderItem={({ item }) => {
             const sc = SITE_STATUS_COLORS[item.status] ?? "#64748B";
-            const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+            const statusLabel = SITE_STATUS_LABELS[item.status] ?? item.status;
             return (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={styles.cardTop}>

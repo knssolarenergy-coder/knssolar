@@ -1773,7 +1773,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [active, completed, cancelled]
+          enum: [active, in_progress, completed, closed, cancelled]
         technicianIds:
           type: array
           items:
@@ -1836,7 +1836,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [active, completed, cancelled]
+          enum: [active, in_progress, completed, closed, cancelled]
 
     AssignSiteTechniciansRequest:
       type: object

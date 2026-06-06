@@ -101,8 +101,18 @@ type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "pay
 
 const SITE_STATUS_COLORS: Record<string, string> = {
   active: "#10B981",
+  in_progress: "#8B5CF6",
   completed: "#3B82F6",
+  closed: "#64748B",
   cancelled: "#EF4444",
+};
+
+const SITE_STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  in_progress: "In Progress",
+  completed: "Completed",
+  closed: "Closed",
+  cancelled: "Cancelled",
 };
 
 const QUOTE_STATUS_COLORS: Record<string, string> = {
@@ -2101,7 +2111,7 @@ function AdminContent() {
             }
             renderItem={({ item }) => {
               const sc = SITE_STATUS_COLORS[item.status] ?? "#64748B";
-              const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+              const statusLabel = SITE_STATUS_LABELS[item.status] ?? item.status;
               const expanded = siteExpandedId === item.id;
               const assignedTechs = (technicians ?? []).filter(t => item.technicianIds.includes(t.id));
               const pickedIds: string[] = siteTechPick[item.id] ?? item.technicianIds;
@@ -2172,19 +2182,19 @@ function AdminContent() {
 
                       {/* Status change */}
                       <Text style={[styles.formLabel, { color: colors.mutedForeground, marginBottom: 6 }]}>Change Status</Text>
-                      <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
-                        {(["active", "completed", "cancelled"] as const).filter(s => s !== item.status).map(s => {
-                          const c = SITE_STATUS_COLORS[s];
+                      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                        {(["active", "in_progress", "completed", "closed", "cancelled"] as const).filter(s => s !== item.status).map(s => {
+                          const c = SITE_STATUS_COLORS[s] ?? "#64748B";
                           return (
                             <TouchableOpacity
                               key={s}
-                              style={[styles.actionBtn, { flex: 1, backgroundColor: c + "18", borderColor: c + "44", borderWidth: 1 }]}
+                              style={[styles.actionBtn, { flexDirection: "row", backgroundColor: c + "18", borderColor: c + "44", borderWidth: 1 }]}
                               onPress={e => { e.stopPropagation?.(); setSiteStatusSaving(prev => ({ ...prev, [item.id]: true })); updateSiteStatus({ id: item.id, data: { status: s } }); }}
                               disabled={siteStatusSaving[item.id]}
                               activeOpacity={0.85}
                             >
                               <View style={[styles.statusDot, { backgroundColor: c }]} />
-                              <Text style={[styles.actionBtnText, { color: c }]}>{s.charAt(0).toUpperCase() + s.slice(1)}</Text>
+                              <Text style={[styles.actionBtnText, { color: c }]}>{SITE_STATUS_LABELS[s]}</Text>
                             </TouchableOpacity>
                           );
                         })}
