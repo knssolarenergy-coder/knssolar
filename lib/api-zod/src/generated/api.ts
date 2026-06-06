@@ -1075,3 +1075,206 @@ export const AssignSiteTechniciansResponse = zod.object({
 })
 
 
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary Serve an object entity
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+
+/**
+ * @summary Technician check-in with GPS and photos
+ */
+export const CheckInBody = zod.object({
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "siteId": zod.string().nullish(),
+  "notes": zod.string().nullish()
+})
+
+export const CheckInResponse = zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Technician check-out
+ */
+export const CheckOutParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CheckOutResponse = zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get all attendance records (admin)
+ */
+export const GetAttendanceQueryParams = zod.object({
+  "date": zod.coerce.string().optional(),
+  "technicianId": zod.coerce.string().optional()
+})
+
+export const GetAttendanceResponseItem = zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetAttendanceResponse = zod.array(GetAttendanceResponseItem)
+
+
+/**
+ * @summary Get current technician attendance history
+ */
+export const GetMyAttendanceResponseItem = zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetMyAttendanceResponse = zod.array(GetMyAttendanceResponseItem)
+
+
+/**
+ * @summary Get today check-in for current technician
+ */
+export const GetTodayAttendanceResponse = zod.object({
+  "record": zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+}).nullish()
+})
+
+
+/**
+ * @summary Get technician performance stats
+ */
+export const GetTechnicianReportParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetTechnicianReportQueryParams = zod.object({
+  "from": zod.coerce.string().optional(),
+  "to": zod.coerce.string().optional()
+})
+
+export const GetTechnicianReportResponse = zod.object({
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "from": zod.string(),
+  "to": zod.string(),
+  "totalDays": zod.number(),
+  "presentDays": zod.number(),
+  "lateDays": zod.number(),
+  "absentDays": zod.number().optional(),
+  "totalHours": zod.number(),
+  "overtimeHours": zod.number(),
+  "bookingsCompleted": zod.number(),
+  "sitesCompleted": zod.number(),
+  "complaintsHandled": zod.number(),
+  "dailyStats": zod.array(zod.object({
+  "date": zod.string(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean()
+}))
+})
+
+

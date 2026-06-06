@@ -10,6 +10,9 @@ import quotesRouter from "./quotes.js";
 import warrantiesRouter from "./warranties.js";
 import referralRouter from "./referral.js";
 import sitesRouter from "./sites.js";
+import storageRouter from "./storage.js";
+import attendanceRouter from "./attendance.js";
+import reportsRouter from "./reports.js";
 
 const router: IRouter = Router();
 
@@ -24,5 +27,8 @@ router.use(quotesRouter);
 router.use(warrantiesRouter);
 router.use(referralRouter);
 router.use(sitesRouter);
+router.use(storageRouter);
+router.use(attendanceRouter);
+router.use(reportsRouter);
 
 export default router;

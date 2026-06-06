@@ -623,6 +623,77 @@ export interface PaymentStatusUpdate {
   adminNote?: string;
 }
 
+export interface UploadUrlRequest {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+}
+
+export interface CheckInRequest {
+  selfieUrl?: string | null;
+  sitePhotoUrl?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  locationAddress?: string | null;
+  siteId?: string | null;
+  notes?: string | null;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  technicianId: string;
+  technicianName: string;
+  siteId?: string | null;
+  siteName?: string | null;
+  selfieUrl?: string | null;
+  sitePhotoUrl?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  locationAddress?: string | null;
+  checkInAt: string;
+  checkOutAt?: string | null;
+  totalHours?: number | null;
+  overtimeHours?: number | null;
+  isLate?: boolean;
+  notes?: string | null;
+  createdAt: string;
+}
+
+export interface AttendanceTodayResponse {
+  record?: AttendanceRecord | null;
+}
+
+export interface DailyAttendanceStat {
+  date: string;
+  checkInAt: string;
+  checkOutAt?: string | null;
+  totalHours?: number | null;
+  overtimeHours?: number | null;
+  isLate: boolean;
+}
+
+export interface TechnicianReport {
+  technicianId: string;
+  technicianName: string;
+  from: string;
+  to: string;
+  totalDays: number;
+  presentDays: number;
+  lateDays: number;
+  absentDays?: number;
+  totalHours: number;
+  overtimeHours: number;
+  bookingsCompleted: number;
+  sitesCompleted: number;
+  complaintsHandled: number;
+  dailyStats: DailyAttendanceStat[];
+}
+
 export type SearchWarrantyByInvoiceParams = {
 invoiceNumber: string;
 };
@@ -641,5 +712,15 @@ status?: string;
 
 export type UpdatePaymentRequest400 = {
   error: string;
+};
+
+export type GetAttendanceParams = {
+date?: string;
+technicianId?: string;
+};
+
+export type GetTechnicianReportParams = {
+from?: string;
+to?: string;
 };
 

@@ -32,6 +32,12 @@ tags:
     description: Referral system
   - name: sites
     description: Working sites management (admin)
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+  - name: attendance
+    description: Technician GPS check-in/check-out attendance
+  - name: reports
+    description: Technician performance reports and Excel download
 
 paths:
   /healthz:
@@ -1255,6 +1261,163 @@ paths:
         "404":
           description: Not found
 
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+
+  /attendance/checkin:
+    post:
+      tags: [attendance]
+      operationId: checkIn
+      summary: Technician check-in with GPS and photos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      responses:
+        '200':
+          description: Checked in successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecord'
+
+  /attendance/{id}/checkout:
+    post:
+      tags: [attendance]
+      operationId: checkOut
+      summary: Technician check-out
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Checked out successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecord'
+
+  /attendance:
+    get:
+      tags: [attendance]
+      operationId: getAttendance
+      summary: Get all attendance records (admin)
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: technicianId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of attendance records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceRecord'
+
+  /attendance/my:
+    get:
+      tags: [attendance]
+      operationId: getMyAttendance
+      summary: Get current technician attendance history
+      responses:
+        '200':
+          description: Technician attendance records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceRecord'
+
+  /attendance/today:
+    get:
+      tags: [attendance]
+      operationId: getTodayAttendance
+      summary: Get today check-in for current technician
+      responses:
+        '200':
+          description: Today attendance or null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceTodayResponse'
+
+  /reports/technician/{id}:
+    get:
+      tags: [reports]
+      operationId: getTechnicianReport
+      summary: Get technician performance stats
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+        - name: to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Technician report stats.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechnicianReport'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2272,3 +2435,161 @@ components:
           type: string
       required:
         - status
+
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+
+    CheckInRequest:
+      type: object
+      properties:
+        selfieUrl:
+          type: string
+          nullable: true
+        sitePhotoUrl:
+          type: string
+          nullable: true
+        latitude:
+          type: string
+          nullable: true
+        longitude:
+          type: string
+          nullable: true
+        locationAddress:
+          type: string
+          nullable: true
+        siteId:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    AttendanceRecord:
+      type: object
+      required: [id, technicianId, technicianName, checkInAt, createdAt]
+      properties:
+        id:
+          type: string
+        technicianId:
+          type: string
+        technicianName:
+          type: string
+        siteId:
+          type: string
+          nullable: true
+        siteName:
+          type: string
+          nullable: true
+        selfieUrl:
+          type: string
+          nullable: true
+        sitePhotoUrl:
+          type: string
+          nullable: true
+        latitude:
+          type: string
+          nullable: true
+        longitude:
+          type: string
+          nullable: true
+        locationAddress:
+          type: string
+          nullable: true
+        checkInAt:
+          type: string
+        checkOutAt:
+          type: string
+          nullable: true
+        totalHours:
+          type: number
+          nullable: true
+        overtimeHours:
+          type: number
+          nullable: true
+        isLate:
+          type: boolean
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+
+    AttendanceTodayResponse:
+      type: object
+      properties:
+        record:
+          $ref: '#/components/schemas/AttendanceRecord'
+          nullable: true
+
+    DailyAttendanceStat:
+      type: object
+      required: [date, checkInAt, isLate]
+      properties:
+        date:
+          type: string
+        checkInAt:
+          type: string
+        checkOutAt:
+          type: string
+          nullable: true
+        totalHours:
+          type: number
+          nullable: true
+        overtimeHours:
+          type: number
+          nullable: true
+        isLate:
+          type: boolean
+
+    TechnicianReport:
+      type: object
+      required: [technicianId, technicianName, from, to, totalDays, presentDays, lateDays, totalHours, overtimeHours, bookingsCompleted, sitesCompleted, complaintsHandled, dailyStats]
+      properties:
+        technicianId:
+          type: string
+        technicianName:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        totalDays:
+          type: integer
+        presentDays:
+          type: integer
+        lateDays:
+          type: integer
+        absentDays:
+          type: integer
+        totalHours:
+          type: number
+        overtimeHours:
+          type: number
+        bookingsCompleted:
+          type: integer
+        sitesCompleted:
+          type: integer
+        complaintsHandled:
+          type: integer
+        dailyStats:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyAttendanceStat'
