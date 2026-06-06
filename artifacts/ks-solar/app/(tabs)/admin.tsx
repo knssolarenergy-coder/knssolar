@@ -2008,91 +2008,91 @@ function AdminContent() {
 
       {/* ── Working Sites Tab ── */}
       {tab === "sites" && (
-        <>
-          {/* Add Site button */}
-          <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
-            <TouchableOpacity
-              style={[styles.addBtn, { backgroundColor: "#0F766E18", borderColor: "#0F766E44" }]}
-              onPress={() => { hapticSelection(); setShowAddSiteForm(v => !v); }}
-              activeOpacity={0.85}
-            >
-              <Feather name={showAddSiteForm ? "minus" : "plus"} size={15} color="#0F766E" />
-              <Text style={[styles.addBtnText, { color: "#0F766E" }]}>{showAddSiteForm ? "Cancel" : "Add Working Site"}</Text>
-            </TouchableOpacity>
-
-            {showAddSiteForm && (
-              <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[styles.formTitle, { color: colors.foreground }]}>New Working Site</Text>
-                {[
-                  { label: "Site Name *", value: siteName, setter: setSiteName, placeholder: "e.g. Gulberg Commercial" },
-                  { label: "Address *", value: siteAddress, setter: setSiteAddress, placeholder: "Full address" },
-                  { label: "City *", value: siteCity, setter: setSiteCity, placeholder: "e.g. Lahore" },
-                  { label: "Client Name *", value: siteClientName, setter: setSiteClientName, placeholder: "Client / company name" },
-                  { label: "Client Phone *", value: siteClientPhone, setter: setSiteClientPhone, placeholder: "03001234567", keyboardType: "phone-pad" as const },
-                  { label: "Notes", value: siteNotes, setter: setSiteNotes, placeholder: "Optional notes" },
-                ].map(f => (
-                  <View key={f.label} style={{ marginBottom: 10 }}>
-                    <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{f.label}</Text>
-                    <TextInput
-                      style={[styles.formInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
-                      value={f.value}
-                      onChangeText={f.setter}
-                      placeholder={f.placeholder}
-                      placeholderTextColor={colors.mutedForeground}
-                      keyboardType={f.keyboardType}
-                    />
-                  </View>
-                ))}
-                <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Assign Technicians</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                  <View style={{ flexDirection: "row", gap: 6, paddingVertical: 4 }}>
-                    {(technicians ?? []).filter(t => t.status === "active").map(tech => {
-                      const picked = (siteTechPick["__new__"] ?? []).includes(tech.id);
-                      return (
-                        <TouchableOpacity
-                          key={tech.id}
-                          style={[styles.techPill, picked && styles.techPillActive, { borderColor: picked ? colors.secondary : colors.border }]}
-                          onPress={() => {
-                            hapticSelection();
-                            setSiteTechPick(prev => {
-                              const cur = prev["__new__"] ?? [];
-                              return { ...prev, "__new__": picked ? cur.filter(id => id !== tech.id) : [...cur, tech.id] };
-                            });
-                          }}
-                          activeOpacity={0.7}
-                        >
-                          <View style={[styles.techPillDot, { backgroundColor: picked ? colors.secondary : colors.mutedForeground }]} />
-                          <Text style={[styles.techPillText, { color: picked ? colors.secondary : colors.foreground }]}>{tech.name}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-                <TouchableOpacity
-                  style={[styles.saveBtn, { backgroundColor: "#0F766E", opacity: savingNewSite ? 0.7 : 1 }]}
-                  onPress={() => {
-                    if (!siteName || !siteAddress || !siteCity || !siteClientName || !siteClientPhone) {
-                      Alert.alert("Missing fields", "Please fill all required fields"); return;
-                    }
-                    setSavingNewSite(true);
-                    createSite({ data: { name: siteName, address: siteAddress, city: siteCity, clientName: siteClientName, clientPhone: siteClientPhone, notes: siteNotes || undefined, technicianIds: siteTechPick["__new__"] ?? [] } });
-                  }}
-                  disabled={savingNewSite}
-                  activeOpacity={0.85}
-                >
-                  {savingNewSite ? <ActivityIndicator color="#fff" size="small" /> : <Feather name="check" size={15} color="#fff" />}
-                  <Text style={styles.saveBtnText}>{savingNewSite ? "Creating…" : "Create Site"}</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-
+        <View style={{ flex: 1 }}>
           <FlatList
             data={sites ?? []}
             keyExtractor={item => item.id}
-            contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPad + 100, gap: 12 }}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refetchingSites} onRefresh={refetchSites} tintColor="#0F766E" />}
+            ListHeaderComponent={
+              <View style={{ paddingTop: 12, paddingBottom: 4 }}>
+                <TouchableOpacity
+                  style={[styles.addBtn, { backgroundColor: "#0F766E18", borderColor: "#0F766E44" }]}
+                  onPress={() => { hapticSelection(); setShowAddSiteForm(v => !v); }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name={showAddSiteForm ? "minus" : "plus"} size={15} color="#0F766E" />
+                  <Text style={[styles.addBtnText, { color: "#0F766E" }]}>{showAddSiteForm ? "Cancel" : "Add Working Site"}</Text>
+                </TouchableOpacity>
+
+                {showAddSiteForm && (
+                  <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.formTitle, { color: colors.foreground }]}>New Working Site</Text>
+                    {[
+                      { label: "Site Name *", value: siteName, setter: setSiteName, placeholder: "e.g. Gulberg Commercial" },
+                      { label: "Address *", value: siteAddress, setter: setSiteAddress, placeholder: "Full address" },
+                      { label: "City *", value: siteCity, setter: setSiteCity, placeholder: "e.g. Lahore" },
+                      { label: "Client Name *", value: siteClientName, setter: setSiteClientName, placeholder: "Client / company name" },
+                      { label: "Client Phone *", value: siteClientPhone, setter: setSiteClientPhone, placeholder: "03001234567", keyboardType: "phone-pad" as const },
+                      { label: "Notes", value: siteNotes, setter: setSiteNotes, placeholder: "Optional notes" },
+                    ].map(f => (
+                      <View key={f.label} style={{ marginBottom: 10 }}>
+                        <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{f.label}</Text>
+                        <TextInput
+                          style={[styles.formInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
+                          value={f.value}
+                          onChangeText={f.setter}
+                          placeholder={f.placeholder}
+                          placeholderTextColor={colors.mutedForeground}
+                          keyboardType={f.keyboardType}
+                        />
+                      </View>
+                    ))}
+                    <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Assign Technicians</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                      <View style={{ flexDirection: "row", gap: 6, paddingVertical: 4 }}>
+                        {(technicians ?? []).filter(t => t.status === "active").map(tech => {
+                          const picked = (siteTechPick["__new__"] ?? []).includes(tech.id);
+                          return (
+                            <TouchableOpacity
+                              key={tech.id}
+                              style={[styles.techPill, picked && styles.techPillActive, { borderColor: picked ? colors.secondary : colors.border }]}
+                              onPress={() => {
+                                hapticSelection();
+                                setSiteTechPick(prev => {
+                                  const cur = prev["__new__"] ?? [];
+                                  return { ...prev, "__new__": picked ? cur.filter(id => id !== tech.id) : [...cur, tech.id] };
+                                });
+                              }}
+                              activeOpacity={0.7}
+                            >
+                              <View style={[styles.techPillDot, { backgroundColor: picked ? colors.secondary : colors.mutedForeground }]} />
+                              <Text style={[styles.techPillText, { color: picked ? colors.secondary : colors.foreground }]}>{tech.name}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { backgroundColor: "#0F766E", opacity: savingNewSite ? 0.7 : 1 }]}
+                      onPress={() => {
+                        if (!siteName || !siteAddress || !siteCity || !siteClientName || !siteClientPhone) {
+                          Alert.alert("Missing fields", "Please fill all required fields"); return;
+                        }
+                        setSavingNewSite(true);
+                        createSite({ data: { name: siteName, address: siteAddress, city: siteCity, clientName: siteClientName, clientPhone: siteClientPhone, notes: siteNotes || undefined, technicianIds: siteTechPick["__new__"] ?? [] } });
+                      }}
+                      disabled={savingNewSite}
+                      activeOpacity={0.85}
+                    >
+                      {savingNewSite ? <ActivityIndicator color="#fff" size="small" /> : <Feather name="check" size={15} color="#fff" />}
+                      <Text style={styles.saveBtnText}>{savingNewSite ? "Creating…" : "Create Site"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            }
             ListEmptyComponent={
               <View style={styles.empty}>
                 <Feather name="map-pin" size={40} color={colors.mutedForeground} />
@@ -2205,7 +2205,7 @@ function AdminContent() {
               );
             }}
           />
-        </>
+        </View>
       )}
 
       {tab === "settings" && (
