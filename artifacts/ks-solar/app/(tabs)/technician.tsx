@@ -82,6 +82,15 @@ const SITE_STATUS_LABELS: Record<string, string> = {
 
 type JobTab = "bookings" | "complaints" | "sites" | "attendance";
 
+function photoUrl(objectPath: string | null | undefined): string | null {
+  if (!objectPath) return null;
+  const relative = objectPath.replace(/^\/objects/, "");
+  const base = Platform.OS === "web" && typeof window !== "undefined"
+    ? window.location.origin
+    : `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+  return `${base}/api/storage/objects${relative}`;
+}
+
 async function uploadPhoto(uri: string): Promise<string> {
   const res = await fetch(uri);
   const blob = await res.blob();
@@ -203,7 +212,15 @@ export default function TechnicianScreen() {
           navigator.geolocation.getCurrentPosition(
             async (pos) => {
               const { latitude, longitude } = pos.coords;
-              const address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+              let address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+              try {
+                const geoRes = await fetch(
+                  `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+                  { headers: { "Accept-Language": "en" } }
+                );
+                const geoData = await geoRes.json() as { display_name?: string };
+                if (geoData.display_name) address = geoData.display_name;
+              } catch { }
               setGpsCoords({ lat: latitude.toString(), lng: longitude.toString(), address });
               resolve();
             },
@@ -593,13 +610,13 @@ export default function TechnicianScreen() {
                 <View style={attStyles.photosRow}>
                   {todayRecord.selfieUrl ? (
                     <View style={attStyles.photoWrap}>
-                      <Image source={{ uri: todayRecord.selfieUrl }} style={attStyles.photo} />
+                      <Image source={{ uri: photoUrl(todayRecord.selfieUrl) ?? undefined }} style={attStyles.photo} />
                       <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
                     </View>
                   ) : null}
                   {todayRecord.sitePhotoUrl ? (
                     <View style={attStyles.photoWrap}>
-                      <Image source={{ uri: todayRecord.sitePhotoUrl }} style={attStyles.photo} />
+                      <Image source={{ uri: photoUrl(todayRecord.sitePhotoUrl) ?? undefined }} style={attStyles.photo} />
                       <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Site</Text>
                     </View>
                   ) : null}
@@ -774,13 +791,13 @@ export default function TechnicianScreen() {
                       <View style={attStyles.photosRow}>
                         {rec.selfieUrl ? (
                           <View style={attStyles.photoWrap}>
-                            <Image source={{ uri: rec.selfieUrl }} style={attStyles.photo} />
+                            <Image source={{ uri: photoUrl(rec.selfieUrl) ?? undefined }} style={attStyles.photo} />
                             <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
                           </View>
                         ) : null}
                         {rec.sitePhotoUrl ? (
                           <View style={attStyles.photoWrap}>
-                            <Image source={{ uri: rec.sitePhotoUrl }} style={attStyles.photo} />
+                            <Image source={{ uri: photoUrl(rec.sitePhotoUrl) ?? undefined }} style={attStyles.photo} />
                             <Text style={[attStyles.photoLabel, { color: colors.mutedForeground }]}>Site</Text>
                           </View>
                         ) : null}
