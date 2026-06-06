@@ -106,7 +106,7 @@ router.post("/attendance/checkin", requireTechnician, async (req, res) => {
 
 // POST /attendance/:id/checkout
 router.post("/attendance/:id/checkout", requireTechnician, async (req, res) => {
-  const { id } = req.params;
+  const id = req.params.id as string;
   const techId = req.auth!.userId;
 
   const [row] = await db.select().from(attendance)
