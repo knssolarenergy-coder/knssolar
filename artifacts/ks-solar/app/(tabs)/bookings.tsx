@@ -232,7 +232,7 @@ export default function BookingsScreen() {
                   </View>
                   <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No bookings yet</Text>
                   <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-                    {bookingFilter !== "all" ? `No ${bookingFilter} bookings` : "Book your first solar panel washing service"}
+                    {bookingFilter !== "all" ? `No ${bookingFilter} bookings` : "Book your first solar panels washing service"}
                   </Text>
                   {bookingFilter === "all" && (
                     <TouchableOpacity

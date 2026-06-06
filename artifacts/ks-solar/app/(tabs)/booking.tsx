@@ -184,7 +184,7 @@ export default function BookingScreen() {
           </View>
           <Text style={[styles.successTitle, { color: colors.foreground }]}>Booking Submitted!</Text>
           <Text style={[styles.successSub, { color: colors.mutedForeground }]}>
-            Your solar panel washing request has been received. Our team will contact you at{" "}
+            Your solar panels washing request has been received. Our team will contact you at{" "}
             <Text style={{ fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{form.phone}</Text>{" "}
             to confirm.
           </Text>
