@@ -191,31 +191,47 @@ export default function TechnicianScreen() {
   }
 
   async function captureGps() {
-    if (Platform.OS === "web") {
-      Alert.alert("Not supported", "GPS not available in browser preview.");
-      return;
-    }
     setGpsLoading(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert("Permission denied", "Location permission is required for check-in.");
-        setGpsLoading(false);
-        return;
-      }
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { latitude, longitude } = loc.coords;
-      let address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-      try {
-        const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
-        if (geo[0]) {
-          const g = geo[0];
-          address = [g.street, g.district, g.city, g.region].filter(Boolean).join(", ");
+      if (Platform.OS === "web") {
+        if (!navigator.geolocation) {
+          Alert.alert("Not supported", "Geolocation is not supported by this browser.");
+          setGpsLoading(false);
+          return;
         }
-      } catch { }
-      setGpsCoords({ lat: latitude.toString(), lng: longitude.toString(), address });
+        await new Promise<void>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              const { latitude, longitude } = pos.coords;
+              const address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+              setGpsCoords({ lat: latitude.toString(), lng: longitude.toString(), address });
+              resolve();
+            },
+            () => reject(new Error("Location denied")),
+            { enableHighAccuracy: false, timeout: 10000 }
+          );
+        });
+      } else {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("Permission denied", "Location permission is required for check-in.");
+          setGpsLoading(false);
+          return;
+        }
+        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const { latitude, longitude } = loc.coords;
+        let address = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        try {
+          const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
+          if (geo[0]) {
+            const g = geo[0];
+            address = [g.street, g.district, g.city, g.region].filter(Boolean).join(", ");
+          }
+        } catch { }
+        setGpsCoords({ lat: latitude.toString(), lng: longitude.toString(), address });
+      }
     } catch {
-      Alert.alert("Error", "Could not get location.");
+      Alert.alert("Location denied", "Please allow location access to check in.");
     }
     setGpsLoading(false);
   }
@@ -272,6 +288,14 @@ export default function TechnicianScreen() {
   }
 
   function handleCheckIn() {
+    if (!gpsCoords) {
+      Alert.alert("Location required", "Please capture your GPS location before checking in.");
+      return;
+    }
+    if (!selfieUri) {
+      Alert.alert("Selfie required", "Please take a selfie before checking in.");
+      return;
+    }
     confirmAction(
       "Confirm Check-In",
       "Record your attendance for today?",
@@ -686,11 +710,18 @@ export default function TechnicianScreen() {
                   />
                 </View>
 
+                {/* Required fields hint */}
+                {(!gpsCoords || !selfieUri) && (
+                  <Text style={{ fontSize: 12, color: colors.mutedForeground, textAlign: "center", marginBottom: 6, fontFamily: "Inter_400Regular" }}>
+                    {!gpsCoords && !selfieUri ? "📍 Location + 📷 Selfie required" : !gpsCoords ? "📍 Location required" : "📷 Selfie required"}
+                  </Text>
+                )}
+
                 {/* Check in button */}
                 <TouchableOpacity
-                  style={[attStyles.checkInBtn, { backgroundColor: colors.secondary, opacity: checkInLoading ? 0.7 : 1 }]}
+                  style={[attStyles.checkInBtn, { backgroundColor: colors.secondary, opacity: (checkInLoading || !gpsCoords || !selfieUri) ? 0.5 : 1 }]}
                   onPress={handleCheckIn}
-                  disabled={checkInLoading}
+                  disabled={checkInLoading || !gpsCoords || !selfieUri}
                   activeOpacity={0.85}
                 >
                   {checkInLoading
