@@ -668,6 +668,12 @@ export interface AttendanceTodayResponse {
   record?: AttendanceRecord | null;
 }
 
+export interface AbsentTechnician {
+  id: string;
+  name: string;
+  phone?: string | null;
+}
+
 export interface LocationPingRequest {
   attendanceId: string;
   latitude: string;

@@ -1253,6 +1253,17 @@ export const SendLocationPingBody = zod.object({
 
 
 /**
+ * @summary Get technicians who have not checked in today (admin)
+ */
+export const GetAbsentTodayResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string().nullish()
+})
+export const GetAbsentTodayResponse = zod.array(GetAbsentTodayResponseItem)
+
+
+/**
  * @summary Get GPS location trail for an attendance session (admin)
  */
 export const GetLocationTrailParams = zod.object({

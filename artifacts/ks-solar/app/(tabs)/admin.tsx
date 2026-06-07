@@ -13,6 +13,7 @@ import {
   useUpdateWarranty,
   useGetAdminUsers,
   useGetAdminPaymentRequests,
+  useGetAbsentToday,
   useGetAttendance,
   useGetLocationTrail,
   useGetBookings,
@@ -620,6 +621,14 @@ function AdminContent() {
   const [attendanceTechFilter, setAttendanceTechFilter] = useState("");
   const [locationTrailId, setLocationTrailId] = useState<string | null>(null);
 
+  // Settings state — Attendance Timing
+  const [checkinDeadline, setCheckinDeadline] = useState("08:00");
+  const [shiftEnd, setShiftEnd] = useState("18:00");
+  const [absentAlertTime, setAbsentAlertTime] = useState("09:00");
+  const [savingCheckinDeadline, setSavingCheckinDeadline] = useState(false);
+  const [savingShiftEnd, setSavingShiftEnd] = useState(false);
+  const [savingAbsentAlertTime, setSavingAbsentAlertTime] = useState(false);
+
   // Reports state
   const [reportTechId, setReportTechId] = useState("");
   const [reportFrom, setReportFrom] = useState(() => {
@@ -716,6 +725,10 @@ function AdminContent() {
     { date: attendanceDateFilter || undefined, technicianId: attendanceTechFilter || undefined },
     { query: { queryKey: ["admin-attendance", attendanceDateFilter, attendanceTechFilter], enabled: tab === "attendance" } }
   );
+
+  const { data: absentToday, refetch: refetchAbsentToday } = useGetAbsentToday({
+    query: { queryKey: ["absent-today"], enabled: tab === "attendance" },
+  });
 
   const {
     data: locationTrail,
@@ -823,6 +836,7 @@ function AdminContent() {
         setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
         setSavingSocialYoutube(false); setSavingSocialWebsite(false);
         setSavingReferralEnabled(false); setSavingReferralPoints(false); setSavingReferralMoney(false);
+        setSavingCheckinDeadline(false); setSavingShiftEnd(false); setSavingAbsentAlertTime(false);
         refetchSettings();
       },
       onError: () => {
@@ -834,6 +848,7 @@ function AdminContent() {
         setSavingSocialTiktok(false); setSavingSocialLinkedin(false);
         setSavingSocialYoutube(false); setSavingSocialWebsite(false);
         setSavingReferralEnabled(false); setSavingReferralPoints(false); setSavingReferralMoney(false);
+        setSavingCheckinDeadline(false); setSavingShiftEnd(false); setSavingAbsentAlertTime(false);
         Alert.alert("Error", "Could not update setting");
       },
     },
@@ -986,6 +1001,9 @@ function AdminContent() {
       setReferralEnabled(settingsData.find((s) => s.key === "referral_enabled")?.value === "true");
       setReferralPointsPerRef(settingsData.find((s) => s.key === "referral_points_per_referral")?.value ?? "10");
       setReferralMoneyPerPoint(settingsData.find((s) => s.key === "referral_money_per_point")?.value ?? "100");
+      setCheckinDeadline(settingsData.find((s) => s.key === "attendance_checkin_deadline")?.value ?? "08:00");
+      setShiftEnd(settingsData.find((s) => s.key === "attendance_shift_end")?.value ?? "18:00");
+      setAbsentAlertTime(settingsData.find((s) => s.key === "attendance_absent_alert_time")?.value ?? "09:00");
     }
   }, [settingsData]);
 
@@ -2337,12 +2355,30 @@ function AdminContent() {
               </View>
             </ScrollView>
           </View>
+          {/* Absent Today Banner */}
+          {absentToday && absentToday.length > 0 && (
+            <View style={{ backgroundColor: "#FEF2F2", borderBottomWidth: 1, borderBottomColor: "#FECACA", paddingHorizontal: 14, paddingVertical: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                <Feather name="user-x" size={14} color="#DC2626" />
+                <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#DC2626" }}>
+                  Absent Today ({absentToday.length})
+                </Text>
+              </View>
+              {absentToday.map(t => (
+                <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 3 }}>
+                  <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#DC2626" }} />
+                  <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: "#7F1D1D" }}>{t.name}</Text>
+                  {t.phone ? <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: "#991B1B" }}>· {t.phone}</Text> : null}
+                </View>
+              ))}
+            </View>
+          )}
           <FlatList
             data={attendanceRecords ?? []}
             keyExtractor={item => item.id}
             contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
             showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={refetchingAttendance} onRefresh={refetchAttendance} tintColor={colors.secondary} />}
+            refreshControl={<RefreshControl refreshing={refetchingAttendance} onRefresh={() => { refetchAttendance(); refetchAbsentToday(); }} tintColor={colors.secondary} />}
             ListEmptyComponent={
               <View style={styles.emptyState}>
                 <Feather name="clock" size={40} color={colors.mutedForeground} />
@@ -2945,6 +2981,74 @@ function AdminContent() {
                 <TouchableOpacity
                   style={[styles.saveBtn, { backgroundColor: "#10B981" }]}
                   onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() || "0" } }); }}
+                  disabled={saving}
+                  activeOpacity={0.85}
+                >
+                  {saving ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                    <><Feather name="save" size={15} color="#FFFFFF" /><Text style={styles.saveBtnText}>Save {label}</Text></>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
+          {/* Attendance Timing */}
+          <Text style={[styles.settingsSection, { color: "#0891B2", marginTop: 8 }]}>Attendance Timing</Text>
+          <Text style={[styles.settingsHint, { color: colors.mutedForeground }]}>
+            Controls check-in deadline (late threshold), shift end time (overtime threshold), and when the daily absent-technician alert email is sent.
+          </Text>
+
+          {[
+            {
+              key: "attendance_checkin_deadline",
+              label: "Check-in Deadline",
+              icon: "log-in" as const,
+              hint: "Technicians checking in after this time are marked Late",
+              val: checkinDeadline,
+              setVal: setCheckinDeadline,
+              saving: savingCheckinDeadline,
+              setSaving: setSavingCheckinDeadline,
+            },
+            {
+              key: "attendance_shift_end",
+              label: "Shift End Time",
+              icon: "log-out" as const,
+              hint: "Check-outs after this time count as Overtime",
+              val: shiftEnd,
+              setVal: setShiftEnd,
+              saving: savingShiftEnd,
+              setSaving: setSavingShiftEnd,
+            },
+            {
+              key: "attendance_absent_alert_time",
+              label: "Absent Alert Time",
+              icon: "bell" as const,
+              hint: "Time of day (HH:MM) when the daily absent-technician email is sent to admin",
+              val: absentAlertTime,
+              setVal: setAbsentAlertTime,
+              saving: savingAbsentAlertTime,
+              setSaving: setSavingAbsentAlertTime,
+            },
+          ].map(({ key, label, icon, hint, val, setVal, saving, setSaving }) => (
+            <View key={key} style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.settingIconWrap, { backgroundColor: "#0891B218" }]}>
+                <Feather name={icon} size={18} color="#0891B2" />
+              </View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={[styles.settingLabel, { color: colors.foreground }]}>{label}</Text>
+                <Text style={[styles.settingsHint, { color: colors.mutedForeground, marginBottom: 0 }]}>{hint}</Text>
+                <TextInput
+                  style={[styles.settingInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  value={val}
+                  onChangeText={setVal}
+                  placeholder="HH:MM (e.g. 08:00)"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                />
+                <TouchableOpacity
+                  style={[styles.saveBtn, { backgroundColor: "#0891B2" }]}
+                  onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() } }); }}
                   disabled={saving}
                   activeOpacity={0.85}
                 >

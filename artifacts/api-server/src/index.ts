@@ -1,10 +1,12 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import cron from "node-cron";
+import { eq, and, gte, lte } from "drizzle-orm";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import app from "./app.js";
 import { logger } from "./lib/logger.js";
-import { db, users, settings, runMigrations } from "@workspace/db";
+import { sendEmail } from "./lib/notifications.js";
+import { db, users, settings, attendance, runMigrations } from "@workspace/db";
 
 const rawPort = process.env["PORT"];
 
@@ -37,7 +39,6 @@ async function seedAdmin() {
       });
       logger.info({ email: adminEmail }, "Admin user created");
     } else {
-      // Only ensure flags are correct — do NOT reset password so admin can change it
       await db.update(users)
         .set({ isAdmin: true, isMaster: true, status: "approved" })
         .where(eq(users.email, adminEmail));
@@ -67,6 +68,9 @@ async function seedSettings() {
     { key: "referral_enabled", value: "true" },
     { key: "referral_points_per_referral", value: "10" },
     { key: "referral_pkr_per_point", value: "1" },
+    { key: "attendance_checkin_deadline", value: "08:00" },
+    { key: "attendance_shift_end", value: "18:00" },
+    { key: "attendance_absent_alert_time", value: "09:00" },
   ];
   try {
     for (const row of defaults) {
@@ -76,6 +80,90 @@ async function seedSettings() {
   } catch (err) {
     logger.error({ err }, "Failed to seed settings");
   }
+}
+
+function scheduleAbsentAlert() {
+  let lastAlertDay = "";
+
+  cron.schedule("* * * * *", async () => {
+    try {
+      const now = new Date();
+      const todayKey = now.toISOString().split("T")[0] as string;
+      if (lastAlertDay === todayKey) return;
+
+      const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      const [alertRow] = await db.select().from(settings).where(eq(settings.key, "attendance_absent_alert_time"));
+      const alertTime = alertRow?.value ?? "09:00";
+      if (currentHHMM < alertTime) return;
+
+      lastAlertDay = todayKey;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+
+      const technicians = await db
+        .select({ id: users.id, name: users.name, phone: users.phone })
+        .from(users)
+        .where(and(eq(users.role, "technician"), eq(users.status, "approved")));
+
+      if (technicians.length === 0) return;
+
+      const todayCheckins = await db
+        .select({ technicianId: attendance.technicianId })
+        .from(attendance)
+        .where(and(gte(attendance.checkInAt, today), lte(attendance.checkInAt, tomorrow)));
+
+      const checkedInIds = new Set(todayCheckins.map(r => r.technicianId));
+      const absent = technicians.filter(t => !checkedInIds.has(t.id));
+      if (absent.length === 0) return;
+
+      const adminEmail = (process.env.ADMIN_EMAIL ?? "admin@kssolar.pk").toLowerCase();
+      const rows = absent
+        .map(t => `<tr><td style="padding:6px 14px;border-bottom:1px solid #eee;font-size:13px;color:#333;">${t.name}</td><td style="padding:6px 14px;border-bottom:1px solid #eee;font-size:13px;color:#555;">${t.phone ?? "—"}</td></tr>`)
+        .join("");
+      const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f6f9;font-family:Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:40px 0;">
+  <tr><td align="center">
+    <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+      <tr><td style="background:#1E3A5F;padding:28px 40px;text-align:center;">
+        <div style="font-size:26px;margin-bottom:6px;">☀️</div>
+        <h1 style="color:#fff;margin:0;font-size:20px;font-weight:700;">K&amp;S Solar Energy</h1>
+        <p style="color:#ffffffcc;margin:6px 0 0;font-size:13px;">Daily Attendance Alert</p>
+      </td></tr>
+      <tr><td style="padding:32px 40px;">
+        <h2 style="color:#1E3A5F;margin:0 0 10px;font-size:17px;">Absent Technicians — ${todayKey}</h2>
+        <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 16px;">${absent.length} technician${absent.length === 1 ? " has" : "s have"} not checked in today.</p>
+        <table width="100%" style="background:#f8fafc;border-radius:10px;border-collapse:collapse;">
+          <tr>
+            <th style="padding:8px 14px;text-align:left;font-size:12px;color:#1E3A5F;border-bottom:2px solid #e2e8f0;text-transform:uppercase;letter-spacing:.5px;">Name</th>
+            <th style="padding:8px 14px;text-align:left;font-size:12px;color:#1E3A5F;border-bottom:2px solid #e2e8f0;text-transform:uppercase;letter-spacing:.5px;">Phone</th>
+          </tr>
+          ${rows}
+        </table>
+      </td></tr>
+      <tr><td style="background:#f9fafb;padding:16px 40px;text-align:center;border-top:1px solid #eee;">
+        <p style="color:#bbb;font-size:11px;margin:0;">© K&amp;S Solar Energy · Pakistan</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+
+      await sendEmail(
+        adminEmail,
+        `⚠️ ${absent.length} Technician${absent.length === 1 ? "" : "s"} Absent Today – ${todayKey}`,
+        html
+      );
+      logger.info({ absentCount: absent.length, date: todayKey }, "Absent alert email sent");
+    } catch (err) {
+      logger.error({ err }, "Failed to run absent technician cron job");
+    }
+  });
+
+  logger.info("Absent technician alert cron scheduled (runs every minute, fires once at configured time)");
 }
 
 app.listen(port, async (err) => {
@@ -98,4 +186,5 @@ app.listen(port, async (err) => {
 
   await seedAdmin();
   await seedSettings();
+  scheduleAbsentAlert();
 });

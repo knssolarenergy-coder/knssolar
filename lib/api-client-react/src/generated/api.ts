@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AbsentTechnician,
   AdminPaymentRequest,
   AdminReferral,
   AdminResetPasswordRequest,
@@ -4615,6 +4616,83 @@ export const useSendLocationPing = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSendLocationPingMutationOptions(options));
     }
+
+export const getGetAbsentTodayUrl = () => {
+
+
+
+
+  return `/api/attendance/absent-today`
+}
+
+/**
+ * @summary Get technicians who have not checked in today (admin)
+ */
+export const getAbsentToday = async ( options?: RequestInit): Promise<AbsentTechnician[]> => {
+
+  return customFetch<AbsentTechnician[]>(getGetAbsentTodayUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAbsentTodayQueryKey = () => {
+    return [
+    `/api/attendance/absent-today`
+    ] as const;
+    }
+
+
+export const getGetAbsentTodayQueryOptions = <TData = Awaited<ReturnType<typeof getAbsentToday>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAbsentToday>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAbsentTodayQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAbsentToday>>> = ({ signal }) => getAbsentToday({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAbsentToday>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAbsentTodayQueryResult = NonNullable<Awaited<ReturnType<typeof getAbsentToday>>>
+export type GetAbsentTodayQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get technicians who have not checked in today (admin)
+ */
+
+export function useGetAbsentToday<TData = Awaited<ReturnType<typeof getAbsentToday>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAbsentToday>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAbsentTodayQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetLocationTrailUrl = (id: string,) => {
 

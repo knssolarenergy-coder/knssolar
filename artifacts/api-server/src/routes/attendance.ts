@@ -1,37 +1,64 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { attendance, locationPings, sites, users } from "@workspace/db/schema";
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
-import { requireAuth } from "../middleware/auth.js";
+import { attendance, locationPings, settings, sites, users } from "@workspace/db/schema";
+import { eq, desc, and, gte, lte, inArray } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
 import { requireTechnician } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
 
 const router = Router();
 
-const WORK_START_HOUR = 9; // 9:00 AM
-const STANDARD_HOURS = 8;
+interface AttendanceSettings {
+  deadlineHHMM: string;
+  shiftEndHHMM: string;
+}
 
-function calcStats(checkIn: Date, checkOut: Date | null) {
-  const isLate = checkIn.getHours() > WORK_START_HOUR ||
-    (checkIn.getHours() === WORK_START_HOUR && checkIn.getMinutes() > 0);
+async function getAttendanceSettings(): Promise<AttendanceSettings> {
+  const rows = await db.select().from(settings)
+    .where(inArray(settings.key, ["attendance_checkin_deadline", "attendance_shift_end"]));
+  const get = (key: string, def: string) => rows.find(r => r.key === key)?.value ?? def;
+  return {
+    deadlineHHMM: get("attendance_checkin_deadline", "08:00"),
+    shiftEndHHMM: get("attendance_shift_end", "18:00"),
+  };
+}
+
+function calcStats(
+  checkIn: Date,
+  checkOut: Date | null,
+  deadlineHHMM: string,
+  shiftEndHHMM: string
+) {
+  const [dlH = 8, dlM = 0] = deadlineHHMM.split(":").map(Number);
+  const deadlineMins = dlH * 60 + dlM;
+  const checkInMins = checkIn.getHours() * 60 + checkIn.getMinutes();
+  const isLate = checkInMins > deadlineMins;
+
   let totalHours: number | null = null;
   let overtimeHours: number | null = null;
   if (checkOut) {
     totalHours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
-    overtimeHours = Math.max(0, totalHours - STANDARD_HOURS);
+    const [seH = 18, seM = 0] = shiftEndHHMM.split(":").map(Number);
+    const shiftEndMins = seH * 60 + seM;
+    const checkOutMins = checkOut.getHours() * 60 + checkOut.getMinutes();
+    overtimeHours = Math.max(0, (checkOutMins - shiftEndMins) / 60);
   }
   return { isLate, totalHours, overtimeHours };
 }
 
-async function formatRecord(row: typeof attendance.$inferSelect) {
+async function formatRecord(row: typeof attendance.$inferSelect, attSettings: AttendanceSettings) {
   const tech = await db.select({ name: users.name }).from(users).where(eq(users.id, row.technicianId)).limit(1);
   let siteName: string | null = null;
   if (row.siteId) {
     const s = await db.select({ name: sites.name }).from(sites).where(eq(sites.id, row.siteId)).limit(1);
     siteName = s[0]?.name ?? null;
   }
-  const { isLate, totalHours, overtimeHours } = calcStats(row.checkInAt, row.checkOutAt ?? null);
+  const { isLate, totalHours, overtimeHours } = calcStats(
+    row.checkInAt,
+    row.checkOutAt ?? null,
+    attSettings.deadlineHHMM,
+    attSettings.shiftEndHHMM
+  );
   return {
     id: row.id,
     technicianId: row.technicianId,
@@ -67,7 +94,6 @@ router.post("/attendance/checkin", requireTechnician, async (req, res) => {
 
   const techId = req.auth!.userId;
 
-  // Check if already checked in today
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);
@@ -101,7 +127,8 @@ router.post("/attendance/checkin", requireTechnician, async (req, res) => {
     checkInAt: new Date(),
   }).returning();
 
-  res.json(await formatRecord(row));
+  const attSettings = await getAttendanceSettings();
+  res.json(await formatRecord(row, attSettings));
 });
 
 // POST /attendance/:id/checkout
@@ -127,7 +154,8 @@ router.post("/attendance/:id/checkout", requireTechnician, async (req, res) => {
     .where(eq(attendance.id, id))
     .returning();
 
-  res.json(await formatRecord(updated));
+  const attSettings = await getAttendanceSettings();
+  res.json(await formatRecord(updated, attSettings));
 });
 
 // GET /attendance — admin: all records with optional date + technicianId filter
@@ -151,7 +179,8 @@ router.get("/attendance", requireAdmin, async (req, res) => {
     ? await db.select().from(attendance).where(and(...conditions)).orderBy(desc(attendance.checkInAt))
     : await db.select().from(attendance).orderBy(desc(attendance.checkInAt));
 
-  const records = await Promise.all(rows.map(formatRecord));
+  const attSettings = await getAttendanceSettings();
+  const records = await Promise.all(rows.map(r => formatRecord(r, attSettings)));
   res.json(records);
 });
 
@@ -162,7 +191,8 @@ router.get("/attendance/my", requireTechnician, async (req, res) => {
     .where(eq(attendance.technicianId, techId))
     .orderBy(desc(attendance.checkInAt))
     .limit(60);
-  const records = await Promise.all(rows.map(formatRecord));
+  const attSettings = await getAttendanceSettings();
+  const records = await Promise.all(rows.map(r => formatRecord(r, attSettings)));
   res.json(records);
 });
 
@@ -234,7 +264,36 @@ router.get("/attendance/today", requireTechnician, async (req, res) => {
     ))
     .limit(1);
 
-  res.json({ record: row ? await formatRecord(row) : null });
+  const attSettings = await getAttendanceSettings();
+  res.json({ record: row ? await formatRecord(row, attSettings) : null });
+});
+
+// GET /attendance/absent-today — admin: technicians who have not checked in today
+router.get("/attendance/absent-today", requireAdmin, async (req, res) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+
+  const technicians = await db
+    .select({ id: users.id, name: users.name, phone: users.phone })
+    .from(users)
+    .where(and(eq(users.role, "technician"), eq(users.status, "approved")));
+
+  if (technicians.length === 0) {
+    res.json([]);
+    return;
+  }
+
+  const todayCheckins = await db
+    .select({ technicianId: attendance.technicianId })
+    .from(attendance)
+    .where(and(gte(attendance.checkInAt, today), lte(attendance.checkInAt, tomorrow)));
+
+  const checkedInIds = new Set(todayCheckins.map(r => r.technicianId));
+  const absent = technicians.filter(t => !checkedInIds.has(t.id));
+
+  res.json(absent.map(t => ({ id: t.id, name: t.name, phone: t.phone })));
 });
 
 // GET /attendance/:id/location-trail — admin gets ordered ping list for a session
