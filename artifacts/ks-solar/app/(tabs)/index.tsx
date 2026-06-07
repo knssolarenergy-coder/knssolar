@@ -34,6 +34,7 @@ type ServiceItem = {
   bg: string;
   route: string;
   full?: boolean;
+  isPrompt?: boolean;
 };
 
 function openWhatsApp(phone: string, message: string) {
@@ -103,14 +104,25 @@ export default function HomeScreen() {
     contactHours && { icon: "clock" as const, text: contactHours },
   ].filter(Boolean) as { icon: "phone" | "mail" | "map-pin" | "clock"; text: string }[];
 
+  const hasInverterBrand = !!(user?.inverterBrand);
+
   const services: ServiceItem[] = [
-    {
-      title: "Inverter Status",
-      sub: "Check your system live",
-      icon: "activity",
-      bg: "#1E3A5F",
-      route: "/(tabs)/inverter",
-    },
+    hasInverterBrand
+      ? {
+          title: "Inverter Status",
+          sub: "Check your system live",
+          icon: "activity",
+          bg: "#1E3A5F",
+          route: "/(tabs)/inverter",
+        }
+      : {
+          title: "Inverter Status",
+          sub: "Set your brand in profile to enable",
+          icon: "activity",
+          bg: "#4B5563",
+          route: "/(tabs)/account",
+          isPrompt: true,
+        },
     {
       title: "Solar Panels Washing",
       sub: "Book cleaning service",
@@ -332,16 +344,16 @@ export default function HomeScreen() {
           {services.map((service) => (
             <TouchableOpacity
               key={service.title}
-              style={[styles.serviceGridCard, { backgroundColor: service.bg }]}
+              style={[styles.serviceGridCard, { backgroundColor: service.bg, opacity: service.isPrompt ? 0.75 : 1 }]}
               onPress={() => router.push(service.route as Parameters<typeof router.push>[0])}
               activeOpacity={0.85}
             >
               <View style={[styles.serviceGridIcon, { backgroundColor: "#FFFFFF18" }]}>
-                <Feather name={service.icon} size={24} color="#FFFFFF" />
+                <Feather name={service.isPrompt ? "lock" : service.icon} size={24} color="#FFFFFF" />
               </View>
               <Text style={styles.serviceGridTitle}>{service.title}</Text>
               <Text style={styles.serviceGridSub}>{service.sub}</Text>
-              <Feather name="chevron-right" size={14} color="#FFFFFF88" style={{ alignSelf: "flex-end", marginTop: 4 }} />
+              <Feather name={service.isPrompt ? "settings" : "chevron-right"} size={14} color="#FFFFFF88" style={{ alignSelf: "flex-end", marginTop: 4 }} />
             </TouchableOpacity>
           ))}
         </View>

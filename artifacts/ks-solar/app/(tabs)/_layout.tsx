@@ -49,7 +49,7 @@ export default function TabLayout() {
         name="inverter"
         options={{
           title: "Inverter",
-          href: user?.role === "technician" ? null : undefined,
+          href: (user?.role === "technician" || (!user?.isAdmin && !user?.inverterBrand)) ? null : undefined,
           tabBarIcon: ({ color }) => <TabIcon name="activity" color={color} />,
         }}
       />

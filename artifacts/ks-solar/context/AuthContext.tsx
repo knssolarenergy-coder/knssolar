@@ -10,6 +10,7 @@ export interface UpdateProfileData {
   bankName?: string | null;
   bankAccountNumber?: string | null;
   bankAccountTitle?: string | null;
+  inverterBrand?: string | null;
 }
 
 const TOKEN_KEY = "ks_solar_token";

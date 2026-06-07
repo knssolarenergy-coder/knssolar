@@ -188,7 +188,7 @@ router.get("/auth/me", requireAuth, async (req, res) => {
 // Update own profile (name, phone, city, bank account)
 router.patch("/auth/me", requireAuth, async (req, res) => {
   try {
-    const { name, phone, city, bankName, bankAccountNumber, bankAccountTitle } = req.body;
+    const { name, phone, city, bankName, bankAccountNumber, bankAccountTitle, inverterBrand } = req.body;
     if (!name || !phone) {
       res.status(400).json({ error: "Name and phone are required" });
       return;
@@ -197,6 +197,7 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
     const updates: {
       name: string; phone: string; city?: string | null;
       bankName?: string | null; bankAccountNumber?: string | null; bankAccountTitle?: string | null;
+      inverterBrand?: string | null;
     } = {
       name: String(name).trim(),
       phone: String(phone).trim(),
@@ -207,6 +208,7 @@ router.patch("/auth/me", requireAuth, async (req, res) => {
     if (bankName !== undefined) updates.bankName = bankName ? String(bankName).trim() : null;
     if (bankAccountNumber !== undefined) updates.bankAccountNumber = bankAccountNumber ? String(bankAccountNumber).trim() : null;
     if (bankAccountTitle !== undefined) updates.bankAccountTitle = bankAccountTitle ? String(bankAccountTitle).trim() : null;
+    if (inverterBrand !== undefined) updates.inverterBrand = inverterBrand ? String(inverterBrand).trim() : null;
 
     const [updated] = await db
       .update(users)

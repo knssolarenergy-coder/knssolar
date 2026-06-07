@@ -34,6 +34,22 @@ import { PAKISTANI_CITIES } from "@/utils/cities";
 const hapticSuccess = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
 const hapticError = () => { if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); };
 
+const INVERTER_BRANDS = [
+  { id: "livoltek", name: "Livoltek", color: "#F59E0B" },
+  { id: "solarman", name: "Solarman Smart", color: "#EF4444" },
+  { id: "goodwe", name: "GoodWe (SEMS+)", color: "#3B82F6" },
+  { id: "solarmax", name: "Solar Max", color: "#0EA5E9" },
+  { id: "solarmax-hybrid", name: "Solarmax Hybrid", color: "#10B981" },
+  { id: "auxol", name: "Auxol", color: "#8B5CF6" },
+  { id: "sigenergy", name: "Sigenergy", color: "#F97316" },
+  { id: "huawei", name: "Huawei FusionSolar", color: "#EF4444" },
+  { id: "growatt", name: "Growatt", color: "#10B981" },
+  { id: "solaredge", name: "SolarEdge", color: "#6366F1" },
+  { id: "fronius", name: "Fronius", color: "#EC4899" },
+  { id: "itel", name: "iTeL Energy Hybrid", color: "#06B6D4" },
+  { id: "inverex", name: "Inverex", color: "#14B8A6" },
+];
+
 export default function AccountScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -75,6 +91,10 @@ export default function AccountScreen() {
   const [bankAccountTitle, setBankAccountTitle] = useState(user?.bankAccountTitle ?? "");
   const [savingBank, setSavingBank] = useState(false);
 
+  // Inverter brand
+  const [inverterBrandState, setInverterBrandState] = useState<string | null>(user?.inverterBrand ?? null);
+  const [showBrandModal, setShowBrandModal] = useState(false);
+
   const [currentPass, setCurrentPass] = useState("");
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
@@ -91,6 +111,7 @@ export default function AccountScreen() {
       setBankName(user.bankName ?? "");
       setBankAccountNumber(user.bankAccountNumber ?? "");
       setBankAccountTitle(user.bankAccountTitle ?? "");
+      setInverterBrandState(user.inverterBrand ?? null);
     }
   }, [user]);
 
@@ -115,7 +136,12 @@ export default function AccountScreen() {
     }
     setSavingProfile(true);
     try {
-      await updateProfile({ name: name.trim(), phone: phone.trim(), city: city.trim() || null });
+      await updateProfile({
+        name: name.trim(),
+        phone: phone.trim(),
+        city: city.trim() || null,
+        ...(!user.isAdmin && user.role !== "technician" ? { inverterBrand: inverterBrandState } : {}),
+      });
       hapticSuccess();
       Alert.alert("Saved", "Profile updated successfully");
     } catch (err: any) {
@@ -532,6 +558,42 @@ export default function AccountScreen() {
               </View>
             </View>
 
+            {/* Inverter Brand — customers only */}
+            {!user.isAdmin && user.role !== "technician" && (
+              <View style={styles.fieldGroup}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <Text style={[styles.label, { color: colors.foreground, marginBottom: 0 }]}>Inverter Brand</Text>
+                  {!user.inverterBrand && (
+                    <View style={{ backgroundColor: "#F59E0B22", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
+                      <Text style={{ color: "#F59E0B", fontSize: 11, fontFamily: "Inter_600SemiBold" }}>Unlock Inverter Status</Text>
+                    </View>
+                  )}
+                </View>
+                <TouchableOpacity
+                  style={[styles.inputRow, {
+                    backgroundColor: colors.muted,
+                    borderColor: !user.inverterBrand ? "#F59E0B" : colors.border,
+                    borderWidth: !user.inverterBrand ? 1.5 : 1,
+                  }]}
+                  onPress={() => setShowBrandModal(true)}
+                  activeOpacity={0.75}
+                >
+                  <Feather name="activity" size={15} color={!user.inverterBrand ? "#F59E0B" : colors.mutedForeground} />
+                  <Text style={[styles.input, { color: inverterBrandState ? colors.foreground : colors.mutedForeground }]}>
+                    {inverterBrandState
+                      ? INVERTER_BRANDS.find((b) => b.id === inverterBrandState)?.name ?? inverterBrandState
+                      : "Select your inverter brand"}
+                  </Text>
+                  <Feather name="chevron-down" size={15} color={colors.mutedForeground} />
+                </TouchableOpacity>
+                {!user.inverterBrand && (
+                  <Text style={{ color: "#F59E0B", fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 5 }}>
+                    Select to unlock Inverter Status monitoring
+                  </Text>
+                )}
+              </View>
+            )}
+
             <TouchableOpacity
               style={[styles.saveBtn, { backgroundColor: savingProfile ? colors.mutedForeground : colors.primary }]}
               onPress={handleSaveProfile}
@@ -763,6 +825,53 @@ export default function AccountScreen() {
                       {item.name}
                     </Text>
                     {selected && <Feather name="check" size={15} color={colors.primary} />}
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Inverter Brand picker Modal */}
+      <Modal
+        visible={showBrandModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowBrandModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { backgroundColor: colors.card }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select Inverter Brand</Text>
+              <TouchableOpacity onPress={() => setShowBrandModal(false)} activeOpacity={0.7}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              data={INVERTER_BRANDS}
+              keyExtractor={(item) => item.id}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item }) => {
+                const selected = inverterBrandState === item.id;
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.cityItem,
+                      { borderBottomColor: colors.border },
+                      selected && { backgroundColor: item.color + "14" },
+                    ]}
+                    onPress={() => {
+                      setInverterBrandState(item.id);
+                      setShowBrandModal(false);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: item.color }} />
+                    <Text style={[styles.cityItemText, { color: selected ? item.color : colors.foreground }]}>
+                      {item.name}
+                    </Text>
+                    {selected && <Feather name="check" size={15} color={item.color} />}
                   </TouchableOpacity>
                 );
               }}
