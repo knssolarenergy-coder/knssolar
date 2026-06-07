@@ -1391,6 +1391,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/AttendanceTodayResponse'
 
+  /attendance/location-ping:
+    post:
+      tags: [attendance]
+      operationId: sendLocationPing
+      summary: Send GPS location ping while checked in (technician)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationPingRequest'
+      responses:
+        '201':
+          description: Ping saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationPing'
+
+  /attendance/{id}/location-trail:
+    get:
+      tags: [attendance]
+      operationId: getLocationTrail
+      summary: Get GPS location trail for an attendance session (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ordered list of GPS pings for this attendance session.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LocationPing'
+
   /reports/technician:
     get:
       tags: [reports]
@@ -2538,6 +2582,40 @@ components:
         record:
           $ref: '#/components/schemas/AttendanceRecord'
           nullable: true
+
+    LocationPingRequest:
+      type: object
+      required: [attendanceId, latitude, longitude]
+      properties:
+        attendanceId:
+          type: string
+        latitude:
+          type: string
+        longitude:
+          type: string
+        address:
+          type: string
+          nullable: true
+
+    LocationPing:
+      type: object
+      required: [id, attendanceId, technicianId, latitude, longitude, recordedAt]
+      properties:
+        id:
+          type: string
+        attendanceId:
+          type: string
+        technicianId:
+          type: string
+        latitude:
+          type: string
+        longitude:
+          type: string
+        address:
+          type: string
+          nullable: true
+        recordedAt:
+          type: string
 
     DailyAttendanceStat:
       type: object

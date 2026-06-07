@@ -1242,6 +1242,36 @@ export const GetTodayAttendanceResponse = zod.object({
 
 
 /**
+ * @summary Send GPS location ping while checked in (technician)
+ */
+export const SendLocationPingBody = zod.object({
+  "attendanceId": zod.string(),
+  "latitude": zod.string(),
+  "longitude": zod.string(),
+  "address": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get GPS location trail for an attendance session (admin)
+ */
+export const GetLocationTrailParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetLocationTrailResponseItem = zod.object({
+  "id": zod.string(),
+  "attendanceId": zod.string(),
+  "technicianId": zod.string(),
+  "latitude": zod.string(),
+  "longitude": zod.string(),
+  "address": zod.string().nullish(),
+  "recordedAt": zod.string()
+})
+export const GetLocationTrailResponse = zod.array(GetLocationTrailResponseItem)
+
+
+/**
  * @summary Get technician performance stats
  */
 export const GetTechnicianReportQueryParams = zod.object({

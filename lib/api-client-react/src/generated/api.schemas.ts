@@ -668,6 +668,23 @@ export interface AttendanceTodayResponse {
   record?: AttendanceRecord | null;
 }
 
+export interface LocationPingRequest {
+  attendanceId: string;
+  latitude: string;
+  longitude: string;
+  address?: string | null;
+}
+
+export interface LocationPing {
+  id: string;
+  attendanceId: string;
+  technicianId: string;
+  latitude: string;
+  longitude: string;
+  address?: string | null;
+  recordedAt: string;
+}
+
 export interface DailyAttendanceStat {
   date: string;
   checkInAt: string;

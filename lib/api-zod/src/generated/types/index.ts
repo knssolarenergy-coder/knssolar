@@ -46,6 +46,8 @@ export * from './getAttendanceParams';
 export * from './getTechnicianReportParams';
 export * from './getWarrantiesParams';
 export * from './healthStatus';
+export * from './locationPing';
+export * from './locationPingRequest';
 export * from './loginRequest';
 export * from './paymentRequest';
 export * from './paymentStatusUpdate';

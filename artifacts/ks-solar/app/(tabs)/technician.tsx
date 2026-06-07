@@ -8,13 +8,14 @@ import {
   useGetMyAttendance,
   useGetSites,
   useGetTodayAttendance,
+  useSendLocationPing,
   useUpdateBookingStatus,
   useUpdateComplaint,
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -184,6 +185,57 @@ export default function TechnicianScreen() {
       },
     },
   });
+
+  const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { mutate: sendPing } = useSendLocationPing();
+
+  useEffect(() => {
+    if (!todayRecord || todayRecord.checkOutAt) {
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+      return;
+    }
+    const attendanceId = todayRecord.id;
+    async function doLocationPing() {
+      try {
+        if (Platform.OS === "web") {
+          if (typeof navigator !== "undefined" && navigator.geolocation) {
+            await new Promise<void>((resolve) => {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  sendPing({ data: { attendanceId, latitude: pos.coords.latitude.toString(), longitude: pos.coords.longitude.toString(), address: null } });
+                  resolve();
+                },
+                () => resolve(),
+                { timeout: 8000, enableHighAccuracy: false }
+              );
+            });
+          }
+        } else {
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          let address: string | null = null;
+          try {
+            const geo = await Location.reverseGeocodeAsync({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+            if (geo[0]) {
+              const g = geo[0];
+              address = [g.street, g.district, g.city, g.region].filter(Boolean).join(", ") || null;
+            }
+          } catch { }
+          sendPing({ data: { attendanceId, latitude: loc.coords.latitude.toString(), longitude: loc.coords.longitude.toString(), address } });
+        }
+      } catch { }
+    }
+    doLocationPing();
+    pingIntervalRef.current = setInterval(doLocationPing, 5 * 60 * 1000);
+    return () => {
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+    };
+  }, [todayRecord?.id, todayRecord?.checkOutAt]);
 
   function changeBookingStatus(id: string, status: string) {
     const label = status === "in_progress" ? "In Progress" : "Completed";
@@ -602,6 +654,12 @@ export default function TechnicianScreen() {
                       📍 {todayRecord.locationAddress}
                     </Text>
                   ) : null}
+                  {!todayRecord.checkOutAt && (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#10B981" }} />
+                      <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: "#10B981" }}>Location sharing active</Text>
+                    </View>
+                  )}
                 </View>
               </View>
 

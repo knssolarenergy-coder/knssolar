@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { attendance, sites, users } from "@workspace/db/schema";
+import { attendance, locationPings, sites, users } from "@workspace/db/schema";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth.js";
 import { requireAdmin } from "../middleware/auth.js";
@@ -166,6 +166,58 @@ router.get("/attendance/my", requireTechnician, async (req, res) => {
   res.json(records);
 });
 
+// POST /attendance/location-ping — technician sends GPS ping while checked in
+router.post("/attendance/location-ping", requireTechnician, async (req, res) => {
+  const { attendanceId, latitude, longitude, address } = req.body as {
+    attendanceId: string;
+    latitude: string;
+    longitude: string;
+    address?: string | null;
+  };
+
+  if (!attendanceId || !latitude || !longitude) {
+    res.status(400).json({ error: "attendanceId, latitude and longitude are required" });
+    return;
+  }
+
+  const techId = req.auth!.userId;
+
+  const [att] = await db.select({ id: attendance.id, checkOutAt: attendance.checkOutAt })
+    .from(attendance)
+    .where(and(eq(attendance.id, attendanceId), eq(attendance.technicianId, techId)))
+    .limit(1);
+
+  if (!att) {
+    res.status(404).json({ error: "Attendance record not found" });
+    return;
+  }
+  if (att.checkOutAt) {
+    res.status(400).json({ error: "Already checked out — cannot send location ping" });
+    return;
+  }
+
+  const id = randomUUID();
+  const [ping] = await db.insert(locationPings).values({
+    id,
+    attendanceId,
+    technicianId: techId,
+    latitude,
+    longitude,
+    address: address ?? null,
+    recordedAt: new Date(),
+  }).returning();
+
+  res.status(201).json({
+    id: ping.id,
+    attendanceId: ping.attendanceId,
+    technicianId: ping.technicianId,
+    latitude: ping.latitude,
+    longitude: ping.longitude,
+    address: ping.address,
+    recordedAt: ping.recordedAt.toISOString(),
+  });
+});
+
 // GET /attendance/today — technician's today record
 router.get("/attendance/today", requireTechnician, async (req, res) => {
   const techId = req.auth!.userId;
@@ -183,6 +235,25 @@ router.get("/attendance/today", requireTechnician, async (req, res) => {
     .limit(1);
 
   res.json({ record: row ? await formatRecord(row) : null });
+});
+
+// GET /attendance/:id/location-trail — admin gets ordered ping list for a session
+router.get("/attendance/:id/location-trail", requireAdmin, async (req, res) => {
+  const id = req.params.id as string;
+  const pings = await db.select()
+    .from(locationPings)
+    .where(eq(locationPings.attendanceId, id))
+    .orderBy(locationPings.recordedAt);
+
+  res.json(pings.map(p => ({
+    id: p.id,
+    attendanceId: p.attendanceId,
+    technicianId: p.technicianId,
+    latitude: p.latitude,
+    longitude: p.longitude,
+    address: p.address,
+    recordedAt: p.recordedAt.toISOString(),
+  })));
 });
 
 export default router;

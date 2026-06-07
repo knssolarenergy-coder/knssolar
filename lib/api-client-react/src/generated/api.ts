@@ -47,6 +47,8 @@ import type {
   GetTechnicianReportParams,
   GetWarrantiesParams,
   HealthStatus,
+  LocationPing,
+  LocationPingRequest,
   LoginRequest,
   PaymentRequest,
   PaymentStatusUpdate,
@@ -4531,6 +4533,154 @@ export function useGetTodayAttendance<TData = Awaited<ReturnType<typeof getToday
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTodayAttendanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendLocationPingUrl = () => {
+
+
+
+
+  return `/api/attendance/location-ping`
+}
+
+/**
+ * @summary Send GPS location ping while checked in (technician)
+ */
+export const sendLocationPing = async (locationPingRequest: LocationPingRequest, options?: RequestInit): Promise<LocationPing> => {
+
+  return customFetch<LocationPing>(getSendLocationPingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      locationPingRequest,)
+  }
+);}
+
+
+
+
+export const getSendLocationPingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendLocationPing>>, TError,{data: BodyType<LocationPingRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendLocationPing>>, TError,{data: BodyType<LocationPingRequest>}, TContext> => {
+
+const mutationKey = ['sendLocationPing'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendLocationPing>>, {data: BodyType<LocationPingRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendLocationPing(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendLocationPingMutationResult = NonNullable<Awaited<ReturnType<typeof sendLocationPing>>>
+    export type SendLocationPingMutationBody = BodyType<LocationPingRequest>
+    export type SendLocationPingMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send GPS location ping while checked in (technician)
+ */
+export const useSendLocationPing = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendLocationPing>>, TError,{data: BodyType<LocationPingRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendLocationPing>>,
+        TError,
+        {data: BodyType<LocationPingRequest>},
+        TContext
+      > => {
+      return useMutation(getSendLocationPingMutationOptions(options));
+    }
+
+export const getGetLocationTrailUrl = (id: string,) => {
+
+
+
+
+  return `/api/attendance/${id}/location-trail`
+}
+
+/**
+ * @summary Get GPS location trail for an attendance session (admin)
+ */
+export const getLocationTrail = async (id: string, options?: RequestInit): Promise<LocationPing[]> => {
+
+  return customFetch<LocationPing[]>(getGetLocationTrailUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLocationTrailQueryKey = (id: string,) => {
+    return [
+    `/api/attendance/${id}/location-trail`
+    ] as const;
+    }
+
+
+export const getGetLocationTrailQueryOptions = <TData = Awaited<ReturnType<typeof getLocationTrail>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLocationTrail>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLocationTrailQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLocationTrail>>> = ({ signal }) => getLocationTrail(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLocationTrail>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLocationTrailQueryResult = NonNullable<Awaited<ReturnType<typeof getLocationTrail>>>
+export type GetLocationTrailQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get GPS location trail for an attendance session (admin)
+ */
+
+export function useGetLocationTrail<TData = Awaited<ReturnType<typeof getLocationTrail>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLocationTrail>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLocationTrailQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

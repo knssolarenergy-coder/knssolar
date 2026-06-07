@@ -14,6 +14,7 @@ import {
   useGetAdminUsers,
   useGetAdminPaymentRequests,
   useGetAttendance,
+  useGetLocationTrail,
   useGetBookings,
   useGetComplaints,
   useGetQuotes,
@@ -617,6 +618,7 @@ function AdminContent() {
   // Attendance filter state
   const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
   const [attendanceTechFilter, setAttendanceTechFilter] = useState("");
+  const [locationTrailId, setLocationTrailId] = useState<string | null>(null);
 
   // Reports state
   const [reportTechId, setReportTechId] = useState("");
@@ -713,6 +715,14 @@ function AdminContent() {
   } = useGetAttendance(
     { date: attendanceDateFilter || undefined, technicianId: attendanceTechFilter || undefined },
     { query: { queryKey: ["admin-attendance", attendanceDateFilter, attendanceTechFilter], enabled: tab === "attendance" } }
+  );
+
+  const {
+    data: locationTrail,
+    isLoading: loadingTrail,
+  } = useGetLocationTrail(
+    locationTrailId ?? "",
+    { query: { queryKey: ["location-trail", locationTrailId], enabled: !!locationTrailId } }
   );
 
   const {
@@ -2397,6 +2407,60 @@ function AdminContent() {
                           <Text style={[{ fontSize: 10, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>Site</Text>
                         </View>
                       ) : null}
+                    </View>
+                  )}
+
+                  {/* Location Trail toggle button */}
+                  <View style={{ paddingHorizontal: 10, paddingBottom: 10 }}>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: "#7C3AED18", borderColor: "#7C3AED44" }]}
+                      onPress={() => { hapticSelection(); setLocationTrailId(prev => prev === item.id ? null : item.id); }}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="map-pin" size={13} color="#7C3AED" />
+                      <Text style={[styles.actionBtnText, { color: "#7C3AED" }]}>
+                        {locationTrailId === item.id ? "Hide Trail" : "Location Trail"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Location Trail expanded view */}
+                  {locationTrailId === item.id && (
+                    <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 }}>
+                      {loadingTrail ? (
+                        <ActivityIndicator size="small" color="#7C3AED" style={{ marginVertical: 8 }} />
+                      ) : !locationTrail || locationTrail.length === 0 ? (
+                        <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, textAlign: "center", paddingVertical: 8 }}>
+                          No location data for this session
+                        </Text>
+                      ) : (
+                        locationTrail.map((ping, idx) => {
+                          const isLive = !item.checkOutAt && idx === locationTrail.length - 1;
+                          const pingTime = new Date(ping.recordedAt).toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: true });
+                          const mapsUrl = `https://maps.google.com/?q=${ping.latitude},${ping.longitude}`;
+                          return (
+                            <View key={ping.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 10 }}>
+                              <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: isLive ? "#10B981" : "#7C3AED", marginTop: 4 }} />
+                              <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 1 }}>
+                                  <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{pingTime}</Text>
+                                  {isLive && (
+                                    <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: "#10B98122", borderWidth: 1, borderColor: "#10B98144" }}>
+                                      <Text style={{ fontSize: 10, fontFamily: "Inter_700Bold", color: "#10B981" }}>LIVE</Text>
+                                    </View>
+                                  )}
+                                </View>
+                                <Text style={{ fontSize: 11, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginBottom: 2 }} numberOfLines={2}>
+                                  {ping.address || `${ping.latitude}, ${ping.longitude}`}
+                                </Text>
+                                <TouchableOpacity onPress={() => Linking.openURL(mapsUrl)} activeOpacity={0.7}>
+                                  <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: "#0891B2", textDecorationLine: "underline" }}>Open in Maps</Text>
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+                          );
+                        })
+                      )}
                     </View>
                   )}
                 </View>
