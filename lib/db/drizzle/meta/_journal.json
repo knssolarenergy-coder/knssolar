@@ -43,6 +43,13 @@
       "when": 1780750182883,
       "tag": "0005_loud_outlaw_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1780830715574,
+      "tag": "0006_mushy_bill_hollister",
+      "breakpoints": true
     }
   ]
 }

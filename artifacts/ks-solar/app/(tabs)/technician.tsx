@@ -19,6 +19,7 @@ import React, { useState, useRef, useEffect } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   FlatList,
   Image,
   Platform,
@@ -130,7 +131,7 @@ export default function TechnicianScreen() {
   const { data: complaints, refetch: refetchComplaints, isRefetching: refetchingComplaints } = useGetComplaints();
   const { data: sites, refetch: refetchSites, isRefetching: refetchingSites } = useGetSites();
   const { data: todayData, refetch: refetchToday, isRefetching: refetchingToday } = useGetTodayAttendance({
-    query: { queryKey: ["today-attendance"], enabled: jobTab === "attendance" },
+    query: { queryKey: ["today-attendance"] },
   });
   const { data: myAttendance, refetch: refetchMyAttendance, isRefetching: refetchingMyAttendance } = useGetMyAttendance({
     query: { queryKey: ["my-attendance"], enabled: jobTab === "attendance" },
@@ -229,11 +230,25 @@ export default function TechnicianScreen() {
     }
     doLocationPing();
     pingIntervalRef.current = setInterval(doLocationPing, 5 * 60 * 1000);
+    const appStateSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "background" || nextState === "inactive") {
+        if (pingIntervalRef.current) {
+          clearInterval(pingIntervalRef.current);
+          pingIntervalRef.current = null;
+        }
+      } else if (nextState === "active") {
+        if (!pingIntervalRef.current) {
+          doLocationPing();
+          pingIntervalRef.current = setInterval(doLocationPing, 5 * 60 * 1000);
+        }
+      }
+    });
     return () => {
       if (pingIntervalRef.current) {
         clearInterval(pingIntervalRef.current);
         pingIntervalRef.current = null;
       }
+      appStateSub.remove();
     };
   }, [todayRecord?.id, todayRecord?.checkOutAt]);
 
