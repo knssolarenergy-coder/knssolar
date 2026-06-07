@@ -268,8 +268,18 @@ router.get("/attendance/today", requireTechnician, async (req, res) => {
   res.json({ record: row ? await formatRecord(row, attSettings) : null });
 });
 
-// GET /attendance/absent-today — admin: technicians who have not checked in today
+// GET /attendance/absent-today — admin: technicians who have not checked in today (gated by alert time)
 router.get("/attendance/absent-today", requireAdmin, async (req, res) => {
+  // Only return absent list after the configured alert time
+  const [alertRow] = await db.select().from(settings).where(eq(settings.key, "attendance_absent_alert_time"));
+  const alertTime = alertRow?.value ?? "09:00";
+  const now = new Date();
+  const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  if (currentHHMM < alertTime) {
+    res.json([]);
+    return;
+  }
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);

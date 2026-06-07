@@ -135,7 +135,7 @@ function scheduleAbsentAlert() {
       </td></tr>
       <tr><td style="padding:32px 40px;">
         <h2 style="color:#1E3A5F;margin:0 0 10px;font-size:17px;">Absent Technicians — ${todayKey}</h2>
-        <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 16px;">${absent.length} technician${absent.length === 1 ? " has" : "s have"} not checked in today.</p>
+        <p style="color:#555;font-size:14px;line-height:1.6;margin:0 0 16px;">${absent.length} technician${absent.length === 1 ? " has" : "s have"} not checked in today. To reach them quickly, use WhatsApp with their numbers listed below.</p>
         <table width="100%" style="background:#f8fafc;border-radius:10px;border-collapse:collapse;">
           <tr>
             <th style="padding:8px 14px;text-align:left;font-size:12px;color:#1E3A5F;border-bottom:2px solid #e2e8f0;text-transform:uppercase;letter-spacing:.5px;">Name</th>

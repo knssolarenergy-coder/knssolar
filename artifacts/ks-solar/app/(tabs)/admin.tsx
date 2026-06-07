@@ -838,6 +838,7 @@ function AdminContent() {
         setSavingReferralEnabled(false); setSavingReferralPoints(false); setSavingReferralMoney(false);
         setSavingCheckinDeadline(false); setSavingShiftEnd(false); setSavingAbsentAlertTime(false);
         refetchSettings();
+        Alert.alert("Saved", "Setting updated successfully.");
       },
       onError: () => {
         setSavingBookingWA(false); setSavingComplaintWA(false);
