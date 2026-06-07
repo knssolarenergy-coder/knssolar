@@ -2367,8 +2367,21 @@ function AdminContent() {
               {absentToday.map(t => (
                 <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 3 }}>
                   <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#DC2626" }} />
-                  <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: "#7F1D1D" }}>{t.name}</Text>
-                  {t.phone ? <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: "#991B1B" }}>· {t.phone}</Text> : null}
+                  <Text style={{ flex: 1, fontSize: 12, fontFamily: "Inter_500Medium", color: "#7F1D1D" }}>{t.name}</Text>
+                  {t.phone ? (
+                    <TouchableOpacity
+                      onPress={() => {
+                        const phone = t.phone!.replace(/\D/g, "");
+                        const msg = encodeURIComponent("Reminder: You have not checked in today. Please check in or contact your supervisor.");
+                        Linking.openURL(`https://wa.me/${phone}?text=${msg}`);
+                      }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#25D36618", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 }}
+                      activeOpacity={0.8}
+                    >
+                      <Feather name="message-circle" size={11} color="#25D366" />
+                      <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: "#25D366" }}>WhatsApp</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               ))}
             </View>
@@ -3048,7 +3061,15 @@ function AdminContent() {
                 />
                 <TouchableOpacity
                   style={[styles.saveBtn, { backgroundColor: "#0891B2" }]}
-                  onPress={() => { setSaving(true); updateSetting({ key, data: { value: val.trim() } }); }}
+                  onPress={() => {
+                    const trimmed = val.trim();
+                    if (!/^\d{2}:\d{2}$/.test(trimmed)) {
+                      Alert.alert("Invalid Time", "Please enter a valid time in HH:MM format (e.g. 08:00)");
+                      return;
+                    }
+                    setSaving(true);
+                    updateSetting({ key, data: { value: trimmed } });
+                  }}
                   disabled={saving}
                   activeOpacity={0.85}
                 >

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import cron from "node-cron";
-import { eq, and, gte, lte } from "drizzle-orm";
+import { eq, and, gte, lt } from "drizzle-orm";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import app from "./app.js";
@@ -114,7 +114,7 @@ function scheduleAbsentAlert() {
       const todayCheckins = await db
         .select({ technicianId: attendance.technicianId })
         .from(attendance)
-        .where(and(gte(attendance.checkInAt, today), lte(attendance.checkInAt, tomorrow)));
+        .where(and(gte(attendance.checkInAt, today), lt(attendance.checkInAt, tomorrow)));
 
       const checkedInIds = new Set(todayCheckins.map(r => r.technicianId));
       const absent = technicians.filter(t => !checkedInIds.has(t.id));

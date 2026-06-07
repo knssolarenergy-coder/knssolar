@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { attendance, locationPings, settings, sites, users } from "@workspace/db/schema";
-import { eq, desc, and, gte, lte, inArray } from "drizzle-orm";
+import { eq, desc, and, gte, lt, inArray } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
 import { requireTechnician } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
@@ -104,7 +104,7 @@ router.post("/attendance/checkin", requireTechnician, async (req, res) => {
     .where(and(
       eq(attendance.technicianId, techId),
       gte(attendance.checkInAt, today),
-      lte(attendance.checkInAt, tomorrow)
+      lt(attendance.checkInAt, tomorrow)
     ))
     .limit(1);
 
@@ -169,7 +169,7 @@ router.get("/attendance", requireAdmin, async (req, res) => {
     const next = new Date(d);
     next.setDate(d.getDate() + 1);
     conditions.push(gte(attendance.checkInAt, d));
-    conditions.push(lte(attendance.checkInAt, next));
+    conditions.push(lt(attendance.checkInAt, next));
   }
   if (technicianId) {
     conditions.push(eq(attendance.technicianId, technicianId));
@@ -260,7 +260,7 @@ router.get("/attendance/today", requireTechnician, async (req, res) => {
     .where(and(
       eq(attendance.technicianId, techId),
       gte(attendance.checkInAt, today),
-      lte(attendance.checkInAt, tomorrow)
+      lt(attendance.checkInAt, tomorrow)
     ))
     .limit(1);
 
@@ -288,7 +288,7 @@ router.get("/attendance/absent-today", requireAdmin, async (req, res) => {
   const todayCheckins = await db
     .select({ technicianId: attendance.technicianId })
     .from(attendance)
-    .where(and(gte(attendance.checkInAt, today), lte(attendance.checkInAt, tomorrow)));
+    .where(and(gte(attendance.checkInAt, today), lt(attendance.checkInAt, tomorrow)));
 
   const checkedInIds = new Set(todayCheckins.map(r => r.technicianId));
   const absent = technicians.filter(t => !checkedInIds.has(t.id));
