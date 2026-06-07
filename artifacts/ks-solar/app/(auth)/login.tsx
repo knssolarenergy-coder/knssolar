@@ -26,14 +26,17 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [loginErr, setLoginErr] = useState("");
+  const [emailErr, setEmailErr] = useState("");
+  const [passwordErr, setPasswordErr] = useState("");
   const [accountStatus, setAccountStatus] = useState<"pending" | "rejected" | null>(null);
 
   async function handleLogin() {
-    setLoginErr("");
-    if (!email.trim() || !password) {
+    setEmailErr(""); setPasswordErr("");
+    let hasErr = false;
+    if (!email.trim()) { setEmailErr("Please enter your email address"); hasErr = true; }
+    if (!password) { setPasswordErr("Please enter your password"); hasErr = true; }
+    if (hasErr) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      setLoginErr(!email.trim() ? "Please enter your email address" : "Please enter your password");
       return;
     }
     setAccountStatus(null);
@@ -49,7 +52,7 @@ export default function LoginScreen() {
       } else if (err.code === "rejected") {
         setAccountStatus("rejected");
       } else {
-        setLoginErr(err.message ?? "Invalid email or password");
+        setPasswordErr(err.message ?? "Invalid email or password");
       }
     } finally {
       setLoading(false);
@@ -80,12 +83,12 @@ export default function LoginScreen() {
 
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Email Address</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="mail" size={16} color={colors.mutedForeground} />
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: emailErr ? "#EF4444" : colors.border }]}>
+              <Feather name="mail" size={16} color={emailErr ? "#EF4444" : colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={email}
-                onChangeText={(v) => { setEmail(v); setLoginErr(""); }}
+                onChangeText={(v) => { setEmail(v); setEmailErr(""); }}
                 placeholder="your@email.com"
                 placeholderTextColor={colors.mutedForeground}
                 keyboardType="email-address"
@@ -93,16 +96,17 @@ export default function LoginScreen() {
                 autoCorrect={false}
               />
             </View>
+            {emailErr ? <Text style={styles.fieldErr}>{emailErr}</Text> : null}
           </View>
 
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: loginErr ? "#EF4444" : colors.border }]}>
-              <Feather name="lock" size={16} color={loginErr ? "#EF4444" : colors.mutedForeground} />
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: passwordErr ? "#EF4444" : colors.border }]}>
+              <Feather name="lock" size={16} color={passwordErr ? "#EF4444" : colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={password}
-                onChangeText={(v) => { setPassword(v); setLoginErr(""); }}
+                onChangeText={(v) => { setPassword(v); setPasswordErr(""); }}
                 placeholder="Enter password"
                 placeholderTextColor={colors.mutedForeground}
                 secureTextEntry={!showPass}
@@ -112,7 +116,7 @@ export default function LoginScreen() {
                 <Feather name={showPass ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
-            {loginErr ? <Text style={styles.fieldErr}>{loginErr}</Text> : null}
+            {passwordErr ? <Text style={styles.fieldErr}>{passwordErr}</Text> : null}
           </View>
 
           <TouchableOpacity
