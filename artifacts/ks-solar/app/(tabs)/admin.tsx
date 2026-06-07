@@ -39,6 +39,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Linking,
   Platform,
   RefreshControl,
   ScrollView,
@@ -61,6 +62,15 @@ const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
 const hapticSelection = () => {
   if (Platform.OS !== "web") Haptics.selectionAsync();
 };
+
+function photoUrl(objectPath: string | null | undefined): string | null {
+  if (!objectPath) return null;
+  const relative = objectPath.replace(/^\/objects/, "");
+  const base = Platform.OS === "web" && typeof window !== "undefined"
+    ? window.location.origin
+    : `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+  return `${base}/api/storage/objects${relative}`;
+}
 
 const BOOKING_STATUS_COLORS: Record<string, string> = {
   pending: "#F59E0B",
@@ -903,10 +913,11 @@ function AdminContent() {
         setNewTechPassword(""); setNewTechSpecialty(""); setShowAddTechForm(false);
         refetchTechnicians();
         setSavingNewTech(false);
+        Alert.alert("Success", "Technician account created successfully");
       },
       onError: (err: any) => {
         setSavingNewTech(false);
-        Alert.alert("Error", err?.response?.data?.error ?? "Could not create technician");
+        Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not create technician");
       },
     },
   });
@@ -2341,7 +2352,19 @@ function AdminContent() {
                         </Text>
                       ) : null}
                       {item.locationAddress ? (
-                        <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }]} numberOfLines={1}>📍 {item.locationAddress}</Text>
+                        <TouchableOpacity
+                          activeOpacity={0.7}
+                          onPress={() => {
+                            const lat = item.latitude;
+                            const lng = item.longitude;
+                            const url = lat && lng
+                              ? `https://maps.google.com/?q=${lat},${lng}`
+                              : `https://maps.google.com/?q=${encodeURIComponent(item.locationAddress ?? "")}`;
+                            Linking.openURL(url);
+                          }}
+                        >
+                          <Text style={[{ fontSize: 12, fontFamily: "Inter_400Regular", color: "#0891B2", textDecorationLine: "underline" }]} numberOfLines={2}>📍 {item.locationAddress}</Text>
+                        </TouchableOpacity>
                       ) : null}
                     </View>
                     <View style={[{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, borderWidth: 1, borderColor: lateColor + "44", backgroundColor: lateColor + "18" }]}>
@@ -2353,13 +2376,13 @@ function AdminContent() {
                     <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingBottom: 12 }}>
                       {item.selfieUrl ? (
                         <View style={{ alignItems: "center", gap: 4 }}>
-                          <Image source={{ uri: item.selfieUrl }} style={{ width: 70, height: 70, borderRadius: 8 }} />
+                          <Image source={{ uri: photoUrl(item.selfieUrl) ?? undefined }} style={{ width: 70, height: 70, borderRadius: 8 }} />
                           <Text style={[{ fontSize: 10, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>Selfie</Text>
                         </View>
                       ) : null}
                       {item.sitePhotoUrl ? (
                         <View style={{ alignItems: "center", gap: 4 }}>
-                          <Image source={{ uri: item.sitePhotoUrl }} style={{ width: 70, height: 70, borderRadius: 8 }} />
+                          <Image source={{ uri: photoUrl(item.sitePhotoUrl) ?? undefined }} style={{ width: 70, height: 70, borderRadius: 8 }} />
                           <Text style={[{ fontSize: 10, fontFamily: "Inter_500Medium", color: colors.mutedForeground }]}>Site</Text>
                         </View>
                       ) : null}
