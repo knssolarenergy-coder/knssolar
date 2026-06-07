@@ -140,7 +140,7 @@ export default function AccountScreen() {
         name: name.trim(),
         phone: phone.trim(),
         city: city.trim() || null,
-        ...(!user.isAdmin && user.role !== "technician" ? { inverterBrand: inverterBrandState } : {}),
+        ...(!user?.isAdmin && user?.role !== "technician" ? { inverterBrand: inverterBrandState } : {}),
       });
       hapticSuccess();
       Alert.alert("Saved", "Profile updated successfully");
