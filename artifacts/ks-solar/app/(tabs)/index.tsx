@@ -104,7 +104,8 @@ export default function HomeScreen() {
     contactHours && { icon: "clock" as const, text: contactHours },
   ].filter(Boolean) as { icon: "phone" | "mail" | "map-pin" | "clock"; text: string }[];
 
-  const hasInverterBrand = !!(user?.inverterBrand);
+  // Admin and technicians always see the real inverter card; only gate customers
+  const hasInverterBrand = !!(user?.isAdmin || user?.role === "technician" || user?.inverterBrand);
 
   const services: ServiceItem[] = [
     hasInverterBrand
@@ -117,7 +118,7 @@ export default function HomeScreen() {
         }
       : {
           title: "Inverter Status",
-          sub: "Set your brand in profile to enable",
+          sub: "Set your brand in your profile to enable",
           icon: "activity",
           bg: "#4B5563",
           route: "/(tabs)/account",
