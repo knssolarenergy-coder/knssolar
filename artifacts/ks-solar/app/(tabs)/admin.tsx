@@ -547,6 +547,10 @@ function AdminContent() {
   const [showNewTechPass, setShowNewTechPass] = useState(false);
   const [savingNewTech, setSavingNewTech] = useState(false);
   const [showAddTechForm, setShowAddTechForm] = useState(false);
+  const [newTechNameErr, setNewTechNameErr] = useState("");
+  const [newTechEmailErr, setNewTechEmailErr] = useState("");
+  const [newTechPhoneErr, setNewTechPhoneErr] = useState("");
+  const [newTechPasswordErr, setNewTechPasswordErr] = useState("");
 
   // Edit technician state
   const [editingTechId, setEditingTechId] = useState<string | null>(null);
@@ -917,7 +921,12 @@ function AdminContent() {
       },
       onError: (err: any) => {
         setSavingNewTech(false);
-        Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not create technician");
+        const msg: string = err?.data?.error ?? err?.message ?? "";
+        if (msg.toLowerCase().includes("email")) {
+          setNewTechEmailErr(msg);
+        } else {
+          Alert.alert("Error", msg || "Could not create technician");
+        }
       },
     },
   });
@@ -1054,14 +1063,14 @@ function AdminContent() {
   }
 
   function handleCreateTechnician() {
-    if (!newTechName || !newTechEmail || !newTechPhone || !newTechPassword) {
-      Alert.alert("Required", "Name, email, phone and password are required");
-      return;
-    }
-    if (newTechPassword.length < 6) {
-      Alert.alert("Too Short", "Password must be at least 6 characters");
-      return;
-    }
+    setNewTechNameErr(""); setNewTechEmailErr(""); setNewTechPhoneErr(""); setNewTechPasswordErr("");
+    let hasErr = false;
+    if (!newTechName.trim()) { setNewTechNameErr("Name is required"); hasErr = true; }
+    if (!newTechEmail.trim()) { setNewTechEmailErr("Email is required"); hasErr = true; }
+    if (!newTechPhone.trim()) { setNewTechPhoneErr("Phone is required"); hasErr = true; }
+    if (!newTechPassword) { setNewTechPasswordErr("Password is required"); hasErr = true; }
+    else if (newTechPassword.length < 6) { setNewTechPasswordErr("Minimum 6 characters"); hasErr = true; }
+    if (hasErr) return;
     setSavingNewTech(true);
     createTechnician({ data: { name: newTechName.trim(), email: newTechEmail.trim().toLowerCase(), phone: newTechPhone.trim(), password: newTechPassword, specialty: newTechSpecialty.trim() || undefined } });
   }
@@ -1647,29 +1656,31 @@ function AdminContent() {
               {showAddTechForm && (
                 <View style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.secondary + "44", padding: 14 }]}>
                   <Text style={[styles.sectionLabel, { color: colors.secondary, marginBottom: 12 }]}>New Technician</Text>
-                  {[
-                    { label: "Full Name *", value: newTechName, set: setNewTechName, placeholder: "e.g. Ali Raza", kbd: "default" as const, icon: "user" as const },
-                    { label: "Email *", value: newTechEmail, set: setNewTechEmail, placeholder: "ali@example.com", kbd: "email-address" as const, icon: "mail" as const },
-                    { label: "Phone *", value: newTechPhone, set: setNewTechPhone, placeholder: "03001234567", kbd: "phone-pad" as const, icon: "phone" as const },
-                    { label: "Specialty (optional)", value: newTechSpecialty, set: setNewTechSpecialty, placeholder: "e.g. Inverter Repair", kbd: "default" as const, icon: "tool" as const },
-                  ].map(({ label, value, set, placeholder, kbd, icon }) => (
+                  {([
+                    { label: "Full Name *", value: newTechName, set: setNewTechName, placeholder: "e.g. Ali Raza", kbd: "default" as const, icon: "user" as const, err: newTechNameErr, clearErr: () => setNewTechNameErr("") },
+                    { label: "Email *", value: newTechEmail, set: setNewTechEmail, placeholder: "ali@example.com", kbd: "email-address" as const, icon: "mail" as const, err: newTechEmailErr, clearErr: () => setNewTechEmailErr("") },
+                    { label: "Phone *", value: newTechPhone, set: setNewTechPhone, placeholder: "03001234567", kbd: "phone-pad" as const, icon: "phone" as const, err: newTechPhoneErr, clearErr: () => setNewTechPhoneErr("") },
+                    { label: "Specialty (optional)", value: newTechSpecialty, set: setNewTechSpecialty, placeholder: "e.g. Inverter Repair", kbd: "default" as const, icon: "tool" as const, err: "", clearErr: () => {} },
+                  ] as Array<{ label: string; value: string; set: (v: string) => void; placeholder: string; kbd: "default" | "email-address" | "phone-pad"; icon: "user" | "mail" | "phone" | "tool"; err: string; clearErr: () => void }>).map(({ label, value, set, placeholder, kbd, icon, err, clearErr }) => (
                     <View key={label} style={{ marginBottom: 10 }}>
                       <Text style={[styles.settingLabel, { color: colors.foreground, fontSize: 12, marginBottom: 4 }]}>{label}</Text>
-                      <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                        <Feather name={icon} size={13} color={colors.mutedForeground} />
-                        <TextInput style={[styles.techInput, { color: colors.foreground }]} value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor={colors.mutedForeground} keyboardType={kbd} autoCapitalize={kbd === "email-address" ? "none" : "words"} />
+                      <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: err ? "#EF4444" : colors.border }]}>
+                        <Feather name={icon} size={13} color={err ? "#EF4444" : colors.mutedForeground} />
+                        <TextInput style={[styles.techInput, { color: colors.foreground }]} value={value} onChangeText={(v) => { set(v); clearErr(); }} placeholder={placeholder} placeholderTextColor={colors.mutedForeground} keyboardType={kbd} autoCapitalize={kbd === "email-address" ? "none" : "words"} />
                       </View>
+                      {err ? <Text style={styles.techFieldErr}>{err}</Text> : null}
                     </View>
                   ))}
                   <View style={{ marginBottom: 10 }}>
                     <Text style={[styles.settingLabel, { color: colors.foreground, fontSize: 12, marginBottom: 4 }]}>Password *</Text>
-                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                      <Feather name="lock" size={13} color={colors.mutedForeground} />
-                      <TextInput style={[styles.techInput, { color: colors.foreground }]} value={newTechPassword} onChangeText={setNewTechPassword} placeholder="Min 6 characters" placeholderTextColor={colors.mutedForeground} secureTextEntry={!showNewTechPass} autoCapitalize="none" />
+                    <View style={[styles.techInputWrap, { backgroundColor: colors.muted, borderColor: newTechPasswordErr ? "#EF4444" : colors.border }]}>
+                      <Feather name="lock" size={13} color={newTechPasswordErr ? "#EF4444" : colors.mutedForeground} />
+                      <TextInput style={[styles.techInput, { color: colors.foreground }]} value={newTechPassword} onChangeText={(v) => { setNewTechPassword(v); setNewTechPasswordErr(""); }} placeholder="Min 6 characters" placeholderTextColor={colors.mutedForeground} secureTextEntry={!showNewTechPass} autoCapitalize="none" />
                       <TouchableOpacity onPress={() => setShowNewTechPass(v => !v)}>
                         <Feather name={showNewTechPass ? "eye-off" : "eye"} size={13} color={colors.mutedForeground} />
                       </TouchableOpacity>
                     </View>
+                    {newTechPasswordErr ? <Text style={styles.techFieldErr}>{newTechPasswordErr}</Text> : null}
                   </View>
                   <TouchableOpacity
                     style={[styles.saveBtn, { backgroundColor: savingNewTech ? colors.mutedForeground : colors.secondary }]}
@@ -3005,6 +3016,7 @@ const styles = StyleSheet.create({
     borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 8,
   },
   techInput: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
+  techFieldErr: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#EF4444", marginTop: 2 },
   techSaveBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 6, paddingVertical: 10, borderRadius: 10,

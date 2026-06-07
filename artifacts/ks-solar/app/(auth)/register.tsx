@@ -59,29 +59,28 @@ export default function RegisterScreen() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [nameErr, setNameErr] = useState("");
+  const [emailErr, setEmailErr] = useState("");
+  const [phoneErr, setPhoneErr] = useState("");
+  const [passwordErr, setPasswordErr] = useState("");
+  const [confirmPassErr, setConfirmPassErr] = useState("");
+  const [brandErr, setBrandErr] = useState("");
 
   const isMaster = accountType === "master";
   const selectedBrandObj = INVERTER_BRANDS.find((b) => b.id === selectedBrand);
 
   async function handleRegister() {
-    if (!name.trim() || !email.trim() || !phone.trim() || !password) {
-      hapticNotify(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert("Error", "All fields are required");
-      return;
-    }
-    if (!isMaster && !selectedBrand) {
-      hapticNotify(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert("Error", "Please select your inverter brand");
-      return;
-    }
-    if (password.length < 6) {
-      Alert.alert("Error", "Password must be at least 6 characters");
-      return;
-    }
-    if (password !== confirmPassword) {
-      Alert.alert("Error", "Passwords do not match");
-      return;
-    }
+    setNameErr(""); setEmailErr(""); setPhoneErr("");
+    setPasswordErr(""); setConfirmPassErr(""); setBrandErr("");
+    let hasErr = false;
+    if (!name.trim()) { setNameErr("Full name is required"); hasErr = true; }
+    if (!email.trim()) { setEmailErr("Email address is required"); hasErr = true; }
+    if (!phone.trim()) { setPhoneErr("Phone number is required"); hasErr = true; }
+    if (!isMaster && !selectedBrand) { setBrandErr("Please select your inverter brand"); hasErr = true; }
+    if (!password) { setPasswordErr("Password is required"); hasErr = true; }
+    else if (password.length < 6) { setPasswordErr("Password must be at least 6 characters"); hasErr = true; }
+    if (password && password !== confirmPassword) { setConfirmPassErr("Passwords do not match"); hasErr = true; }
+    if (hasErr) { hapticNotify(Haptics.NotificationFeedbackType.Warning); return; }
     setLoading(true);
     try {
       const isPending = await register(
@@ -101,7 +100,12 @@ export default function RegisterScreen() {
       }
     } catch (err: any) {
       hapticNotify(Haptics.NotificationFeedbackType.Error);
-      Alert.alert("Registration Failed", err.message ?? "Could not create account");
+      const msg: string = err.message ?? "";
+      if (msg.toLowerCase().includes("email")) {
+        setEmailErr(msg);
+      } else {
+        Alert.alert("Registration Failed", msg || "Could not create account");
+      }
     } finally {
       setLoading(false);
     }
@@ -234,7 +238,7 @@ export default function RegisterScreen() {
                   styles.inputRow,
                   {
                     backgroundColor: colors.muted,
-                    borderColor: selectedBrand ? colors.primary : colors.border,
+                    borderColor: brandErr ? "#EF4444" : selectedBrand ? colors.primary : colors.border,
                   },
                 ]}
                 onPress={() => { setShowBrandPicker((v) => !v); hapticSelection(); }}
@@ -263,6 +267,7 @@ export default function RegisterScreen() {
                       onPress={() => {
                         setSelectedBrand(brand.id);
                         setShowBrandPicker(false);
+                        setBrandErr("");
                         hapticSelection();
                       }}
                       activeOpacity={0.7}
@@ -276,23 +281,24 @@ export default function RegisterScreen() {
                   ))}
                 </View>
               )}
+              {brandErr ? <Text style={styles.fieldErr}>{brandErr}</Text> : null}
             </View>
           )}
 
           {/* Basic fields */}
           {([
-            { label: "Full Name", value: name, onChange: setName, icon: "user" as const, placeholder: "Muhammad Ali", keyboard: "default" as const },
-            { label: "Email Address", value: email, onChange: setEmail, icon: "mail" as const, placeholder: "your@email.com", keyboard: "email-address" as const },
-            { label: "Phone Number", value: phone, onChange: setPhone, icon: "phone" as const, placeholder: "0300-1234567", keyboard: "phone-pad" as const },
+            { label: "Full Name", value: name, onChange: setName, icon: "user" as const, placeholder: "Muhammad Ali", keyboard: "default" as const, err: nameErr, clearErr: () => setNameErr("") },
+            { label: "Email Address", value: email, onChange: setEmail, icon: "mail" as const, placeholder: "your@email.com", keyboard: "email-address" as const, err: emailErr, clearErr: () => setEmailErr("") },
+            { label: "Phone Number", value: phone, onChange: setPhone, icon: "phone" as const, placeholder: "0300-1234567", keyboard: "phone-pad" as const, err: phoneErr, clearErr: () => setPhoneErr("") },
           ]).map((f) => (
             <View key={f.label} style={styles.fieldGroup}>
               <Text style={[styles.label, { color: colors.foreground }]}>{f.label}</Text>
-              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                <Feather name={f.icon} size={16} color={colors.mutedForeground} />
+              <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: f.err ? "#EF4444" : colors.border }]}>
+                <Feather name={f.icon} size={16} color={f.err ? "#EF4444" : colors.mutedForeground} />
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
                   value={f.value}
-                  onChangeText={f.onChange}
+                  onChangeText={(v) => { f.onChange(v); f.clearErr(); }}
                   placeholder={f.placeholder}
                   placeholderTextColor={colors.mutedForeground}
                   keyboardType={f.keyboard}
@@ -300,17 +306,18 @@ export default function RegisterScreen() {
                   autoCorrect={false}
                 />
               </View>
+              {f.err ? <Text style={styles.fieldErr}>{f.err}</Text> : null}
             </View>
           ))}
 
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="lock" size={16} color={colors.mutedForeground} />
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: passwordErr ? "#EF4444" : colors.border }]}>
+              <Feather name="lock" size={16} color={passwordErr ? "#EF4444" : colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(v) => { setPassword(v); setPasswordErr(""); }}
                 placeholder="Min. 6 characters"
                 placeholderTextColor={colors.mutedForeground}
                 secureTextEntry={!showPass}
@@ -320,22 +327,24 @@ export default function RegisterScreen() {
                 <Feather name={showPass ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
+            {passwordErr ? <Text style={styles.fieldErr}>{passwordErr}</Text> : null}
           </View>
 
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Confirm Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="lock" size={16} color={colors.mutedForeground} />
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: confirmPassErr ? "#EF4444" : colors.border }]}>
+              <Feather name="lock" size={16} color={confirmPassErr ? "#EF4444" : colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={confirmPassword}
-                onChangeText={setConfirmPassword}
+                onChangeText={(v) => { setConfirmPassword(v); setConfirmPassErr(""); }}
                 placeholder="Repeat password"
                 placeholderTextColor={colors.mutedForeground}
                 secureTextEntry={!showPass}
                 autoCapitalize="none"
               />
             </View>
+            {confirmPassErr ? <Text style={styles.fieldErr}>{confirmPassErr}</Text> : null}
           </View>
 
           {/* Referral Code — optional */}
@@ -527,4 +536,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   infoText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  fieldErr: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#EF4444", marginTop: 2 },
 });

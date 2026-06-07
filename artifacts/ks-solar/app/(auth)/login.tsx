@@ -26,12 +26,14 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loginErr, setLoginErr] = useState("");
   const [accountStatus, setAccountStatus] = useState<"pending" | "rejected" | null>(null);
 
   async function handleLogin() {
+    setLoginErr("");
     if (!email.trim() || !password) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert("Error", "Please enter email and password");
+      setLoginErr(!email.trim() ? "Please enter your email address" : "Please enter your password");
       return;
     }
     setAccountStatus(null);
@@ -47,7 +49,7 @@ export default function LoginScreen() {
       } else if (err.code === "rejected") {
         setAccountStatus("rejected");
       } else {
-        Alert.alert("Login Failed", err.message ?? "Invalid email or password");
+        setLoginErr(err.message ?? "Invalid email or password");
       }
     } finally {
       setLoading(false);
@@ -83,7 +85,7 @@ export default function LoginScreen() {
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(v) => { setEmail(v); setLoginErr(""); }}
                 placeholder="your@email.com"
                 placeholderTextColor={colors.mutedForeground}
                 keyboardType="email-address"
@@ -95,12 +97,12 @@ export default function LoginScreen() {
 
           <View style={styles.fieldGroup}>
             <Text style={[styles.label, { color: colors.foreground }]}>Password</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-              <Feather name="lock" size={16} color={colors.mutedForeground} />
+            <View style={[styles.inputRow, { backgroundColor: colors.muted, borderColor: loginErr ? "#EF4444" : colors.border }]}>
+              <Feather name="lock" size={16} color={loginErr ? "#EF4444" : colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.foreground }]}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(v) => { setPassword(v); setLoginErr(""); }}
                 placeholder="Enter password"
                 placeholderTextColor={colors.mutedForeground}
                 secureTextEntry={!showPass}
@@ -110,6 +112,7 @@ export default function LoginScreen() {
                 <Feather name={showPass ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
+            {loginErr ? <Text style={styles.fieldErr}>{loginErr}</Text> : null}
           </View>
 
           <TouchableOpacity
@@ -291,4 +294,5 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   waBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  fieldErr: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#EF4444", marginTop: 2 },
 });
