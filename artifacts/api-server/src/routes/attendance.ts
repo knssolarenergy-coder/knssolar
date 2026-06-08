@@ -306,6 +306,86 @@ router.get("/attendance/absent-today", requireAdmin, async (req, res) => {
   res.json(absent.map(t => ({ id: t.id, name: t.name, phone: t.phone })));
 });
 
+// PATCH /attendance/:id — admin edit check-in or check-out time
+router.patch("/attendance/:id", requireAdmin, async (req, res) => {
+  const id = req.params.id as string;
+  const { checkInAt, checkOutAt, notes } = req.body as {
+    checkInAt?: string;
+    checkOutAt?: string | null;
+    notes?: string | null;
+  };
+
+  const [existing] = await db.select().from(attendance).where(eq(attendance.id, id)).limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Attendance record not found" });
+    return;
+  }
+
+  const updates: Partial<typeof attendance.$inferInsert> = {};
+  if (checkInAt !== undefined) {
+    const d = new Date(checkInAt);
+    if (isNaN(d.getTime())) { res.status(400).json({ error: "Invalid checkInAt" }); return; }
+    updates.checkInAt = d;
+  }
+  if (checkOutAt !== undefined) {
+    if (checkOutAt === null) {
+      updates.checkOutAt = null;
+    } else {
+      const d = new Date(checkOutAt);
+      if (isNaN(d.getTime())) { res.status(400).json({ error: "Invalid checkOutAt" }); return; }
+      updates.checkOutAt = d;
+    }
+  }
+  if (notes !== undefined) updates.notes = notes;
+
+  if (Object.keys(updates).length === 0) {
+    res.status(400).json({ error: "No fields to update" });
+    return;
+  }
+
+  const [updated] = await db.update(attendance).set(updates).where(eq(attendance.id, id)).returning();
+  const attSettings = await getAttendanceSettings();
+  res.json(await formatRecord(updated, attSettings));
+});
+
+// POST /attendance/manual — admin manually adds an attendance entry
+router.post("/attendance/manual", requireAdmin, async (req, res) => {
+  const { technicianId, checkInAt, checkOutAt, notes } = req.body as {
+    technicianId?: string;
+    checkInAt?: string;
+    checkOutAt?: string | null;
+    notes?: string | null;
+  };
+
+  if (!technicianId || !checkInAt) {
+    res.status(400).json({ error: "technicianId and checkInAt are required" });
+    return;
+  }
+
+  const checkInDate = new Date(checkInAt);
+  if (isNaN(checkInDate.getTime())) { res.status(400).json({ error: "Invalid checkInAt" }); return; }
+
+  let checkOutDate: Date | null = null;
+  if (checkOutAt) {
+    checkOutDate = new Date(checkOutAt);
+    if (isNaN(checkOutDate.getTime())) { res.status(400).json({ error: "Invalid checkOutAt" }); return; }
+  }
+
+  const [tech] = await db.select({ id: users.id }).from(users).where(eq(users.id, technicianId)).limit(1);
+  if (!tech) { res.status(400).json({ error: "Technician not found" }); return; }
+
+  const [row] = await db.insert(attendance).values({
+    id: randomUUID(),
+    technicianId,
+    checkInAt: checkInDate,
+    checkOutAt: checkOutDate,
+    notes: notes ?? null,
+  }).returning();
+
+  const attSettings = await getAttendanceSettings();
+  res.status(201).json(await formatRecord(row, attSettings));
+});
+
 // GET /attendance/:id/location-trail — admin gets ordered ping list for a session
 router.get("/attendance/:id/location-trail", requireAdmin, async (req, res) => {
   const id = req.params.id as string;

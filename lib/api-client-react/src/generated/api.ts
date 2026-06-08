@@ -24,6 +24,8 @@ import type {
   AdminPaymentRequest,
   AdminReferral,
   AdminResetPasswordRequest,
+  AdminUpdateAttendance404,
+  AdminUpdateAttendanceRequest,
   AdminUser,
   AssignSiteTechniciansRequest,
   AssignTechniciansRequest,
@@ -51,6 +53,7 @@ import type {
   LocationPing,
   LocationPingRequest,
   LoginRequest,
+  ManualAttendanceRequest,
   PaymentRequest,
   PaymentStatusUpdate,
   Quote,
@@ -4770,6 +4773,149 @@ export function useGetLocationTrail<TData = Awaited<ReturnType<typeof getLocatio
 
 
 
+
+export const getAdminUpdateAttendanceUrl = (id: string,) => {
+
+
+
+
+  return `/api/attendance/${id}`
+}
+
+/**
+ * @summary Admin edit or correct a technician's check-in or check-out time
+ */
+export const adminUpdateAttendance = async (id: string,
+    adminUpdateAttendanceRequest: AdminUpdateAttendanceRequest, options?: RequestInit): Promise<AttendanceRecord> => {
+
+  return customFetch<AttendanceRecord>(getAdminUpdateAttendanceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminUpdateAttendanceRequest,)
+  }
+);}
+
+
+
+
+export const getAdminUpdateAttendanceMutationOptions = <TError = ErrorType<AdminUpdateAttendance404>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateAttendance>>, TError,{id: string;data: BodyType<AdminUpdateAttendanceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateAttendance>>, TError,{id: string;data: BodyType<AdminUpdateAttendanceRequest>}, TContext> => {
+
+const mutationKey = ['adminUpdateAttendance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateAttendance>>, {id: string;data: BodyType<AdminUpdateAttendanceRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateAttendance(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateAttendanceMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateAttendance>>>
+    export type AdminUpdateAttendanceMutationBody = BodyType<AdminUpdateAttendanceRequest>
+    export type AdminUpdateAttendanceMutationError = ErrorType<AdminUpdateAttendance404>
+
+    /**
+ * @summary Admin edit or correct a technician's check-in or check-out time
+ */
+export const useAdminUpdateAttendance = <TError = ErrorType<AdminUpdateAttendance404>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateAttendance>>, TError,{id: string;data: BodyType<AdminUpdateAttendanceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateAttendance>>,
+        TError,
+        {id: string;data: BodyType<AdminUpdateAttendanceRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateAttendanceMutationOptions(options));
+    }
+
+export const getAdminAddManualAttendanceUrl = () => {
+
+
+
+
+  return `/api/attendance/manual`
+}
+
+/**
+ * @summary Admin manually add an attendance entry for any technician
+ */
+export const adminAddManualAttendance = async (manualAttendanceRequest: ManualAttendanceRequest, options?: RequestInit): Promise<AttendanceRecord> => {
+
+  return customFetch<AttendanceRecord>(getAdminAddManualAttendanceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      manualAttendanceRequest,)
+  }
+);}
+
+
+
+
+export const getAdminAddManualAttendanceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAddManualAttendance>>, TError,{data: BodyType<ManualAttendanceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminAddManualAttendance>>, TError,{data: BodyType<ManualAttendanceRequest>}, TContext> => {
+
+const mutationKey = ['adminAddManualAttendance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminAddManualAttendance>>, {data: BodyType<ManualAttendanceRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminAddManualAttendance(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminAddManualAttendanceMutationResult = NonNullable<Awaited<ReturnType<typeof adminAddManualAttendance>>>
+    export type AdminAddManualAttendanceMutationBody = BodyType<ManualAttendanceRequest>
+    export type AdminAddManualAttendanceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Admin manually add an attendance entry for any technician
+ */
+export const useAdminAddManualAttendance = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminAddManualAttendance>>, TError,{data: BodyType<ManualAttendanceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminAddManualAttendance>>,
+        TError,
+        {data: BodyType<ManualAttendanceRequest>},
+        TContext
+      > => {
+      return useMutation(getAdminAddManualAttendanceMutationOptions(options));
+    }
 
 export const getGetTechnicianReportUrl = (params: GetTechnicianReportParams,) => {
   const normalizedParams = new URLSearchParams();

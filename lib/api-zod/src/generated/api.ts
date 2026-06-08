@@ -1283,6 +1283,51 @@ export const GetLocationTrailResponse = zod.array(GetLocationTrailResponseItem)
 
 
 /**
+ * @summary Admin edit or correct a technician's check-in or check-out time
+ */
+export const AdminUpdateAttendanceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AdminUpdateAttendanceBody = zod.object({
+  "checkInAt": zod.string().optional().describe('ISO datetime string for the corrected check-in time'),
+  "checkOutAt": zod.string().nullish().describe('ISO datetime string for the corrected check-out time, or null to clear it'),
+  "notes": zod.string().nullish()
+})
+
+export const AdminUpdateAttendanceResponse = zod.object({
+  "id": zod.string(),
+  "technicianId": zod.string(),
+  "technicianName": zod.string(),
+  "siteId": zod.string().nullish(),
+  "siteName": zod.string().nullish(),
+  "selfieUrl": zod.string().nullish(),
+  "sitePhotoUrl": zod.string().nullish(),
+  "latitude": zod.string().nullish(),
+  "longitude": zod.string().nullish(),
+  "locationAddress": zod.string().nullish(),
+  "checkInAt": zod.string(),
+  "checkOutAt": zod.string().nullish(),
+  "totalHours": zod.number().nullish(),
+  "overtimeHours": zod.number().nullish(),
+  "isLate": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Admin manually add an attendance entry for any technician
+ */
+export const AdminAddManualAttendanceBody = zod.object({
+  "technicianId": zod.string(),
+  "checkInAt": zod.string().describe('ISO datetime string for the check-in time'),
+  "checkOutAt": zod.string().nullish().describe('ISO datetime string for the check-out time'),
+  "notes": zod.string().nullish()
+})
+
+
+/**
  * @summary Get technician performance stats
  */
 export const GetTechnicianReportQueryParams = zod.object({

@@ -1452,6 +1452,63 @@ paths:
                 items:
                   $ref: '#/components/schemas/LocationPing'
 
+  /attendance/{id}:
+    patch:
+      tags: [attendance]
+      operationId: adminUpdateAttendance
+      summary: Admin edit or correct a technician's check-in or check-out time
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateAttendanceRequest'
+      responses:
+        '200':
+          description: Updated attendance record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecord'
+        '404':
+          description: Record not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+
+  /attendance/manual:
+    post:
+      tags: [attendance]
+      operationId: adminAddManualAttendance
+      summary: Admin manually add an attendance entry for any technician
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAttendanceRequest'
+      responses:
+        '201':
+          description: Manually created attendance record.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecord'
+
   /reports/technician:
     get:
       tags: [reports]
@@ -2592,6 +2649,37 @@ components:
           nullable: true
         createdAt:
           type: string
+
+    AdminUpdateAttendanceRequest:
+      type: object
+      properties:
+        checkInAt:
+          type: string
+          description: ISO datetime string for the corrected check-in time
+        checkOutAt:
+          type: string
+          nullable: true
+          description: ISO datetime string for the corrected check-out time, or null to clear it
+        notes:
+          type: string
+          nullable: true
+
+    ManualAttendanceRequest:
+      type: object
+      required: [technicianId, checkInAt]
+      properties:
+        technicianId:
+          type: string
+        checkInAt:
+          type: string
+          description: ISO datetime string for the check-in time
+        checkOutAt:
+          type: string
+          nullable: true
+          description: ISO datetime string for the check-out time
+        notes:
+          type: string
+          nullable: true
 
     AttendanceTodayResponse:
       type: object

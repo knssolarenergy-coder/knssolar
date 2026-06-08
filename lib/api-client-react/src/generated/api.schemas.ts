@@ -664,6 +664,23 @@ export interface AttendanceRecord {
   createdAt: string;
 }
 
+export interface AdminUpdateAttendanceRequest {
+  /** ISO datetime string for the corrected check-in time */
+  checkInAt?: string;
+  /** ISO datetime string for the corrected check-out time, or null to clear it */
+  checkOutAt?: string | null;
+  notes?: string | null;
+}
+
+export interface ManualAttendanceRequest {
+  technicianId: string;
+  /** ISO datetime string for the check-in time */
+  checkInAt: string;
+  /** ISO datetime string for the check-out time */
+  checkOutAt?: string | null;
+  notes?: string | null;
+}
+
 export interface AttendanceTodayResponse {
   record?: AttendanceRecord | null;
 }
@@ -740,6 +757,10 @@ export type UpdatePaymentRequest400 = {
 export type GetAttendanceParams = {
 date?: string;
 technicianId?: string;
+};
+
+export type AdminUpdateAttendance404 = {
+  error?: string;
 };
 
 export type GetTechnicianReportParams = {

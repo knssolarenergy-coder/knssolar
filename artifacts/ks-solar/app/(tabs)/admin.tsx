@@ -2,6 +2,8 @@ import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import {
   getGetAdminUsersQueryKey,
   getGetAdminPaymentRequestsQueryKey,
+  useAdminAddManualAttendance,
+  useAdminUpdateAttendance,
   useAdminResetUserPassword,
   useAssignBookingTechnicians,
   useAssignSiteTechnicians,
@@ -42,6 +44,7 @@ import {
   FlatList,
   Image,
   Linking,
+  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -620,6 +623,17 @@ function AdminContent() {
   const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
   const [attendanceTechFilter, setAttendanceTechFilter] = useState("");
   const [locationTrailId, setLocationTrailId] = useState<string | null>(null);
+  const [editRecord, setEditRecord] = useState<{ id: string; checkInAt: string; checkOutAt: string | null } | null>(null);
+  const [editCheckIn, setEditCheckIn] = useState("");
+  const [editCheckOut, setEditCheckOut] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [showAddManual, setShowAddManual] = useState(false);
+  const [manualTechId, setManualTechId] = useState("");
+  const [manualDate, setManualDate] = useState(new Date().toISOString().split("T")[0]);
+  const [manualCheckIn, setManualCheckIn] = useState("09:00");
+  const [manualCheckOut, setManualCheckOut] = useState("");
+  const [manualNotes, setManualNotes] = useState("");
+  const [manualSaving, setManualSaving] = useState(false);
 
   // Settings state — Attendance Timing
   const [checkinDeadline, setCheckinDeadline] = useState("08:00");
@@ -747,6 +761,48 @@ function AdminContent() {
     { technicianId: reportTechId, from: reportFrom, to: reportTo },
     { query: { queryKey: ["technician-report", reportTechId, reportFrom, reportTo], enabled: tab === "reports" && !!reportTechId } }
   );
+
+  const fmtForEdit = (iso: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+  };
+  const parseEditDT = (val: string): string | null => {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    const d = new Date(trimmed.replace(" ", "T") + ":00");
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  };
+
+  const { mutate: adminUpdateAttendanceMutate } = useAdminUpdateAttendance({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setEditRecord(null); setEditSaving(false);
+        refetchAttendance();
+        Alert.alert("Saved", "Attendance record updated.");
+      },
+      onError: () => { setEditSaving(false); Alert.alert("Error", "Failed to update attendance record."); },
+    },
+  });
+  const { mutate: adminAddManualMutate } = useAdminAddManualAttendance({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setShowAddManual(false); setManualSaving(false);
+        setManualTechId(""); setManualDate(new Date().toISOString().split("T")[0]);
+        setManualCheckIn("09:00"); setManualCheckOut(""); setManualNotes("");
+        refetchAttendance();
+        Alert.alert("Added", "Manual attendance entry created.");
+      },
+      onError: () => { setManualSaving(false); Alert.alert("Error", "Failed to add manual attendance entry."); },
+    },
+  });
 
   // Mutations
   const { mutate: updateBookingStatus } = useUpdateBookingStatus({
@@ -2356,6 +2412,17 @@ function AdminContent() {
               </View>
             </ScrollView>
           </View>
+          {/* Add Manual Entry button */}
+          <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
+            <TouchableOpacity
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-end", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: "#10B98118", borderWidth: 1, borderColor: "#10B98144" }}
+              onPress={() => { hapticSelection(); setShowAddManual(true); }}
+              activeOpacity={0.85}
+            >
+              <Feather name="plus-circle" size={14} color="#10B981" />
+              <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#10B981" }}>Add Manual Entry</Text>
+            </TouchableOpacity>
+          </View>
           {/* Absent Today Banner */}
           {absentToday && absentToday.length > 0 && (
             <View style={{ backgroundColor: "#FEF2F2", borderBottomWidth: 1, borderBottomColor: "#FECACA", paddingHorizontal: 14, paddingVertical: 10 }}>
@@ -2460,10 +2527,10 @@ function AdminContent() {
                     </View>
                   )}
 
-                  {/* Location Trail toggle button */}
-                  <View style={{ paddingHorizontal: 10, paddingBottom: 10 }}>
+                  {/* Location Trail + Edit buttons */}
+                  <View style={{ paddingHorizontal: 10, paddingBottom: 10, flexDirection: "row", gap: 8 }}>
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#7C3AED18", borderColor: "#7C3AED44" }]}
+                      style={[styles.actionBtn, { flex: 1, backgroundColor: "#7C3AED18", borderColor: "#7C3AED44" }]}
                       onPress={() => { hapticSelection(); setLocationTrailId(prev => prev === item.id ? null : item.id); }}
                       activeOpacity={0.85}
                     >
@@ -2471,6 +2538,19 @@ function AdminContent() {
                       <Text style={[styles.actionBtnText, { color: "#7C3AED" }]}>
                         {locationTrailId === item.id ? "Hide Trail" : "Location Trail"}
                       </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { flex: 1, backgroundColor: "#0891B218", borderColor: "#0891B244" }]}
+                      onPress={() => {
+                        hapticSelection();
+                        setEditRecord({ id: item.id, checkInAt: item.checkInAt, checkOutAt: item.checkOutAt ?? null });
+                        setEditCheckIn(fmtForEdit(item.checkInAt));
+                        setEditCheckOut(fmtForEdit(item.checkOutAt ?? null));
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="edit-2" size={13} color="#0891B2" />
+                      <Text style={[styles.actionBtnText, { color: "#0891B2" }]}>Edit Times</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -2519,6 +2599,171 @@ function AdminContent() {
           />
         </View>
       )}
+
+      {/* ── Edit Attendance Modal ── */}
+      <Modal visible={!!editRecord} animationType="slide" transparent onRequestClose={() => setEditRecord(null)}>
+        <View style={{ flex: 1, backgroundColor: "#00000080", justifyContent: "flex-end" }}>
+          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 14 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ fontSize: 17, fontFamily: "Inter_700Bold", color: colors.foreground }}>Edit Attendance Times</Text>
+              <TouchableOpacity onPress={() => setEditRecord(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
+              Format: YYYY-MM-DD HH:MM (24-hour, e.g. 2025-06-10 08:30)
+            </Text>
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.formLabel, { color: colors.foreground }]}>Check-In Time *</Text>
+              <TextInput
+                style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                value={editCheckIn}
+                onChangeText={setEditCheckIn}
+                placeholder="2025-06-10 08:30"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="numbers-and-punctuation"
+              />
+            </View>
+            <View style={{ gap: 6 }}>
+              <Text style={[styles.formLabel, { color: colors.foreground }]}>Check-Out Time (leave blank to clear)</Text>
+              <TextInput
+                style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                value={editCheckOut}
+                onChangeText={setEditCheckOut}
+                placeholder="2025-06-10 17:00"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="numbers-and-punctuation"
+              />
+            </View>
+            <TouchableOpacity
+              style={{ backgroundColor: colors.secondary, borderRadius: 12, paddingVertical: 13, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8 }}
+              activeOpacity={0.85}
+              disabled={editSaving}
+              onPress={() => {
+                const ciISO = parseEditDT(editCheckIn);
+                if (!ciISO) { Alert.alert("Invalid", "Check-in time is required and must be in format YYYY-MM-DD HH:MM"); return; }
+                const coISO = editCheckOut.trim() ? parseEditDT(editCheckOut) : null;
+                if (editCheckOut.trim() && !coISO) { Alert.alert("Invalid", "Check-out time format is invalid (use YYYY-MM-DD HH:MM)"); return; }
+                setEditSaving(true);
+                adminUpdateAttendanceMutate({ id: editRecord!.id, data: { checkInAt: ciISO, checkOutAt: coISO } });
+              }}
+            >
+              {editSaving ? <ActivityIndicator size="small" color="#fff" /> : <Feather name="save" size={16} color="#fff" />}
+              <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" }}>Save Changes</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Add Manual Attendance Modal ── */}
+      <Modal visible={showAddManual} animationType="slide" transparent onRequestClose={() => setShowAddManual(false)}>
+        <View style={{ flex: 1, backgroundColor: "#00000080", justifyContent: "flex-end" }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ justifyContent: "flex-end", flexGrow: 1 }}>
+            <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, gap: 14 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={{ fontSize: 17, fontFamily: "Inter_700Bold", color: colors.foreground }}>Add Manual Entry</Text>
+                <TouchableOpacity onPress={() => setShowAddManual(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <Feather name="x" size={20} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              </View>
+
+              {/* Technician picker */}
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.formLabel, { color: colors.foreground }]}>Technician *</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 40 }}>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    {(technicians ?? []).map(t => (
+                      <TouchableOpacity
+                        key={t.id}
+                        onPress={() => { hapticSelection(); setManualTechId(t.id); }}
+                        style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, borderColor: manualTechId === t.id ? colors.secondary : colors.border, backgroundColor: manualTechId === t.id ? colors.secondary + "18" : "transparent" }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 13, fontFamily: "Inter_500Medium", color: manualTechId === t.id ? colors.secondary : colors.mutedForeground }}>{t.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
+
+              <Text style={{ fontSize: 11, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginTop: -8 }}>
+                Date: YYYY-MM-DD · Times: HH:MM (24-hour)
+              </Text>
+
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={[styles.formLabel, { color: colors.foreground }]}>Date *</Text>
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    value={manualDate}
+                    onChangeText={setManualDate}
+                    placeholder="2025-06-10"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={[styles.formLabel, { color: colors.foreground }]}>Check-In *</Text>
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    value={manualCheckIn}
+                    onChangeText={setManualCheckIn}
+                    placeholder="09:00"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={[styles.formLabel, { color: colors.foreground }]}>Check-Out</Text>
+                  <TextInput
+                    style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    value={manualCheckOut}
+                    onChangeText={setManualCheckOut}
+                    placeholder="17:00 (optional)"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                  />
+                </View>
+              </View>
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.formLabel, { color: colors.foreground }]}>Notes (optional)</Text>
+                <TextInput
+                  style={[styles.formInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  value={manualNotes}
+                  onChangeText={setManualNotes}
+                  placeholder="e.g. Manual entry — technician forgot to check in"
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+
+              <TouchableOpacity
+                style={{ backgroundColor: "#10B981", borderRadius: 12, paddingVertical: 13, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 8, opacity: manualSaving ? 0.7 : 1 }}
+                activeOpacity={0.85}
+                disabled={manualSaving}
+                onPress={() => {
+                  if (!manualTechId) { Alert.alert("Required", "Please select a technician."); return; }
+                  if (!manualDate.match(/^\d{4}-\d{2}-\d{2}$/)) { Alert.alert("Invalid", "Date must be YYYY-MM-DD (e.g. 2025-06-10)"); return; }
+                  if (!manualCheckIn.match(/^\d{2}:\d{2}$/)) { Alert.alert("Invalid", "Check-in time must be HH:MM (e.g. 09:00)"); return; }
+                  if (manualCheckOut && !manualCheckOut.match(/^\d{2}:\d{2}$/)) { Alert.alert("Invalid", "Check-out time must be HH:MM (e.g. 17:00)"); return; }
+                  const ciISO = parseEditDT(`${manualDate} ${manualCheckIn}`);
+                  if (!ciISO) { Alert.alert("Invalid", "Invalid check-in date/time."); return; }
+                  const coISO = manualCheckOut ? parseEditDT(`${manualDate} ${manualCheckOut}`) : null;
+                  if (manualCheckOut && !coISO) { Alert.alert("Invalid", "Invalid check-out date/time."); return; }
+                  setManualSaving(true);
+                  adminAddManualMutate({ data: { technicianId: manualTechId, checkInAt: ciISO, checkOutAt: coISO, notes: manualNotes || null } });
+                }}
+              >
+                {manualSaving ? <ActivityIndicator size="small" color="#fff" /> : <Feather name="plus" size={16} color="#fff" />}
+                <Text style={{ fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" }}>Add Entry</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
 
       {/* ── Reports Tab ── */}
       {tab === "reports" && (
