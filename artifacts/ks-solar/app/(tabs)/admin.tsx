@@ -22,6 +22,10 @@ import {
   useGetComplaints,
   useGetQuotes,
   useGetSettings,
+  useGetSiteVisits,
+  useCreateSiteVisit,
+  useUpdateSiteVisit,
+  useDeleteSiteVisit,
   useGetSites,
   useGetTechnicians,
   useGetTechnicianReport,
@@ -115,7 +119,7 @@ const USER_STATUSES = ["all", "pending", "approved", "rejected"] as const;
 type BookingFilter = (typeof BOOKING_STATUSES)[number];
 type ComplaintFilter = (typeof COMPLAINT_STATUSES)[number];
 type UserFilter = (typeof USER_STATUSES)[number];
-type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "sites" | "settings" | "attendance" | "reports";
+type Tab = "bookings" | "complaints" | "quotes" | "technicians" | "users" | "payments" | "sites" | "siteVisits" | "settings" | "attendance" | "reports";
 
 const SITE_STATUS_COLORS: Record<string, string> = {
   active: "#10B981",
@@ -652,6 +656,23 @@ function AdminContent() {
   const [reportTo, setReportTo] = useState(() => new Date().toISOString().split("T")[0]);
   const [reportDownloading, setReportDownloading] = useState(false);
 
+  // Site Visits state
+  const [showAddSvForm, setShowAddSvForm] = useState(false);
+  const [svCustomerName, setSvCustomerName] = useState("");
+  const [svPhone, setSvPhone] = useState("");
+  const [svAddress, setSvAddress] = useState("");
+  const [svCity, setSvCity] = useState("");
+  const [svPurpose, setSvPurpose] = useState("");
+  const [svNotes, setSvNotes] = useState("");
+  const [svAssignedTo, setSvAssignedTo] = useState("");
+  const [svScheduledDate, setSvScheduledDate] = useState("");
+  const [svScheduledTime, setSvScheduledTime] = useState("");
+  const [savingNewSv, setSavingNewSv] = useState(false);
+  const [svEditId, setSvEditId] = useState<string | null>(null);
+  const [svEditStatus, setSvEditStatus] = useState("");
+  const [svEditTechNotes, setSvEditTechNotes] = useState("");
+  const [savingSvEdit, setSavingSvEdit] = useState(false);
+
   // Sites state
   const [siteExpandedId, setSiteExpandedId] = useState<string | null>(null);
   const [showAddSiteForm, setShowAddSiteForm] = useState(false);
@@ -729,6 +750,14 @@ function AdminContent() {
     isRefetching: refetchingSites,
   } = useGetSites({
     query: { queryKey: ["admin-sites"], enabled: tab === "sites" },
+  });
+
+  const {
+    data: adminSiteVisits,
+    refetch: refetchSiteVisits,
+    isRefetching: refetchingSiteVisits,
+  } = useGetSiteVisits({
+    query: { queryKey: ["admin-site-visits"], enabled: tab === "siteVisits" },
   });
 
   const {
@@ -920,6 +949,34 @@ function AdminContent() {
         Alert.alert("Done", "Password has been reset successfully");
       },
       onError: () => Alert.alert("Error", "Could not reset password"),
+    },
+  });
+
+  const { mutate: createSiteVisit } = useCreateSiteVisit({
+    mutation: {
+      onSuccess: () => {
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
+        setSvCustomerName(""); setSvPhone(""); setSvAddress(""); setSvCity("");
+        setSvPurpose(""); setSvNotes(""); setSvAssignedTo("");
+        setSvScheduledDate(""); setSvScheduledTime("");
+        setShowAddSvForm(false); setSavingNewSv(false);
+        refetchSiteVisits();
+      },
+      onError: (err: any) => { setSavingNewSv(false); Alert.alert("Error", err?.response?.data?.error ?? "Could not create visit"); },
+    },
+  });
+
+  const { mutate: updateSiteVisit } = useUpdateSiteVisit({
+    mutation: {
+      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); setSvEditId(null); setSavingSvEdit(false); refetchSiteVisits(); },
+      onError: (err: any) => { setSavingSvEdit(false); Alert.alert("Error", err?.response?.data?.error ?? "Could not update visit"); },
+    },
+  });
+
+  const { mutate: deleteSiteVisit } = useDeleteSiteVisit({
+    mutation: {
+      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); },
+      onError: () => Alert.alert("Error", "Could not delete visit"),
     },
   });
 
@@ -1239,6 +1296,7 @@ function AdminContent() {
     { id: "technicians", icon: "tool", label: `Technicians${technicians ? ` (${technicians.length})` : ""}` },
     { id: "users", icon: "users", label: "Users", badge: pendingUsers },
     { id: "payments", icon: "credit-card", label: `Payments${adminPayments ? ` (${adminPayments.length})` : ""}`, badge: pendingPayments },
+    { id: "siteVisits", icon: "navigation", label: `Site Visits${adminSiteVisits ? ` (${adminSiteVisits.length})` : ""}` },
     { id: "settings", icon: "settings", label: "Settings" },
   ];
 
@@ -1293,6 +1351,7 @@ function AdminContent() {
               { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
               { id: "payments" as Tab,    icon: "credit-card"  as const, label: "Payments",    sub: `${pendingPayments} pending`,              bg: "#10B981", badge: pendingPayments },
               { id: "attendance" as Tab,  icon: "clock"        as const, label: "Attendance",  sub: "GPS check-in records",                  bg: "#0891B2" },
+              { id: "siteVisits" as Tab,  icon: "navigation"   as const, label: "Site Visits", sub: `${adminSiteVisits?.length ?? 0} requests`, bg: "#7C3AED" },
               { id: "reports" as Tab,     icon: "bar-chart-2"  as const, label: "Reports",     sub: "Download Excel reports",                bg: "#0A5A9C" },
               { id: "settings" as Tab,    icon: "settings"     as const, label: "Settings",    sub: "Configure app",                         bg: "#64748B" },
             ] as const).map((section) => (
@@ -1328,7 +1387,7 @@ function AdminContent() {
             <Text style={[dashStyles.backBtnText, { color: colors.secondary }]}>Dashboard</Text>
           </TouchableOpacity>
           <Text style={[dashStyles.backSection, { color: colors.foreground }]}>
-            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : tab === "sites" ? "Working Sites" : tab === "attendance" ? "Attendance" : tab === "reports" ? "Reports" : "Settings"}
+            {tab === "bookings" ? "Bookings" : tab === "complaints" ? "Complaints" : tab === "quotes" ? "Quotes" : tab === "technicians" ? "Technicians" : tab === "users" ? "Users" : tab === "payments" ? "Payments" : tab === "sites" ? "Working Sites" : tab === "siteVisits" ? "Site Visits" : tab === "attendance" ? "Attendance" : tab === "reports" ? "Reports" : "Settings"}
           </Text>
           {TAB_CONFIG.find(t => t.id === tab)?.badge ? (
             <View style={[dashStyles.badge, { position: "relative", top: 0, right: 0, marginLeft: 4 }]}>
@@ -2356,6 +2415,177 @@ function AdminContent() {
                     </View>
                   )}
                 </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+      )}
+
+      {/* ── Site Visits Tab ── */}
+      {tab === "siteVisits" && (
+        <View style={{ flex: 1 }}>
+          <FlatList
+            data={adminSiteVisits ?? []}
+            keyExtractor={item => item.id}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPad + 100, gap: 12 }}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refetchingSiteVisits} onRefresh={refetchSiteVisits} tintColor="#7C3AED" />}
+            ListHeaderComponent={
+              <View style={{ paddingTop: 12, paddingBottom: 4 }}>
+                <TouchableOpacity
+                  style={[styles.addBtn, { backgroundColor: "#7C3AED18", borderColor: "#7C3AED44" }]}
+                  onPress={() => { hapticSelection(); setShowAddSvForm(v => !v); }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name={showAddSvForm ? "minus" : "plus"} size={15} color="#7C3AED" />
+                  <Text style={[styles.addBtnText, { color: "#7C3AED" }]}>{showAddSvForm ? "Cancel" : "New Site Visit"}</Text>
+                </TouchableOpacity>
+
+                {showAddSvForm && (
+                  <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                    <Text style={[styles.formTitle, { color: colors.foreground }]}>New Site Visit Request</Text>
+                    {([
+                      { label: "Customer Name *", value: svCustomerName, setter: setSvCustomerName, placeholder: "Full name" },
+                      { label: "Phone *", value: svPhone, setter: setSvPhone, placeholder: "03001234567", keyboardType: "phone-pad" as const },
+                      { label: "Address *", value: svAddress, setter: setSvAddress, placeholder: "Street address" },
+                      { label: "City", value: svCity, setter: setSvCity, placeholder: "e.g. Lahore" },
+                      { label: "Purpose *", value: svPurpose, setter: setSvPurpose, placeholder: "e.g. Site survey, inspection" },
+                      { label: "Notes", value: svNotes, setter: setSvNotes, placeholder: "Optional notes" },
+                      { label: "Scheduled Date", value: svScheduledDate, setter: setSvScheduledDate, placeholder: "YYYY-MM-DD" },
+                      { label: "Scheduled Time", value: svScheduledTime, setter: setSvScheduledTime, placeholder: "e.g. 10:00 AM" },
+                    ] as { label: string; value: string; setter: (v: string) => void; placeholder: string; keyboardType?: "default" | "phone-pad" }[]).map(f => (
+                      <View key={f.label} style={{ marginBottom: 10 }}>
+                        <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{f.label}</Text>
+                        <TextInput
+                          style={[styles.formInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground }]}
+                          value={f.value} onChangeText={f.setter}
+                          placeholder={f.placeholder} placeholderTextColor={colors.mutedForeground}
+                          keyboardType={f.keyboardType ?? "default"}
+                        />
+                      </View>
+                    ))}
+                    <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Assign Technician</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+                      <View style={{ flexDirection: "row", gap: 8 }}>
+                        <TouchableOpacity
+                          onPress={() => setSvAssignedTo("")}
+                          style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: svAssignedTo === "" ? "#7C3AED" : colors.background, borderWidth: 1, borderColor: svAssignedTo === "" ? "#7C3AED" : colors.border }}
+                        >
+                          <Text style={{ color: svAssignedTo === "" ? "#fff" : colors.foreground, fontSize: 12 }}>Unassigned</Text>
+                        </TouchableOpacity>
+                        {(technicians ?? []).map(t => (
+                          <TouchableOpacity
+                            key={t.id}
+                            onPress={() => setSvAssignedTo(t.id)}
+                            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: svAssignedTo === t.id ? "#7C3AED" : colors.background, borderWidth: 1, borderColor: svAssignedTo === t.id ? "#7C3AED" : colors.border }}
+                          >
+                            <Text style={{ color: svAssignedTo === t.id ? "#fff" : colors.foreground, fontSize: 12 }}>{t.name}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </ScrollView>
+                    <TouchableOpacity
+                      style={[styles.saveBtn, { backgroundColor: "#7C3AED", opacity: savingNewSv ? 0.7 : 1 }]}
+                      disabled={savingNewSv}
+                      onPress={() => {
+                        if (!svCustomerName.trim() || !svPhone.trim() || !svAddress.trim() || !svPurpose.trim()) {
+                          Alert.alert("Required", "Fill in Customer Name, Phone, Address, and Purpose"); return;
+                        }
+                        setSavingNewSv(true);
+                        createSiteVisit({ data: { customerName: svCustomerName.trim(), phone: svPhone.trim(), address: svAddress.trim(), city: svCity.trim() || undefined, purpose: svPurpose.trim(), notes: svNotes.trim() || undefined, assignedTo: svAssignedTo || undefined, scheduledDate: svScheduledDate.trim() || undefined, scheduledTime: svScheduledTime.trim() || undefined } });
+                      }}
+                    >
+                      {savingNewSv ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveBtnText}>Create Site Visit</Text>}
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            }
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Feather name="navigation" size={40} color={colors.mutedForeground} />
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No site visits yet</Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const VISIT_STATUS_COLORS: Record<string, string> = { pending: "#F59E0B", in_progress: "#8B5CF6", completed: "#10B981", cancelled: "#EF4444" };
+              const VISIT_STATUS_LABELS: Record<string, string> = { pending: "Pending", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" };
+              const sc = VISIT_STATUS_COLORS[item.status] ?? "#64748B";
+              const isEditing = svEditId === item.id;
+              return (
+                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <TouchableOpacity
+                    style={styles.cardTop}
+                    onPress={() => {
+                      hapticSelection();
+                      if (isEditing) { setSvEditId(null); } else {
+                        setSvEditId(item.id);
+                        setSvEditStatus(item.status);
+                        setSvEditTechNotes(item.technicianNotes ?? "");
+                      }
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
+                      <Feather name="navigation" size={18} color={sc} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.phone} · {item.city ?? item.address}</Text>
+                      <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>Purpose: {item.purpose}</Text>
+                      {item.technicianName ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>Technician: {item.technicianName}</Text> : null}
+                      {item.scheduledDate ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.scheduledDate}{item.scheduledTime ? ` · ${item.scheduledTime}` : ""}</Text> : null}
+                    </View>
+                    <View style={{ alignItems: "flex-end", gap: 6 }}>
+                      <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                        <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                        <Text style={[styles.statusBadgeText, { color: sc }]}>{VISIT_STATUS_LABELS[item.status] ?? item.status}</Text>
+                      </View>
+                      <Feather name={isEditing ? "chevron-up" : "chevron-down"} size={14} color={colors.mutedForeground} />
+                    </View>
+                  </TouchableOpacity>
+
+                  {isEditing && (
+                    <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
+                      <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Status</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <View style={{ flexDirection: "row", gap: 6 }}>
+                          {(["pending", "in_progress", "completed", "cancelled"] as const).map(s => (
+                            <TouchableOpacity
+                              key={s}
+                              onPress={() => setSvEditStatus(s)}
+                              style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: svEditStatus === s ? (VISIT_STATUS_COLORS[s] ?? "#64748B") : colors.background, borderWidth: 1, borderColor: svEditStatus === s ? (VISIT_STATUS_COLORS[s] ?? "#64748B") : colors.border }}
+                            >
+                              <Text style={{ color: svEditStatus === s ? "#fff" : colors.foreground, fontSize: 11 }}>{VISIT_STATUS_LABELS[s]}</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      </ScrollView>
+                      <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>Technician Notes</Text>
+                      <TextInput
+                        style={[styles.formInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.foreground, minHeight: 60 }]}
+                        value={svEditTechNotes} onChangeText={setSvEditTechNotes}
+                        placeholder="Optional notes from technician" placeholderTextColor={colors.mutedForeground}
+                        multiline
+                      />
+                      <View style={{ flexDirection: "row", gap: 8 }}>
+                        <TouchableOpacity
+                          style={[styles.saveBtn, { flex: 1, backgroundColor: "#7C3AED", opacity: savingSvEdit ? 0.7 : 1 }]}
+                          disabled={savingSvEdit}
+                          onPress={() => { setSavingSvEdit(true); updateSiteVisit({ id: item.id, data: { status: svEditStatus, technicianNotes: svEditTechNotes || undefined } }); }}
+                        >
+                          {savingSvEdit ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveBtnText}>Save</Text>}
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.actionBtn, { backgroundColor: "#EF444418", borderColor: "#EF444444" }]}
+                          onPress={() => confirmAction("Delete Site Visit", "This cannot be undone.", () => deleteSiteVisit({ id: item.id }), "Delete", true)}
+                        >
+                          <Feather name="trash-2" size={14} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+                </View>
               );
             }}
           />

@@ -43,6 +43,7 @@ import type {
   CreateComplaintRequest,
   CreateQuoteRequest,
   CreateSiteRequest,
+  CreateSiteVisitRequest,
   CreateTechnicianRequest,
   CreateWarrantyRequest,
   GetAdminPaymentRequestsParams,
@@ -65,6 +66,7 @@ import type {
   SendMessageRequest,
   Setting,
   Site,
+  SiteVisit,
   SuccessResponse,
   Technician,
   TechnicianReport,
@@ -74,6 +76,7 @@ import type {
   UpdateQuoteRequest,
   UpdateSettingRequest,
   UpdateSiteRequest,
+  UpdateSiteVisitRequest,
   UpdateStatusRequest,
   UpdateTechnicianRequest,
   UpdateWarrantyRequest,
@@ -5000,4 +5003,294 @@ export function useGetTechnicianReport<TData = Awaited<ReturnType<typeof getTech
 
 
 
+
+export const getGetSiteVisitsUrl = () => {
+
+
+
+
+  return `/api/site-visits`
+}
+
+/**
+ * @summary List site visits (admin all, technician assigned)
+ */
+export const getSiteVisits = async ( options?: RequestInit): Promise<SiteVisit[]> => {
+
+  return customFetch<SiteVisit[]>(getGetSiteVisitsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSiteVisitsQueryKey = () => {
+    return [
+    `/api/site-visits`
+    ] as const;
+    }
+
+
+export const getGetSiteVisitsQueryOptions = <TData = Awaited<ReturnType<typeof getSiteVisits>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteVisits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSiteVisitsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSiteVisits>>> = ({ signal }) => getSiteVisits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSiteVisits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSiteVisitsQueryResult = NonNullable<Awaited<ReturnType<typeof getSiteVisits>>>
+export type GetSiteVisitsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List site visits (admin all, technician assigned)
+ */
+
+export function useGetSiteVisits<TData = Awaited<ReturnType<typeof getSiteVisits>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteVisits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSiteVisitsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSiteVisitUrl = () => {
+
+
+
+
+  return `/api/site-visits`
+}
+
+/**
+ * @summary Create a site visit (admin only)
+ */
+export const createSiteVisit = async (createSiteVisitRequest: CreateSiteVisitRequest, options?: RequestInit): Promise<SiteVisit> => {
+
+  return customFetch<SiteVisit>(getCreateSiteVisitUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSiteVisitRequest,)
+  }
+);}
+
+
+
+
+export const getCreateSiteVisitMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSiteVisit>>, TError,{data: BodyType<CreateSiteVisitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSiteVisit>>, TError,{data: BodyType<CreateSiteVisitRequest>}, TContext> => {
+
+const mutationKey = ['createSiteVisit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSiteVisit>>, {data: BodyType<CreateSiteVisitRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSiteVisit(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSiteVisitMutationResult = NonNullable<Awaited<ReturnType<typeof createSiteVisit>>>
+    export type CreateSiteVisitMutationBody = BodyType<CreateSiteVisitRequest>
+    export type CreateSiteVisitMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a site visit (admin only)
+ */
+export const useCreateSiteVisit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSiteVisit>>, TError,{data: BodyType<CreateSiteVisitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSiteVisit>>,
+        TError,
+        {data: BodyType<CreateSiteVisitRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateSiteVisitMutationOptions(options));
+    }
+
+export const getUpdateSiteVisitUrl = (id: string,) => {
+
+
+
+
+  return `/api/site-visits/${id}`
+}
+
+/**
+ * @summary Update a site visit (admin full, technician status+notes only)
+ */
+export const updateSiteVisit = async (id: string,
+    updateSiteVisitRequest: UpdateSiteVisitRequest, options?: RequestInit): Promise<SiteVisit> => {
+
+  return customFetch<SiteVisit>(getUpdateSiteVisitUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateSiteVisitRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateSiteVisitMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSiteVisit>>, TError,{id: string;data: BodyType<UpdateSiteVisitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSiteVisit>>, TError,{id: string;data: BodyType<UpdateSiteVisitRequest>}, TContext> => {
+
+const mutationKey = ['updateSiteVisit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSiteVisit>>, {id: string;data: BodyType<UpdateSiteVisitRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSiteVisit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSiteVisitMutationResult = NonNullable<Awaited<ReturnType<typeof updateSiteVisit>>>
+    export type UpdateSiteVisitMutationBody = BodyType<UpdateSiteVisitRequest>
+    export type UpdateSiteVisitMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a site visit (admin full, technician status+notes only)
+ */
+export const useUpdateSiteVisit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSiteVisit>>, TError,{id: string;data: BodyType<UpdateSiteVisitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSiteVisit>>,
+        TError,
+        {id: string;data: BodyType<UpdateSiteVisitRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateSiteVisitMutationOptions(options));
+    }
+
+export const getDeleteSiteVisitUrl = (id: string,) => {
+
+
+
+
+  return `/api/site-visits/${id}`
+}
+
+/**
+ * @summary Delete a site visit (admin only)
+ */
+export const deleteSiteVisit = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSiteVisitUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteSiteVisitMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSiteVisit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSiteVisit>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteSiteVisit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSiteVisit>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSiteVisit(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSiteVisitMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSiteVisit>>>
+
+    export type DeleteSiteVisitMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a site visit (admin only)
+ */
+export const useDeleteSiteVisit = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSiteVisit>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSiteVisit>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteSiteVisitMutationOptions(options));
+    }
 

@@ -717,6 +717,59 @@ export interface DailyAttendanceStat {
   isLate: boolean;
 }
 
+export type SiteVisitStatus = typeof SiteVisitStatus[keyof typeof SiteVisitStatus];
+
+
+export const SiteVisitStatus = {
+  pending: 'pending',
+  in_progress: 'in_progress',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface SiteVisit {
+  id: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  city?: string | null;
+  purpose: string;
+  notes?: string | null;
+  status: SiteVisitStatus;
+  assignedTo?: string | null;
+  technicianName?: string | null;
+  scheduledDate?: string | null;
+  scheduledTime?: string | null;
+  technicianNotes?: string | null;
+  createdAt: string;
+}
+
+export interface CreateSiteVisitRequest {
+  customerName: string;
+  phone: string;
+  address: string;
+  city?: string;
+  purpose: string;
+  notes?: string;
+  assignedTo?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+}
+
+export interface UpdateSiteVisitRequest {
+  customerName?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  purpose?: string;
+  notes?: string;
+  assignedTo?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  status?: string;
+  technicianNotes?: string;
+}
+
 export interface TechnicianReport {
   technicianId: string;
   technicianName: string;

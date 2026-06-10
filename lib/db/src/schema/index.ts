@@ -189,6 +189,22 @@ export const locationPings = pgTable("location_pings", {
   recordedAt: timestamp("recorded_at").defaultNow().notNull(),
 });
 
+export const siteVisits = pgTable("site_visits", {
+  id: text("id").primaryKey(),
+  customerName: text("customer_name").notNull(),
+  phone: text("phone").notNull(),
+  address: text("address").notNull(),
+  city: text("city"),
+  purpose: text("purpose").notNull(),
+  notes: text("notes"),
+  status: text("status").notNull().default("pending"),
+  assignedTo: text("assigned_to").references(() => users.id, { onDelete: "set null" }),
+  scheduledDate: text("scheduled_date"),
+  scheduledTime: text("scheduled_time"),
+  technicianNotes: text("technician_notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   status: true,

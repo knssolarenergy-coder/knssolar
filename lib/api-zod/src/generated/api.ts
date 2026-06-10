@@ -1361,3 +1361,88 @@ export const GetTechnicianReportResponse = zod.object({
 })
 
 
+/**
+ * @summary List site visits (admin all, technician assigned)
+ */
+export const GetSiteVisitsResponseItem = zod.object({
+  "id": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string().nullish(),
+  "purpose": zod.string(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['pending', 'in_progress', 'completed', 'cancelled']),
+  "assignedTo": zod.string().nullish(),
+  "technicianName": zod.string().nullish(),
+  "scheduledDate": zod.string().nullish(),
+  "scheduledTime": zod.string().nullish(),
+  "technicianNotes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const GetSiteVisitsResponse = zod.array(GetSiteVisitsResponseItem)
+
+
+/**
+ * @summary Create a site visit (admin only)
+ */
+export const CreateSiteVisitBody = zod.object({
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string().optional(),
+  "purpose": zod.string(),
+  "notes": zod.string().optional(),
+  "assignedTo": zod.string().optional(),
+  "scheduledDate": zod.string().optional(),
+  "scheduledTime": zod.string().optional()
+})
+
+
+/**
+ * @summary Update a site visit (admin full, technician status+notes only)
+ */
+export const UpdateSiteVisitParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateSiteVisitBody = zod.object({
+  "customerName": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "address": zod.string().optional(),
+  "city": zod.string().optional(),
+  "purpose": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "assignedTo": zod.string().optional(),
+  "scheduledDate": zod.string().optional(),
+  "scheduledTime": zod.string().optional(),
+  "status": zod.string().optional(),
+  "technicianNotes": zod.string().optional()
+})
+
+export const UpdateSiteVisitResponse = zod.object({
+  "id": zod.string(),
+  "customerName": zod.string(),
+  "phone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string().nullish(),
+  "purpose": zod.string(),
+  "notes": zod.string().nullish(),
+  "status": zod.enum(['pending', 'in_progress', 'completed', 'cancelled']),
+  "assignedTo": zod.string().nullish(),
+  "technicianName": zod.string().nullish(),
+  "scheduledDate": zod.string().nullish(),
+  "scheduledTime": zod.string().nullish(),
+  "technicianNotes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a site visit (admin only)
+ */
+export const DeleteSiteVisitParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+

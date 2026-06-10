@@ -6,11 +6,13 @@ import {
   useGetBookings,
   useGetComplaints,
   useGetMyAttendance,
+  useGetSiteVisits,
   useGetSites,
   useGetTodayAttendance,
   useSendLocationPing,
   useUpdateBookingStatus,
   useUpdateComplaint,
+  useUpdateSiteVisit,
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
@@ -82,7 +84,7 @@ const SITE_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-type JobTab = "bookings" | "complaints" | "sites" | "attendance";
+type JobTab = "bookings" | "complaints" | "sites" | "siteVisits" | "attendance";
 
 function photoUrl(objectPath: string | null | undefined): string | null {
   if (!objectPath) return null;
@@ -130,6 +132,9 @@ export default function TechnicianScreen() {
   const { data: bookings, refetch: refetchBookings, isRefetching: refetchingBookings } = useGetBookings();
   const { data: complaints, refetch: refetchComplaints, isRefetching: refetchingComplaints } = useGetComplaints();
   const { data: sites, refetch: refetchSites, isRefetching: refetchingSites } = useGetSites();
+  const { data: techSiteVisits, refetch: refetchSiteVisits, isRefetching: refetchingSiteVisits } = useGetSiteVisits({
+    query: { queryKey: ["tech-site-visits"], enabled: true },
+  });
   const { data: todayData, refetch: refetchToday, isRefetching: refetchingToday } = useGetTodayAttendance({
     query: { queryKey: ["today-attendance"] },
   });
@@ -150,6 +155,13 @@ export default function TechnicianScreen() {
     mutation: {
       onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchComplaints(); },
       onError: (err: any) => Alert.alert("Error", err?.response?.data?.error ?? "Could not update complaint status"),
+    },
+  });
+
+  const { mutate: updateSiteVisit } = useUpdateSiteVisit({
+    mutation: {
+      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); },
+      onError: (err: any) => Alert.alert("Error", err?.response?.data?.error ?? "Could not update site visit"),
     },
   });
 
@@ -423,6 +435,10 @@ export default function TechnicianScreen() {
             <Text style={styles.statNum}>{(sites ?? []).filter(s => s.status === "active").length}</Text>
             <Text style={styles.statLabel}>Sites</Text>
           </View>
+          <View style={[styles.statPill, { backgroundColor: "#7C3AED33" }]}>
+            <Text style={styles.statNum}>{techSiteVisits?.length ?? 0}</Text>
+            <Text style={styles.statLabel}>Visits</Text>
+          </View>
           <View style={[styles.statPill, { backgroundColor: todayRecord ? "#10B98133" : "#FFFFFF18" }]}>
             <Feather name="clock" size={12} color={todayRecord ? "#10B981" : "#FFFFFFBB"} />
             <Text style={[styles.statLabel, { color: todayRecord ? "#10B981" : "#FFFFFFBB" }]}>
@@ -438,6 +454,7 @@ export default function TechnicianScreen() {
           { id: "bookings" as const, icon: "droplet" as const, label: `Bookings (${bookings?.length ?? 0})` },
           { id: "complaints" as const, icon: "alert-circle" as const, label: `Complaints (${complaints?.length ?? 0})` },
           { id: "sites" as const, icon: "map-pin" as const, label: `Sites (${sites?.length ?? 0})` },
+          { id: "siteVisits" as const, icon: "navigation" as const, label: `Visits (${techSiteVisits?.length ?? 0})` },
           { id: "attendance" as const, icon: "clock" as const, label: "Attendance" },
         ]).map(t => {
           const active = jobTab === t.id;
@@ -554,6 +571,76 @@ export default function TechnicianScreen() {
                     <View style={[styles.statusDot, { backgroundColor: sc }]} />
                     <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
                   </View>
+                </View>
+              </View>
+            );
+          }}
+        />
+      )}
+
+      {/* Site Visit jobs */}
+      {jobTab === "siteVisits" && (
+        <FlatList
+          data={techSiteVisits ?? []}
+          keyExtractor={item => item.id}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refetchingSiteVisits} onRefresh={refetchSiteVisits} tintColor="#7C3AED" />}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Feather name="navigation" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned site visits yet</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const VISIT_COLORS: Record<string, string> = { pending: "#F59E0B", in_progress: "#8B5CF6", completed: "#10B981", cancelled: "#EF4444" };
+            const VISIT_LABELS: Record<string, string> = { pending: "Pending", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" };
+            const sc = VISIT_COLORS[item.status] ?? "#64748B";
+            const statusLabel = VISIT_LABELS[item.status] ?? item.status;
+            return (
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.cardTop}>
+                  <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
+                    <Feather name="navigation" size={18} color={sc} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.phone}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}{item.city ? `, ${item.city}` : ""}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>Purpose: {item.purpose}</Text>
+                    {item.scheduledDate ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.scheduledDate}{item.scheduledTime ? ` · ${item.scheduledTime}` : ""}</Text> : null}
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                    <View style={[styles.statusDot, { backgroundColor: sc }]} />
+                    <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
+                  </View>
+                </View>
+                <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
+                  {item.status !== "in_progress" && item.status !== "completed" && item.status !== "cancelled" && (
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: "#8B5CF618", borderColor: "#8B5CF644" }]}
+                      onPress={() => updateSiteVisit({ id: item.id, data: { status: "in_progress" } })}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="play" size={13} color="#8B5CF6" />
+                      <Text style={[styles.actionBtnText, { color: "#8B5CF6" }]}>Start Visit</Text>
+                    </TouchableOpacity>
+                  )}
+                  {item.status !== "completed" && item.status !== "cancelled" && (
+                    <TouchableOpacity
+                      style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}
+                      onPress={() => updateSiteVisit({ id: item.id, data: { status: "completed" } })}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="check-circle" size={13} color="#10B981" />
+                      <Text style={[styles.actionBtnText, { color: "#10B981" }]}>Mark Done</Text>
+                    </TouchableOpacity>
+                  )}
+                  {(item.status === "completed" || item.status === "cancelled") && (
+                    <View style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}>
+                      <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>{statusLabel}</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             );
