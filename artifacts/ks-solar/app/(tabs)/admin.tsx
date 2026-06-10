@@ -952,33 +952,11 @@ function AdminContent() {
     },
   });
 
-  const { mutate: createSiteVisit } = useCreateSiteVisit({
-    mutation: {
-      onSuccess: () => {
-        hapticNotify(Haptics.NotificationFeedbackType.Success);
-        setSvCustomerName(""); setSvPhone(""); setSvAddress(""); setSvCity("");
-        setSvPurpose(""); setSvNotes(""); setSvAssignedTo("");
-        setSvScheduledDate(""); setSvScheduledTime("");
-        setShowAddSvForm(false); setSavingNewSv(false);
-        refetchSiteVisits();
-      },
-      onError: (err: any) => { setSavingNewSv(false); Alert.alert("Error", err?.response?.data?.error ?? "Could not create visit"); },
-    },
-  });
+  const { mutateAsync: createSiteVisitAsync } = useCreateSiteVisit();
 
-  const { mutate: updateSiteVisit } = useUpdateSiteVisit({
-    mutation: {
-      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); setSvEditId(null); setSavingSvEdit(false); refetchSiteVisits(); },
-      onError: (err: any) => { setSavingSvEdit(false); Alert.alert("Error", err?.response?.data?.error ?? "Could not update visit"); },
-    },
-  });
+  const { mutateAsync: updateSiteVisitAsync } = useUpdateSiteVisit();
 
-  const { mutate: deleteSiteVisit } = useDeleteSiteVisit({
-    mutation: {
-      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); },
-      onError: () => Alert.alert("Error", "Could not delete visit"),
-    },
-  });
+  const { mutateAsync: deleteSiteVisitAsync } = useDeleteSiteVisit();
 
   const { mutate: assignBookingTechnicians } = useAssignBookingTechnicians({
     mutation: {
@@ -2487,12 +2465,24 @@ function AdminContent() {
                     <TouchableOpacity
                       style={[styles.saveBtn, { backgroundColor: "#7C3AED", opacity: savingNewSv ? 0.7 : 1 }]}
                       disabled={savingNewSv}
-                      onPress={() => {
+                      onPress={async () => {
                         if (!svCustomerName.trim() || !svPhone.trim() || !svAddress.trim() || !svPurpose.trim()) {
                           Alert.alert("Required", "Fill in Customer Name, Phone, Address, and Purpose"); return;
                         }
                         setSavingNewSv(true);
-                        createSiteVisit({ data: { customerName: svCustomerName.trim(), phone: svPhone.trim(), address: svAddress.trim(), city: svCity.trim() || undefined, purpose: svPurpose.trim(), notes: svNotes.trim() || undefined, assignedTo: svAssignedTo || undefined, scheduledDate: svScheduledDate.trim() || undefined, scheduledTime: svScheduledTime.trim() || undefined } });
+                        try {
+                          await createSiteVisitAsync({ data: { customerName: svCustomerName.trim(), phone: svPhone.trim(), address: svAddress.trim(), city: svCity.trim() || undefined, purpose: svPurpose.trim(), notes: svNotes.trim() || undefined, assignedTo: svAssignedTo || undefined, scheduledDate: svScheduledDate.trim() || undefined, scheduledTime: svScheduledTime.trim() || undefined } });
+                          hapticNotify(Haptics.NotificationFeedbackType.Success);
+                          setSvCustomerName(""); setSvPhone(""); setSvAddress(""); setSvCity("");
+                          setSvPurpose(""); setSvNotes(""); setSvAssignedTo("");
+                          setSvScheduledDate(""); setSvScheduledTime("");
+                          setShowAddSvForm(false);
+                          refetchSiteVisits();
+                        } catch (err: any) {
+                          Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not create visit");
+                        } finally {
+                          setSavingNewSv(false);
+                        }
                       }}
                     >
                       {savingNewSv ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveBtnText}>Create Site Visit</Text>}
@@ -2572,13 +2562,28 @@ function AdminContent() {
                         <TouchableOpacity
                           style={[styles.saveBtn, { flex: 1, backgroundColor: "#7C3AED", opacity: savingSvEdit ? 0.7 : 1 }]}
                           disabled={savingSvEdit}
-                          onPress={() => { setSavingSvEdit(true); updateSiteVisit({ id: item.id, data: { status: svEditStatus, technicianNotes: svEditTechNotes || undefined } }); }}
+                          onPress={async () => {
+                            setSavingSvEdit(true);
+                            try {
+                              await updateSiteVisitAsync({ id: item.id, data: { status: svEditStatus, technicianNotes: svEditTechNotes || undefined } });
+                              hapticNotify(Haptics.NotificationFeedbackType.Success);
+                              setSvEditId(null);
+                              refetchSiteVisits();
+                            } catch (err: any) {
+                              Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not update visit");
+                            } finally {
+                              setSavingSvEdit(false);
+                            }
+                          }}
                         >
                           {savingSvEdit ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveBtnText}>Save</Text>}
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={[styles.actionBtn, { backgroundColor: "#EF444418", borderColor: "#EF444444" }]}
-                          onPress={() => confirmAction("Delete Site Visit", "This cannot be undone.", () => deleteSiteVisit({ id: item.id }), "Delete", true)}
+                          onPress={() => confirmAction("Delete Site Visit", "This cannot be undone.", async () => {
+                            try { await deleteSiteVisitAsync({ id: item.id }); hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); }
+                            catch { Alert.alert("Error", "Could not delete visit"); }
+                          }, "Delete", true)}
                         >
                           <Feather name="trash-2" size={14} color="#EF4444" />
                         </TouchableOpacity>

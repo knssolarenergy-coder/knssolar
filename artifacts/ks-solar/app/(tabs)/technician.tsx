@@ -158,12 +158,7 @@ export default function TechnicianScreen() {
     },
   });
 
-  const { mutate: updateSiteVisit } = useUpdateSiteVisit({
-    mutation: {
-      onSuccess: () => { hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); },
-      onError: (err: any) => Alert.alert("Error", err?.response?.data?.error ?? "Could not update site visit"),
-    },
-  });
+  const { mutateAsync: updateSiteVisitAsync } = useUpdateSiteVisit();
 
   const { mutate: doCheckIn } = useCheckIn({
     mutation: {
@@ -619,7 +614,7 @@ export default function TechnicianScreen() {
                   {item.status !== "in_progress" && item.status !== "completed" && item.status !== "cancelled" && (
                     <TouchableOpacity
                       style={[styles.actionBtn, { backgroundColor: "#8B5CF618", borderColor: "#8B5CF644" }]}
-                      onPress={() => updateSiteVisit({ id: item.id, data: { status: "in_progress" } })}
+                      onPress={async () => { try { await updateSiteVisitAsync({ id: item.id, data: { status: "in_progress" } }); hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); } catch (err: any) { Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not update"); } }}
                       activeOpacity={0.85}
                     >
                       <Feather name="play" size={13} color="#8B5CF6" />
@@ -629,7 +624,7 @@ export default function TechnicianScreen() {
                   {item.status !== "completed" && item.status !== "cancelled" && (
                     <TouchableOpacity
                       style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}
-                      onPress={() => updateSiteVisit({ id: item.id, data: { status: "completed" } })}
+                      onPress={async () => { try { await updateSiteVisitAsync({ id: item.id, data: { status: "completed" } }); hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); } catch (err: any) { Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not update"); } }}
                       activeOpacity={0.85}
                     >
                       <Feather name="check-circle" size={13} color="#10B981" />
