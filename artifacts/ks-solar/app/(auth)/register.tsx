@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -171,10 +172,11 @@ export default function RegisterScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={[styles.header, { paddingTop: topPad + 20 }]}>
-        <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
-          <Feather name="sun" size={32} color="#FFFFFF" />
-        </View>
-        <Text style={styles.brandName}>K&S Solar Energy</Text>
+        <Image
+          source={require("@/assets/images/logo.png")}
+          style={{ width: 210, height: 84 }}
+          resizeMode="contain"
+        />
         <Text style={styles.headerSub}>Create an account to book our services</Text>
       </View>
 
@@ -206,8 +208,8 @@ export default function RegisterScreen() {
                 style={[
                   styles.typeBtn,
                   {
-                    backgroundColor: accountType === "master" ? "#1E3A5F" : colors.muted,
-                    borderColor: accountType === "master" ? "#1E3A5F" : colors.border,
+                    backgroundColor: accountType === "master" ? "#1B6FA8" : colors.muted,
+                    borderColor: accountType === "master" ? "#1B6FA8" : colors.border,
                   },
                 ]}
                 onPress={() => { setAccountType("master"); hapticSelection(); }}
@@ -219,9 +221,9 @@ export default function RegisterScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-            <View style={[styles.typeHint, { backgroundColor: isMaster ? "#1E3A5F18" : colors.primary + "12", borderColor: isMaster ? "#1E3A5F44" : colors.primary + "33" }]}>
-              <Feather name="info" size={13} color={isMaster ? "#1E3A5F" : colors.primary} />
-              <Text style={[styles.typeHintText, { color: isMaster ? "#1E3A5F" : colors.primary }]}>
+            <View style={[styles.typeHint, { backgroundColor: isMaster ? "#1B6FA818" : colors.primary + "12", borderColor: isMaster ? "#1B6FA844" : colors.primary + "33" }]}>
+              <Feather name="info" size={13} color={isMaster ? "#1B6FA8" : colors.primary} />
+              <Text style={[styles.typeHintText, { color: isMaster ? "#1B6FA8" : colors.primary }]}>
                 {isMaster
                   ? "Master account can view all inverter brands in the monitoring portal."
                   : "Customer account shows only your selected inverter brand."}
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   header: {
-    backgroundColor: "#1E3A5F",
+    backgroundColor: "#1B6FA8",
     paddingHorizontal: 24,
     paddingBottom: 28,
     alignItems: "center",

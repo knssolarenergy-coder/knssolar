@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   Linking,
   Modal,
   Platform,
@@ -113,7 +114,7 @@ export default function HomeScreen() {
           title: "Inverter Status",
           sub: "Check your system live",
           icon: "activity",
-          bg: "#1E3A5F",
+          bg: colors.secondary,
           route: "/(tabs)/inverter",
         }
       : {
@@ -135,14 +136,14 @@ export default function HomeScreen() {
       title: "Solar Installation",
       sub: "Get a free quotation",
       icon: "tool",
-      bg: "#7C3AED",
+      bg: "#0A5A9C",
       route: "/(tabs)/installation",
     },
     {
       title: "Submit Complaint",
       sub: "Report an issue",
       icon: "alert-circle",
-      bg: "#DC2626",
+      bg: "#C0392B",
       route: "/(tabs)/complaint",
     },
   ];
@@ -156,17 +157,14 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Hero */}
-        <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: "#1E3A5F" }]}>
+        <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: colors.secondary }]}>
           <View style={styles.heroTopRow}>
             <View style={styles.logoRow}>
-              <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
-                <Feather name="sun" size={26} color="#FFFFFF" />
-              </View>
-              <View>
-                <Text style={styles.brandName}>K&S Solar Energy</Text>
-                <Text style={styles.brandTagline}>Technician Portal</Text>
-              </View>
-            </View>
+              <Image
+                source={require("@/assets/images/logo.png")}
+                style={{ width: 130, height: 50 }}
+                resizeMode="contain"
+              /></View>
             <TouchableOpacity
               style={[styles.logoutBtn, { backgroundColor: "#FFFFFF18" }]}
               onPress={logout}
@@ -186,7 +184,7 @@ export default function HomeScreen() {
         <View style={{ paddingHorizontal: 16, paddingTop: 18, gap: 12 }}>
           {/* My Jobs quick access */}
           <TouchableOpacity
-            style={[styles.serviceFullCard, { backgroundColor: "#1E3A5F" }]}
+            style={[styles.serviceFullCard, { backgroundColor: colors.secondary }]}
             onPress={() => router.push("/(tabs)/technician")}
             activeOpacity={0.85}
           >
@@ -241,7 +239,7 @@ export default function HomeScreen() {
 
         {/* Contact */}
         {contactRows.length > 0 && (
-          <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
+          <View style={[styles.contactCard, { backgroundColor: colors.secondary }]}>
             <Text style={styles.contactTitle}>Contact Us</Text>
             {contactRows.map((c) => (
               <View key={c.text} style={styles.contactRow}>
@@ -263,17 +261,14 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* ── Hero ── */}
-      <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: "#1E3A5F" }]}>
+      <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: colors.secondary }]}>
         <View style={styles.heroTopRow}>
           <View style={styles.logoRow}>
-            <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="sun" size={26} color="#FFFFFF" />
-            </View>
-            <View>
-              <Text style={styles.brandName}>K&S Solar Energy</Text>
-              <Text style={styles.brandTagline}>Powering Pakistan's Future ☀️</Text>
-            </View>
-          </View>
+            <Image
+              source={require("@/assets/images/logo.png")}
+              style={{ width: 130, height: 50 }}
+              resizeMode="contain"
+            /></View>
           <TouchableOpacity
             style={[styles.logoutBtn, { backgroundColor: "#FFFFFF18" }]}
             onPress={logout}
@@ -302,7 +297,7 @@ export default function HomeScreen() {
         <View style={styles.statsRow}>
           {[
             { num: stats?.total ?? 0, label: "Total Orders", color: colors.primary },
-            { num: stats?.pending ?? 0, label: "Pending", color: "#F59E0B" },
+            { num: stats?.pending ?? 0, label: "Pending", color: colors.warning },
             { num: stats?.completed ?? 0, label: "Completed", color: "#10B981" },
           ].map((s) => (
             <TouchableOpacity
@@ -361,7 +356,7 @@ export default function HomeScreen() {
 
         {/* Solar Calculator — full width */}
         <TouchableOpacity
-          style={[styles.serviceFullCard, { backgroundColor: "#F59E0B" }]}
+          style={[styles.serviceFullCard, { backgroundColor: colors.primary }]}
           onPress={() => router.push("/(tabs)/calculator")}
           activeOpacity={0.85}
         >
@@ -377,7 +372,7 @@ export default function HomeScreen() {
 
         {/* Warranty Search — full width, visible to everyone including guests */}
         <TouchableOpacity
-          style={[styles.serviceFullCard, { backgroundColor: "#7C3AED" }]}
+          style={[styles.serviceFullCard, { backgroundColor: "#0A5A9C" }]}
           onPress={() => router.push("/warranty-search")}
           activeOpacity={0.85}
         >
@@ -395,7 +390,7 @@ export default function HomeScreen() {
         {user && !user.isAdmin && warranties !== undefined && (
           <TouchableOpacity
             style={[styles.serviceFullCard, {
-              backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF4444" : "#F59E0B") : "#1E3A5F",
+              backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF4444" : "#F5A623") : colors.secondary,
             }]}
             onPress={() => router.push("/warranties")}
             activeOpacity={0.85}
@@ -547,7 +542,7 @@ export default function HomeScreen() {
 
       {/* ── Contact ── */}
       {contactRows.length > 0 && (
-        <View style={[styles.contactCard, { backgroundColor: "#1E3A5F" }]}>
+        <View style={[styles.contactCard, { backgroundColor: colors.secondary }]}>
           <Text style={styles.contactTitle}>Contact Us</Text>
           {contactRows.map((c) => (
             <View key={c.text} style={styles.contactRow}>

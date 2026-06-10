@@ -27,7 +27,7 @@ type SystemType = "on-grid" | "hybrid" | "off-grid" | "day-time" | "agri" | "com
 
 const PROPERTY_TYPES: { id: PropertyType; label: string; icon: keyof typeof Feather.glyphMap; color: string; desc: string }[] = [
   { id: "house", label: "Residential / House", icon: "home", color: "#1E3A5F", desc: "Single family home, villa, or residential property" },
-  { id: "commercial", label: "Commercial Property", icon: "briefcase", color: "#7C3AED", desc: "Office, factory, shop, or commercial building" },
+  { id: "commercial", label: "Commercial Property", icon: "briefcase", color: "#0A5A9C", desc: "Office, factory, shop, or commercial building" },
 ];
 
 const SYSTEM_TYPES: { id: SystemType; label: string; icon: keyof typeof Feather.glyphMap; color: string; desc: string }[] = [
@@ -93,7 +93,7 @@ export default function InstallationScreen() {
   if (submitted) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#7C3AED" }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0A5A9C" }]}>
           <Text style={styles.headerTitle}>Solar Installation</Text>
           <Text style={styles.headerSub}>Quotation Request</Text>
         </View>
@@ -106,10 +106,10 @@ export default function InstallationScreen() {
             <Text style={[styles.successMsg, { color: colors.mutedForeground }]}>
               Your solar installation quotation request has been received. Our team will review your requirements and respond with a tailored quote shortly.
             </Text>
-            <View style={[styles.successInfoRow, { backgroundColor: "#7C3AED10", borderColor: "#7C3AED30" }]}>
-              <Feather name="clock" size={14} color="#7C3AED" />
+            <View style={[styles.successInfoRow, { backgroundColor: "#0A5A9C10", borderColor: "#0A5A9C30" }]}>
+              <Feather name="clock" size={14} color="#0A5A9C" />
               <Text style={[styles.successInfoText, { color: colors.mutedForeground }]}>
-                Expected response within <Text style={{ color: "#7C3AED", fontFamily: "Inter_700Bold" }}>24–48 hours</Text>
+                Expected response within <Text style={{ color: "#0A5A9C", fontFamily: "Inter_700Bold" }}>24–48 hours</Text>
               </Text>
             </View>
           </View>
@@ -124,7 +124,7 @@ export default function InstallationScreen() {
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
-            style={[styles.viewQuotesBtn, { backgroundColor: "#7C3AED" }]}
+            style={[styles.viewQuotesBtn, { backgroundColor: "#0A5A9C" }]}
             onPress={() => router.push("/(tabs)/bookings" as never)}
             activeOpacity={0.85}
           >
@@ -196,7 +196,7 @@ export default function InstallationScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#7C3AED" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0A5A9C" }]}>
         <View style={styles.headerRow}>
           {step > 1 ? (
             <TouchableOpacity style={styles.backBtn} onPress={goBack} activeOpacity={0.7}>
@@ -275,7 +275,7 @@ export default function InstallationScreen() {
             })}
           </View>
 
-          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#7C3AED" }]} onPress={handleStep1Next} activeOpacity={0.85}>
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0A5A9C" }]} onPress={handleStep1Next} activeOpacity={0.85}>
             <Text style={styles.nextBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
@@ -352,7 +352,7 @@ export default function InstallationScreen() {
             </View>
           </View>
 
-          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#7C3AED" }]} onPress={handleStep2Next} activeOpacity={0.85}>
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0A5A9C" }]} onPress={handleStep2Next} activeOpacity={0.85}>
             <Text style={styles.nextBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
@@ -450,7 +450,7 @@ export default function InstallationScreen() {
           </View>
 
           <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: "#7C3AED", opacity: isSubmitting ? 0.7 : 1 }]}
+            style={[styles.submitBtn, { backgroundColor: "#0A5A9C", opacity: isSubmitting ? 0.7 : 1 }]}
             onPress={handleSubmit}
             disabled={isSubmitting}
             activeOpacity={0.85}

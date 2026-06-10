@@ -32,7 +32,7 @@ export default function CalculatorScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1E3A5F" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1B6FA8" }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => router.back()}
@@ -41,8 +41,8 @@ export default function CalculatorScreen() {
           <Feather name="arrow-left" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <View style={[styles.headerIcon, { backgroundColor: "#F59E0B22" }]}>
-            <Feather name="percent" size={18} color="#F59E0B" />
+          <View style={[styles.headerIcon, { backgroundColor: "#F5A62322" }]}>
+            <Feather name="percent" size={18} color="#F5A623" />
           </View>
           <View>
             <Text style={styles.headerTitle}>Solar Calculator</Text>
@@ -73,12 +73,12 @@ export default function CalculatorScreen() {
       {loading && !error && (
         <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
           <View style={[styles.loadingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={[styles.loadingIcon, { backgroundColor: "#F59E0B18" }]}>
-              <Feather name="percent" size={32} color="#F59E0B" />
+            <View style={[styles.loadingIcon, { backgroundColor: "#F5A62318" }]}>
+              <Feather name="percent" size={32} color="#F5A623" />
             </View>
             <Text style={[styles.loadingTitle, { color: colors.foreground }]}>Solar Calculator</Text>
             <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>Loading calculator...</Text>
-            <ActivityIndicator style={{ marginTop: 16 }} size="large" color="#F59E0B" />
+            <ActivityIndicator style={{ marginTop: 16 }} size="large" color="#F5A623" />
           </View>
         </View>
       )}
@@ -111,7 +111,7 @@ export default function CalculatorScreen() {
         <View style={[styles.webview, { marginBottom: bottomPad, overflow: "hidden" }]}>
           {loading && !error && (
             <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
-              <ActivityIndicator size="large" color="#F59E0B" />
+              <ActivityIndicator size="large" color="#F5A623" />
               <Text style={[styles.loadingText, { color: colors.mutedForeground, marginTop: 12 }]}>
                 Loading calculator...
               </Text>

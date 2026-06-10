@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   Linking,
   Platform,
   ScrollView,
@@ -68,12 +69,11 @@ export default function LoginScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={[styles.header, { paddingTop: topPad + 20 }]}>
-        <View style={styles.logoRow}>
-          <View style={[styles.logoCircle, { backgroundColor: "#FFFFFF22" }]}>
-            <Feather name="sun" size={36} color="#FFFFFF" />
-          </View>
-        </View>
-        <Text style={styles.brandName}>K&S Solar Energy</Text>
+        <Image
+          source={require("@/assets/images/logo.png")}
+          style={{ width: 210, height: 84 }}
+          resizeMode="contain"
+        />
         <Text style={styles.headerSub}>Sign in to manage your solar services</Text>
       </View>
 
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   header: {
-    backgroundColor: "#1E3A5F",
+    backgroundColor: "#1B6FA8",
     paddingHorizontal: 24,
     paddingBottom: 32,
     alignItems: "center",

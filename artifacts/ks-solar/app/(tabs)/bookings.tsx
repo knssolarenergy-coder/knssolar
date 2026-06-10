@@ -389,7 +389,7 @@ export default function BookingsScreen() {
                   </Text>
                   {quoteFilter === "all" && (
                     <TouchableOpacity
-                      style={[styles.bookNowBtn, { backgroundColor: "#7C3AED" }]}
+                      style={[styles.bookNowBtn, { backgroundColor: "#1B6FA8" }]}
                       onPress={() => router.push("/(tabs)/installation" as never)}
                     >
                       <Feather name="plus" size={16} color="#FFFFFF" />

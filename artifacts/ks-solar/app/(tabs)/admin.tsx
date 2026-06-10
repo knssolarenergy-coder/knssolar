@@ -1285,15 +1285,15 @@ function AdminContent() {
         >
           <View style={dashStyles.grid}>
             {([
-              { id: "bookings" as Tab,    icon: "droplet"      as const, label: "Bookings",    sub: `${bookings?.length ?? 0} total`,       bg: "#1E3A5F", badge: totalPending },
+              { id: "bookings" as Tab,    icon: "droplet"      as const, label: "Bookings",    sub: `${bookings?.length ?? 0} total`,       bg: "#1B6FA8", badge: totalPending },
               { id: "complaints" as Tab,  icon: "alert-circle" as const, label: "Complaints",  sub: `${totalOpenComplaints} open`,           bg: "#DC2626", badge: totalOpenComplaints },
               { id: "sites" as Tab,       icon: "map-pin"      as const, label: "Sites",       sub: `${sites?.length ?? 0} working sites`,   bg: "#0F766E" },
-              { id: "quotes" as Tab,      icon: "package"      as const, label: "Quotes",      sub: `${adminQuotes?.length ?? 0} requests`,  bg: "#7C3AED", badge: pendingQuotes },
+              { id: "quotes" as Tab,      icon: "package"      as const, label: "Quotes",      sub: `${adminQuotes?.length ?? 0} requests`,  bg: "#0A5A9C", badge: pendingQuotes },
               { id: "technicians" as Tab, icon: "tool"         as const, label: "Technicians", sub: `${technicians?.length ?? 0} registered`, bg: colors.primary },
               { id: "users" as Tab,       icon: "users"        as const, label: "Users",       sub: `${pendingUsers} pending approval`,       bg: "#0EA5E9", badge: pendingUsers },
               { id: "payments" as Tab,    icon: "credit-card"  as const, label: "Payments",    sub: `${pendingPayments} pending`,              bg: "#10B981", badge: pendingPayments },
               { id: "attendance" as Tab,  icon: "clock"        as const, label: "Attendance",  sub: "GPS check-in records",                  bg: "#0891B2" },
-              { id: "reports" as Tab,     icon: "bar-chart-2"  as const, label: "Reports",     sub: "Download Excel reports",                bg: "#7C3AED" },
+              { id: "reports" as Tab,     icon: "bar-chart-2"  as const, label: "Reports",     sub: "Download Excel reports",                bg: "#0A5A9C" },
               { id: "settings" as Tab,    icon: "settings"     as const, label: "Settings",    sub: "Configure app",                         bg: "#64748B" },
             ] as const).map((section) => (
               <TouchableOpacity
@@ -1985,8 +1985,8 @@ function AdminContent() {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={[styles.userActionBtn, {
-                        backgroundColor: warrantyExpandedId === item.id ? "#1E3A5F" : "#1E3A5F18",
-                        borderColor: "#1E3A5F44",
+                        backgroundColor: warrantyExpandedId === item.id ? "#1B6FA8" : "#1B6FA818",
+                        borderColor: "#1B6FA844",
                       }]}
                       onPress={() => {
                         hapticSelection();
@@ -1995,8 +1995,8 @@ function AdminContent() {
                       }}
                       activeOpacity={0.85}
                     >
-                      <Feather name="shield" size={14} color={warrantyExpandedId === item.id ? "#FFFFFF" : "#1E3A5F"} />
-                      <Text style={[styles.userActionBtnText, { color: warrantyExpandedId === item.id ? "#FFFFFF" : "#1E3A5F" }]}>Warranties</Text>
+                      <Feather name="shield" size={14} color={warrantyExpandedId === item.id ? "#FFFFFF" : "#1B6FA8"} />
+                      <Text style={[styles.userActionBtnText, { color: warrantyExpandedId === item.id ? "#FFFFFF" : "#1B6FA8" }]}>Warranties</Text>
                     </TouchableOpacity>
                   </View>
                   {resetPassUserId === item.id && (
@@ -2530,12 +2530,12 @@ function AdminContent() {
                   {/* Location Trail + Edit buttons */}
                   <View style={{ paddingHorizontal: 10, paddingBottom: 10, flexDirection: "row", gap: 8 }}>
                     <TouchableOpacity
-                      style={[styles.actionBtn, { flex: 1, backgroundColor: "#7C3AED18", borderColor: "#7C3AED44" }]}
+                      style={[styles.actionBtn, { flex: 1, backgroundColor: "#0A5A9C18", borderColor: "#0A5A9C44" }]}
                       onPress={() => { hapticSelection(); setLocationTrailId(prev => prev === item.id ? null : item.id); }}
                       activeOpacity={0.85}
                     >
-                      <Feather name="map-pin" size={13} color="#7C3AED" />
-                      <Text style={[styles.actionBtnText, { color: "#7C3AED" }]}>
+                      <Feather name="map-pin" size={13} color="#0A5A9C" />
+                      <Text style={[styles.actionBtnText, { color: "#0A5A9C" }]}>
                         {locationTrailId === item.id ? "Hide Trail" : "Location Trail"}
                       </Text>
                     </TouchableOpacity>
@@ -2558,7 +2558,7 @@ function AdminContent() {
                   {locationTrailId === item.id && (
                     <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 }}>
                       {loadingTrail ? (
-                        <ActivityIndicator size="small" color="#7C3AED" style={{ marginVertical: 8 }} />
+                        <ActivityIndicator size="small" color="#0A5A9C" style={{ marginVertical: 8 }} />
                       ) : !locationTrail || locationTrail.length === 0 ? (
                         <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground, textAlign: "center", paddingVertical: 8 }}>
                           No location data for this session
@@ -2570,7 +2570,7 @@ function AdminContent() {
                           const mapsUrl = `https://maps.google.com/?q=${ping.latitude},${ping.longitude}`;
                           return (
                             <View key={ping.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 10 }}>
-                              <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: isLive ? "#10B981" : "#7C3AED", marginTop: 4 }} />
+                              <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: isLive ? "#10B981" : "#0A5A9C", marginTop: 4 }} />
                               <View style={{ flex: 1 }}>
                                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 1 }}>
                                   <Text style={{ fontSize: 12, fontFamily: "Inter_600SemiBold", color: colors.foreground }}>{pingTime}</Text>
@@ -2808,8 +2808,8 @@ function AdminContent() {
 
           {/* Date range */}
           <View style={[styles.settingCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={[styles.settingIconWrap, { backgroundColor: "#7C3AED18" }]}>
-              <Feather name="calendar" size={18} color="#7C3AED" />
+            <View style={[styles.settingIconWrap, { backgroundColor: "#0A5A9C18" }]}>
+              <Feather name="calendar" size={18} color="#0A5A9C" />
             </View>
             <View style={{ flex: 1, gap: 8 }}>
               <Text style={[styles.settingLabel, { color: colors.foreground }]}>Date Range</Text>
