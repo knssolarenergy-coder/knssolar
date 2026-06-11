@@ -137,7 +137,7 @@ export default function QuoteDetailScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#7C3AED" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0F172A" }]}>
         <TouchableOpacity style={styles.headerBack} onPress={() => router.back()} activeOpacity={0.7}>
           <Feather name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>

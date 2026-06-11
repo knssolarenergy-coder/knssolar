@@ -65,7 +65,7 @@ function WarrantiesContent() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad, backgroundColor: "#1E3A5F" }]}>
+      <View style={[styles.header, { paddingTop: topPad, backgroundColor: "#0F172A" }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Feather name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>

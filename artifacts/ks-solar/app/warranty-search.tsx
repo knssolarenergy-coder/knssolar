@@ -124,7 +124,7 @@ export default function WarrantySearchScreen() {
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 16, backgroundColor: "#1E3A5F" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 16, backgroundColor: "#0F172A" }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Feather name="arrow-left" size={20} color="#FFFFFF" />
         </TouchableOpacity>
@@ -169,7 +169,7 @@ export default function WarrantySearchScreen() {
           </View>
 
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: loading || !invoiceNumber.trim() ? colors.mutedForeground : "#1E3A5F" }]}
+            style={[styles.btn, { backgroundColor: loading || !invoiceNumber.trim() ? colors.mutedForeground : "#0F172A" }]}
             onPress={handleSearch}
             disabled={loading || !invoiceNumber.trim()}
             activeOpacity={0.85}
@@ -209,8 +209,8 @@ export default function WarrantySearchScreen() {
             <View style={styles.resultBody}>
               {/* Invoice number badge */}
               {result.invoiceNumber && (
-                <View style={[styles.invoiceBadge, { backgroundColor: "#1E3A5F12", borderColor: "#1E3A5F33" }]}>
-                  <Feather name="file-text" size={13} color="#1E3A5F" />
+                <View style={[styles.invoiceBadge, { backgroundColor: "#0F172A12", borderColor: "#0F172A33" }]}>
+                  <Feather name="file-text" size={13} color="#0F172A" />
                   <Text style={styles.invoiceText}>Invoice #{result.invoiceNumber}</Text>
                 </View>
               )}

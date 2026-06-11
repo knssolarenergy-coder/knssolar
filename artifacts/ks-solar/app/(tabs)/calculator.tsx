@@ -32,7 +32,7 @@ export default function CalculatorScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1B6FA8" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0F172A" }]}>
         <TouchableOpacity
           style={styles.backBtn}
           onPress={() => router.back()}

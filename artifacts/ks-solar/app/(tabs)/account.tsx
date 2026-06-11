@@ -233,7 +233,7 @@ export default function AccountScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#1B6FA8" }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0F172A" }]}>
           <View style={styles.avatarWrap}>
             <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
               <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>

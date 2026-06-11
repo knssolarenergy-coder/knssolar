@@ -69,11 +69,13 @@ export default function LoginScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={[styles.header, { paddingTop: topPad + 20 }]}>
-        <Image
-          source={require("@/assets/images/logo.png")}
-          style={{ width: 210, height: 84 }}
-          resizeMode="contain"
-        />
+        <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 4 }}>
+          <Image
+            source={require("@/assets/images/logo.png")}
+            style={{ width: 170, height: 66 }}
+            resizeMode="contain"
+          />
+        </View>
         <Text style={styles.headerSub}>Sign in to manage your solar services</Text>
       </View>
 
@@ -197,9 +199,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   header: {
-    backgroundColor: "#1B6FA8",
+    backgroundColor: "#0F172A",
     paddingHorizontal: 24,
-    paddingBottom: 32,
+    paddingBottom: 36,
     alignItems: "center",
     gap: 8,
   },

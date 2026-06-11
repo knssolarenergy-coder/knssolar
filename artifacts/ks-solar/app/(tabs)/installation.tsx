@@ -93,7 +93,7 @@ export default function InstallationScreen() {
   if (submitted) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0A5A9C" }]}>
+        <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0F172A" }]}>
           <Text style={styles.headerTitle}>Solar Installation</Text>
           <Text style={styles.headerSub}>Quotation Request</Text>
         </View>
@@ -124,7 +124,7 @@ export default function InstallationScreen() {
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
-            style={[styles.viewQuotesBtn, { backgroundColor: "#0A5A9C" }]}
+            style={[styles.viewQuotesBtn, { backgroundColor: "#0F172A" }]}
             onPress={() => router.push("/(tabs)/bookings" as never)}
             activeOpacity={0.85}
           >
@@ -196,7 +196,7 @@ export default function InstallationScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0A5A9C" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: "#0F172A" }]}>
         <View style={styles.headerRow}>
           {step > 1 ? (
             <TouchableOpacity style={styles.backBtn} onPress={goBack} activeOpacity={0.7}>
@@ -275,7 +275,7 @@ export default function InstallationScreen() {
             })}
           </View>
 
-          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0A5A9C" }]} onPress={handleStep1Next} activeOpacity={0.85}>
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0F172A" }]} onPress={handleStep1Next} activeOpacity={0.85}>
             <Text style={styles.nextBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
@@ -352,7 +352,7 @@ export default function InstallationScreen() {
             </View>
           </View>
 
-          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0A5A9C" }]} onPress={handleStep2Next} activeOpacity={0.85}>
+          <TouchableOpacity style={[styles.nextBtn, { backgroundColor: "#0F172A" }]} onPress={handleStep2Next} activeOpacity={0.85}>
             <Text style={styles.nextBtnText}>Continue</Text>
             <Feather name="arrow-right" size={18} color="#FFFFFF" />
           </TouchableOpacity>
