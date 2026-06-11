@@ -33,6 +33,7 @@ type ServiceItem = {
   sub: string;
   icon: keyof typeof Feather.glyphMap;
   bg: string;
+  iconColor?: string;
   route: string;
   full?: boolean;
   isPrompt?: boolean;
@@ -114,36 +115,41 @@ export default function HomeScreen() {
           title: "Inverter Status",
           sub: "Check your system live",
           icon: "activity",
-          bg: colors.secondary,
+          bg: "#EFF6FF",
+          iconColor: colors.primary,
           route: "/(tabs)/inverter",
         }
       : {
           title: "Inverter Status",
-          sub: "Set your brand in your profile to enable",
+          sub: "Set brand in profile first",
           icon: "activity",
-          bg: "#4B5563",
+          bg: "#F3F4F6",
+          iconColor: "#9CA3AF",
           route: "/(tabs)/account",
           isPrompt: true,
         },
     {
-      title: "Solar Panels Washing",
+      title: "Panel Washing",
       sub: "Book cleaning service",
       icon: "droplet",
-      bg: colors.primary,
+      bg: "#EFF6FF",
+      iconColor: colors.primary,
       route: "/(tabs)/booking",
     },
     {
-      title: "Solar Installation",
+      title: "Installation",
       sub: "Get a free quotation",
       icon: "tool",
-      bg: "#0A5A9C",
+      bg: "#EFF6FF",
+      iconColor: colors.primary,
       route: "/(tabs)/installation",
     },
     {
-      title: "Submit Complaint",
+      title: "Complaint",
       sub: "Report an issue",
       icon: "alert-circle",
-      bg: "#C0392B",
+      bg: "#FEF2F2",
+      iconColor: "#EF4444",
       route: "/(tabs)/complaint",
     },
   ];
@@ -261,7 +267,7 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* ── Hero ── */}
-      <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: colors.secondary }]}>
+      <View style={[styles.hero, { paddingTop: topPad + 16, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#E5E7EB" }]}>
         <View style={styles.heroTopRow}>
           <View style={styles.logoRow}>
             <Image
@@ -270,21 +276,21 @@ export default function HomeScreen() {
               resizeMode="contain"
             /></View>
           <TouchableOpacity
-            style={[styles.logoutBtn, { backgroundColor: "#FFFFFF18" }]}
+            style={[styles.logoutBtn, { backgroundColor: "#F3F4F6" }]}
             onPress={logout}
             activeOpacity={0.7}
           >
-            <Feather name="log-out" size={17} color="#FFFFFF" />
+            <Feather name="log-out" size={17} color="#374151" />
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.welcomeBox, { backgroundColor: "#FFFFFF12" }]}>
-          <Feather name="user" size={15} color="#FFFFFF99" />
-          <Text style={styles.welcomeText}>
+        <View style={[styles.welcomeBox, { backgroundColor: "#F3F4F6" }]}>
+          <Feather name="user" size={15} color="#6B7280" />
+          <Text style={[styles.welcomeText, { color: "#374151" }]}>
             {user ? (
               <>
                 Welcome back,{" "}
-                <Text style={styles.welcomeName}>{user.name}</Text>
+                <Text style={[styles.welcomeName, { color: "#111827" }]}>{user.name}</Text>
                 {user.isAdmin ? " 👑" : ""}
               </>
             ) : "Browse our services below."}
@@ -294,22 +300,31 @@ export default function HomeScreen() {
 
       {/* ── Stats (logged-in non-admin customers only) ── */}
       {user && !user.isAdmin && (
-        <View style={styles.statsRow}>
-          {[
-            { num: stats?.total ?? 0, label: "Total Orders", color: colors.primary },
-            { num: stats?.pending ?? 0, label: "Pending", color: colors.warning },
-            { num: stats?.completed ?? 0, label: "Completed", color: "#10B981" },
-          ].map((s) => (
-            <TouchableOpacity
-              key={s.label}
-              style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => router.push("/bookings" as never)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.statNumber, { color: s.color }]}>{s.num}</Text>
-              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
+        <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: colors.foreground }}>My Orders</Text>
+            <TouchableOpacity onPress={() => router.push("/bookings" as never)} activeOpacity={0.7} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+              <Text style={{ fontSize: 12, fontFamily: "Inter_500Medium", color: colors.primary }}>View all</Text>
+              <Feather name="chevron-right" size={13} color={colors.primary} />
             </TouchableOpacity>
-          ))}
+          </View>
+          <View style={styles.statsRow}>
+            {[
+              { num: stats?.total ?? 0, label: "Total", bg: "#F9FAFB", numColor: colors.foreground },
+              { num: stats?.pending ?? 0, label: "Pending", bg: "#FFFBEB", numColor: "#D97706" },
+              { num: stats?.completed ?? 0, label: "Done", bg: "#F0FDF4", numColor: "#059669" },
+            ].map((s) => (
+              <TouchableOpacity
+                key={s.label}
+                style={[styles.statCard, { backgroundColor: s.bg, borderColor: colors.border }]}
+                onPress={() => router.push("/bookings" as never)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.statNumber, { color: s.numColor }]}>{s.num}</Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       )}
 
@@ -340,67 +355,69 @@ export default function HomeScreen() {
           {services.map((service) => (
             <TouchableOpacity
               key={service.title}
-              style={[styles.serviceGridCard, { backgroundColor: service.bg, opacity: service.isPrompt ? 0.75 : 1 }]}
+              style={[styles.serviceGridCard, { backgroundColor: service.bg, borderWidth: 1, borderColor: service.bg === "#FEF2F2" ? "#FECACA" : service.bg === "#F3F4F6" ? "#E5E7EB" : "#BFDBFE", opacity: service.isPrompt ? 0.8 : 1 }]}
               onPress={() => router.push(service.route as Parameters<typeof router.push>[0])}
               activeOpacity={0.85}
             >
-              <View style={[styles.serviceGridIcon, { backgroundColor: "#FFFFFF18" }]}>
-                <Feather name={service.isPrompt ? "lock" : service.icon} size={24} color="#FFFFFF" />
+              <View style={[styles.serviceGridIcon, { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 }]}>
+                <Feather name={service.isPrompt ? "lock" : service.icon} size={22} color={service.iconColor ?? colors.primary} />
               </View>
-              <Text style={styles.serviceGridTitle}>{service.title}</Text>
-              <Text style={styles.serviceGridSub}>{service.sub}</Text>
-              <Feather name={service.isPrompt ? "settings" : "chevron-right"} size={14} color="#FFFFFF88" style={{ alignSelf: "flex-end", marginTop: 4 }} />
+              <Text style={[styles.serviceGridTitle, { color: colors.foreground }]}>{service.title}</Text>
+              <Text style={[styles.serviceGridSub, { color: colors.mutedForeground }]}>{service.sub}</Text>
+              <Feather name={service.isPrompt ? "settings" : "chevron-right"} size={13} color={colors.mutedForeground} style={{ alignSelf: "flex-end", marginTop: 4 }} />
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Solar Calculator — full width */}
         <TouchableOpacity
-          style={[styles.serviceFullCard, { backgroundColor: colors.primary }]}
+          style={[styles.serviceFullCard, { backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#BFDBFE" }]}
           onPress={() => router.push("/(tabs)/calculator")}
           activeOpacity={0.85}
         >
-          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-            <Feather name="percent" size={26} color="#FFFFFF" />
+          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 }]}>
+            <Feather name="percent" size={24} color={colors.primary} />
           </View>
           <View style={styles.serviceFullText}>
-            <Text style={styles.serviceCardTitle}>Solar Calculator</Text>
-            <Text style={styles.serviceCardSub}>Estimate system size & savings instantly</Text>
+            <Text style={[styles.serviceCardTitle, { color: colors.foreground }]}>Solar Calculator</Text>
+            <Text style={[styles.serviceCardSub, { color: colors.mutedForeground }]}>Estimate system size & savings instantly</Text>
           </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
         </TouchableOpacity>
 
         {/* Warranty Search — full width, visible to everyone including guests */}
         <TouchableOpacity
-          style={[styles.serviceFullCard, { backgroundColor: "#0A5A9C" }]}
+          style={[styles.serviceFullCard, { backgroundColor: "#EFF6FF", borderWidth: 1, borderColor: "#BFDBFE" }]}
           onPress={() => router.push("/warranty-search")}
           activeOpacity={0.85}
         >
-          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-            <Feather name="search" size={26} color="#FFFFFF" />
+          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 }]}>
+            <Feather name="search" size={24} color={colors.primary} />
           </View>
           <View style={styles.serviceFullText}>
-            <Text style={styles.serviceCardTitle}>Warranty Search</Text>
-            <Text style={styles.serviceCardSub}>Check warranty status by invoice number</Text>
+            <Text style={[styles.serviceCardTitle, { color: colors.foreground }]}>Warranty Search</Text>
+            <Text style={[styles.serviceCardSub, { color: colors.mutedForeground }]}>Check warranty status by invoice number</Text>
           </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
         </TouchableOpacity>
 
         {/* My Warranties — full width, only for non-admin logged-in users */}
         {user && !user.isAdmin && warranties !== undefined && (
           <TouchableOpacity
             style={[styles.serviceFullCard, {
-              backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF4444" : "#F5A623") : colors.secondary,
+              backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#FEF2F2" : "#FFFBEB") : "#EFF6FF",
+              borderWidth: 1,
+              borderColor: warrantyAlerts > 0 ? (expired > 0 ? "#FECACA" : "#FDE68A") : "#BFDBFE",
             }]}
             onPress={() => router.push("/warranties")}
             activeOpacity={0.85}
           >
-            <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-              <Feather name="shield" size={26} color="#FFFFFF" />
+            <View style={[styles.serviceIcon, { backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF4444" : "#F59E0B") : colors.primary }]}>
+              <Feather name="shield" size={24} color="#FFFFFF" />
             </View>
             <View style={styles.serviceFullText}>
-              <Text style={styles.serviceCardTitle}>My Warranties</Text>
-              <Text style={styles.serviceCardSub}>
+              <Text style={[styles.serviceCardTitle, { color: colors.foreground }]}>My Warranties</Text>
+              <Text style={[styles.serviceCardSub, { color: colors.mutedForeground }]}>
                 {warranties.length === 0
                   ? "No warranties registered yet"
                   : warrantyAlerts > 0
@@ -410,11 +427,11 @@ export default function HomeScreen() {
               </Text>
             </View>
             {warrantyAlerts > 0 && (
-              <View style={styles.warningBadge}>
-                <Text style={styles.warningBadgeText}>{warrantyAlerts}</Text>
+              <View style={[styles.warningBadge, { backgroundColor: warrantyAlerts > 0 ? (expired > 0 ? "#EF444422" : "#F59E0B22") : "#2563EB22" }]}>
+                <Text style={[styles.warningBadgeText, { color: expired > 0 ? "#EF4444" : "#F59E0B" }]}>{warrantyAlerts}</Text>
               </View>
             )}
-            <Feather name="chevron-right" size={22} color="#FFFFFF" />
+            <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </TouchableOpacity>
         )}
 
@@ -483,18 +500,18 @@ export default function HomeScreen() {
 
         {/* WhatsApp Support — full width */}
         <TouchableOpacity
-          style={[styles.serviceFullCard, { backgroundColor: "#25D366" }]}
+          style={[styles.serviceFullCard, { backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#DCFCE7" }]}
           onPress={() => openWhatsApp(supportPhone, "Hi K&S Solar Energy, I need support.")}
           activeOpacity={0.85}
         >
-          <View style={[styles.serviceIcon, { backgroundColor: "#FFFFFF22" }]}>
-            <Feather name="message-circle" size={26} color="#FFFFFF" />
+          <View style={[styles.serviceIcon, { backgroundColor: "#22C55E" }]}>
+            <Feather name="message-circle" size={24} color="#FFFFFF" />
           </View>
           <View style={styles.serviceFullText}>
-            <Text style={styles.serviceCardTitle}>WhatsApp Support</Text>
-            <Text style={styles.serviceCardSub}>Chat directly with our team on WhatsApp</Text>
+            <Text style={[styles.serviceCardTitle, { color: colors.foreground }]}>WhatsApp Support</Text>
+            <Text style={[styles.serviceCardSub, { color: colors.mutedForeground }]}>We typically reply in 5 mins</Text>
           </View>
-          <Feather name="chevron-right" size={22} color="#FFFFFF" />
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
         </TouchableOpacity>
       </View>
 
@@ -630,45 +647,41 @@ const styles = StyleSheet.create({
   brandTagline: { color: "#FFFFFF88", fontSize: 11, fontFamily: "Inter_400Regular" },
   logoutBtn: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   welcomeBox: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  welcomeText: { color: "#FFFFFFAA", fontSize: 13, fontFamily: "Inter_400Regular" },
-  welcomeName: { color: "#FFFFFF", fontFamily: "Inter_700Bold" },
+  welcomeText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  welcomeName: { fontFamily: "Inter_700Bold" },
   // Stats
-  statsRow: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
+  statsRow: { flexDirection: "row", gap: 10 },
   statCard: {
     flex: 1, borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
   },
-  statNumber: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  statNumber: { fontSize: 22, fontFamily: "Inter_700Bold" },
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 2 },
   weatherSection: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
   // Services
-  section: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
-  sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 2 },
-  servicesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  section: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  servicesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   serviceGridCard: {
-    width: "47%", borderRadius: 18, padding: 16,
-    gap: 6,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,
+    width: "47%", borderRadius: 16, padding: 16, gap: 6,
   },
   serviceGridIcon: {
-    width: 46, height: 46, borderRadius: 13,
+    width: 44, height: 44, borderRadius: 12,
     alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  serviceGridTitle: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_700Bold" },
-  serviceGridSub: { color: "#FFFFFFBB", fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  serviceGridTitle: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  serviceGridSub: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 15 },
   warningBadge: {
-    backgroundColor: "#FFFFFF33", borderRadius: 12, minWidth: 24, height: 24,
+    borderRadius: 12, minWidth: 26, height: 26,
     alignItems: "center", justifyContent: "center", paddingHorizontal: 6, marginRight: 4,
   },
-  warningBadgeText: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_700Bold" },
+  warningBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   serviceFullCard: {
-    borderRadius: 18, padding: 18, flexDirection: "row", alignItems: "center",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 5,
+    borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center",
   },
-  serviceIcon: { width: 50, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  serviceFullText: { flex: 1, marginLeft: 14, gap: 3 },
-  serviceCardTitle: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
-  serviceCardSub: { color: "#FFFFFFBB", fontSize: 12, fontFamily: "Inter_400Regular" },
+  serviceIcon: { width: 48, height: 48, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  serviceFullText: { flex: 1, marginLeft: 14, gap: 2 },
+  serviceCardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  serviceCardSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
   // Why
   whyCard: {
     margin: 16, borderRadius: 18, borderWidth: 1, padding: 18,

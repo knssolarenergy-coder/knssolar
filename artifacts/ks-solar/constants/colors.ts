@@ -1,22 +1,22 @@
 const colors = {
   light: {
-    text: "#1A2E40",
-    tint: "#F5A623",
+    text: "#111827",
+    tint: "#2563EB",
 
-    background: "#F2F7FC",
-    foreground: "#1A2E40",
+    background: "#F9FAFB",
+    foreground: "#111827",
 
     card: "#FFFFFF",
-    cardForeground: "#1A2E40",
+    cardForeground: "#111827",
 
-    primary: "#F5A623",
+    primary: "#2563EB",
     primaryForeground: "#FFFFFF",
 
-    secondary: "#1B6FA8",
+    secondary: "#1D4ED8",
     secondaryForeground: "#FFFFFF",
 
-    muted: "#EBF3FA",
-    mutedForeground: "#607D97",
+    muted: "#EFF6FF",
+    mutedForeground: "#6B7280",
 
     accent: "#10B981",
     accentForeground: "#FFFFFF",
@@ -24,14 +24,14 @@ const colors = {
     destructive: "#EF4444",
     destructiveForeground: "#FFFFFF",
 
-    border: "#D4E4F0",
-    input: "#D4E4F0",
+    border: "#E5E7EB",
+    input: "#E5E7EB",
 
-    warning: "#F5A623",
+    warning: "#F59E0B",
     warningForeground: "#FFFFFF",
 
     surface: "#FFFFFF",
-    surfaceSecondary: "#EBF3FA",
+    surfaceSecondary: "#EFF6FF",
   },
 
   radius: 14,
