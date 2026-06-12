@@ -464,12 +464,19 @@ router.get("/technician-locations", requireAdmin, async (req, res) => {
   }
 
   const activeTechIds = activeRows.map(r => r.technicianId);
+  const activeAttIds = activeRows.map(r => r.id);
 
-  // Latest location from upsert table (one row per technician)
+  // Latest location from upsert table — must match the CURRENT active attendance session
+  // (prevents showing stale locations from a previous check-in)
   const latestLocs = await db
     .select()
     .from(technicianLocations)
-    .where(inArray(technicianLocations.technicianId, activeTechIds));
+    .where(
+      and(
+        inArray(technicianLocations.technicianId, activeTechIds),
+        inArray(technicianLocations.attendanceId, activeAttIds),
+      )
+    );
 
   if (latestLocs.length === 0) {
     res.json([]);
