@@ -398,9 +398,22 @@ router.post("/technician-locations", requireTechnician, async (req, res) => {
     res.status(400).json({ error: "attendanceId, latitude and longitude are required" });
     return;
   }
-  const user = (req as any).user as { id: string };
-  const technicianId = user.id;
+  const technicianId = req.auth!.userId;
   const now = new Date();
+
+  // Validate: attendanceId must belong to this technician and be currently active
+  const [attRow] = await db
+    .select({ id: attendance.id, checkOutAt: attendance.checkOutAt })
+    .from(attendance)
+    .where(and(eq(attendance.id, attendanceId), eq(attendance.technicianId, technicianId)));
+  if (!attRow) {
+    res.status(403).json({ error: "Attendance record not found or does not belong to you" });
+    return;
+  }
+  if (attRow.checkOutAt) {
+    res.status(400).json({ error: "Cannot update location for a completed attendance session" });
+    return;
+  }
 
   // Upsert latest location (technician_locations) — one row per technician
   await db

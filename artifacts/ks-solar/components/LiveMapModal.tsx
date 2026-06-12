@@ -150,7 +150,7 @@ export function LiveMapModal({ visible, onClose }: Props) {
                     </View>
                     <View style={[s.activeBadge, { backgroundColor: "#10B98115", borderColor: "#10B98144" }]}>
                       <View style={s.activeDot} />
-                      <Text style={s.activeBadgeText}>Active</Text>
+                      <Text style={s.activeBadgeText}>{loc.status.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())}</Text>
                     </View>
                   </View>
                 </View>
