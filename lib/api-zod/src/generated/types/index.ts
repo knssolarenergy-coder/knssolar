@@ -93,6 +93,8 @@ export * from './updateWarrantyRequest';
 export * from './updateWarrantyRequestWarrantyType';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';
+export * from './upsertTechnicianLocation200';
+export * from './upsertTechnicianLocationInput';
 export * from './userProfile';
 export * from './userProfileRole';
 export * from './warranty';

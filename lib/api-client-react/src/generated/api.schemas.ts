@@ -708,6 +708,13 @@ export interface LocationPing {
   recordedAt: string;
 }
 
+export interface UpsertTechnicianLocationInput {
+  attendanceId: string;
+  latitude: string;
+  longitude: string;
+  address?: string | null;
+}
+
 export interface TechnicianLiveLocation {
   technicianId: string;
   name: string;
@@ -823,6 +830,10 @@ export type UpdatePaymentRequest400 = {
 export type GetAttendanceParams = {
 date?: string;
 technicianId?: string;
+};
+
+export type UpsertTechnicianLocation200 = {
+  ok: boolean;
 };
 
 export type AdminUpdateAttendance404 = {

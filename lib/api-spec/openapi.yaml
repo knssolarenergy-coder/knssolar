@@ -1432,6 +1432,33 @@ paths:
                   $ref: '#/components/schemas/AbsentTechnician'
 
   /technician-locations:
+    post:
+      tags: [attendance]
+      operationId: upsertTechnicianLocation
+      summary: Upsert technician's latest location (technician only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertTechnicianLocationInput'
+      responses:
+        '200':
+          description: Location upserted successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          description: Bad Request
+        '403':
+          description: Forbidden
     get:
       tags: [attendance]
       operationId: getTechnicianLiveLocations
@@ -2832,6 +2859,20 @@ components:
           nullable: true
         recordedAt:
           type: string
+
+    UpsertTechnicianLocationInput:
+      type: object
+      required: [attendanceId, latitude, longitude]
+      properties:
+        attendanceId:
+          type: string
+        latitude:
+          type: string
+        longitude:
+          type: string
+        address:
+          type: string
+          nullable: true
 
     TechnicianLiveLocation:
       type: object

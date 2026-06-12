@@ -1264,6 +1264,21 @@ export const GetAbsentTodayResponse = zod.array(GetAbsentTodayResponseItem)
 
 
 /**
+ * @summary Upsert technician's latest location (technician only)
+ */
+export const UpsertTechnicianLocationBody = zod.object({
+  "attendanceId": zod.string(),
+  "latitude": zod.string(),
+  "longitude": zod.string(),
+  "address": zod.string().nullish()
+})
+
+export const UpsertTechnicianLocationResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * @summary Get latest live location for all currently checked-in technicians (admin)
  */
 export const GetTechnicianLiveLocationsResponseItem = zod.object({

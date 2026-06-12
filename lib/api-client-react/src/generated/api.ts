@@ -83,6 +83,8 @@ import type {
   UpdateWarrantyRequest,
   UploadUrlRequest,
   UploadUrlResponse,
+  UpsertTechnicianLocation200,
+  UpsertTechnicianLocationInput,
   UserProfile,
   Warranty
 } from './api.schemas';
@@ -4700,6 +4702,77 @@ export function useGetAbsentToday<TData = Awaited<ReturnType<typeof getAbsentTod
 
 
 
+
+export const getUpsertTechnicianLocationUrl = () => {
+
+
+
+
+  return `/api/technician-locations`
+}
+
+/**
+ * @summary Upsert technician's latest location (technician only)
+ */
+export const upsertTechnicianLocation = async (upsertTechnicianLocationInput: UpsertTechnicianLocationInput, options?: RequestInit): Promise<UpsertTechnicianLocation200> => {
+
+  return customFetch<UpsertTechnicianLocation200>(getUpsertTechnicianLocationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      upsertTechnicianLocationInput,)
+  }
+);}
+
+
+
+
+export const getUpsertTechnicianLocationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTechnicianLocation>>, TError,{data: BodyType<UpsertTechnicianLocationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertTechnicianLocation>>, TError,{data: BodyType<UpsertTechnicianLocationInput>}, TContext> => {
+
+const mutationKey = ['upsertTechnicianLocation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertTechnicianLocation>>, {data: BodyType<UpsertTechnicianLocationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  upsertTechnicianLocation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertTechnicianLocationMutationResult = NonNullable<Awaited<ReturnType<typeof upsertTechnicianLocation>>>
+    export type UpsertTechnicianLocationMutationBody = BodyType<UpsertTechnicianLocationInput>
+    export type UpsertTechnicianLocationMutationError = ErrorType<void>
+
+    /**
+ * @summary Upsert technician's latest location (technician only)
+ */
+export const useUpsertTechnicianLocation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertTechnicianLocation>>, TError,{data: BodyType<UpsertTechnicianLocationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertTechnicianLocation>>,
+        TError,
+        {data: BodyType<UpsertTechnicianLocationInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertTechnicianLocationMutationOptions(options));
+    }
 
 export const getGetTechnicianLiveLocationsUrl = () => {
 

@@ -9,7 +9,7 @@ import {
   useGetSiteVisits,
   useGetSites,
   useGetTodayAttendance,
-  useSendLocationPing,
+  useUpsertTechnicianLocation,
   useUpdateBookingStatus,
   useUpdateComplaint,
   useUpdateSiteVisit,
@@ -194,7 +194,7 @@ export default function TechnicianScreen() {
   });
 
   const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const { mutate: sendPing } = useSendLocationPing();
+  const { mutate: upsertLocation } = useUpsertTechnicianLocation();
 
   useEffect(() => {
     if (!todayRecord || todayRecord.checkOutAt) {
@@ -212,7 +212,7 @@ export default function TechnicianScreen() {
             await new Promise<void>((resolve) => {
               navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                  sendPing({ data: { attendanceId, latitude: pos.coords.latitude.toString(), longitude: pos.coords.longitude.toString(), address: null } });
+                  upsertLocation({ data: { attendanceId, latitude: pos.coords.latitude.toString(), longitude: pos.coords.longitude.toString(), address: null } });
                   resolve();
                 },
                 () => resolve(),
@@ -230,23 +230,17 @@ export default function TechnicianScreen() {
               address = [g.street, g.district, g.city, g.region].filter(Boolean).join(", ") || null;
             }
           } catch { }
-          sendPing({ data: { attendanceId, latitude: loc.coords.latitude.toString(), longitude: loc.coords.longitude.toString(), address } });
+          upsertLocation({ data: { attendanceId, latitude: loc.coords.latitude.toString(), longitude: loc.coords.longitude.toString(), address } });
         }
       } catch { }
     }
     doLocationPing();
     pingIntervalRef.current = setInterval(doLocationPing, 30 * 1000);
+    // Resume an immediate ping when app comes back to foreground;
+    // interval continues running in background (not paused).
     const appStateSub = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "background" || nextState === "inactive") {
-        if (pingIntervalRef.current) {
-          clearInterval(pingIntervalRef.current);
-          pingIntervalRef.current = null;
-        }
-      } else if (nextState === "active") {
-        if (!pingIntervalRef.current) {
-          doLocationPing();
-          pingIntervalRef.current = setInterval(doLocationPing, 30 * 1000);
-        }
+      if (nextState === "active") {
+        doLocationPing();
       }
     });
     return () => {

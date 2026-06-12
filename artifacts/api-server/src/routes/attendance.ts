@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { attendance, locationPings, settings, sites, users } from "@workspace/db/schema";
+import { attendance, locationPings, settings, sites, technicianLocations, users } from "@workspace/db/schema";
 import { eq, desc, and, gte, lt, inArray, isNull } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
 import { requireTechnician } from "../middleware/auth.js";
@@ -386,12 +386,51 @@ router.post("/attendance/manual", requireAdmin, async (req, res) => {
   res.status(201).json(await formatRecord(row, attSettings));
 });
 
+// POST /technician-locations — technician: upsert latest location
+router.post("/technician-locations", requireTechnician, async (req, res) => {
+  const { attendanceId, latitude, longitude, address } = req.body as {
+    attendanceId: string;
+    latitude: string;
+    longitude: string;
+    address?: string | null;
+  };
+  if (!attendanceId || !latitude || !longitude) {
+    res.status(400).json({ error: "attendanceId, latitude and longitude are required" });
+    return;
+  }
+  const user = (req as any).user as { id: string };
+  const technicianId = user.id;
+  const now = new Date();
+
+  // Upsert latest location (technician_locations) — one row per technician
+  await db
+    .insert(technicianLocations)
+    .values({ technicianId, attendanceId, latitude, longitude, address: address ?? null, updatedAt: now })
+    .onConflictDoUpdate({
+      target: technicianLocations.technicianId,
+      set: { attendanceId, latitude, longitude, address: address ?? null, updatedAt: now },
+    });
+
+  // Also append to history (locationPings)
+  await db.insert(locationPings).values({
+    id: randomUUID(),
+    attendanceId,
+    technicianId,
+    latitude,
+    longitude,
+    address: address ?? null,
+    recordedAt: now,
+  });
+
+  res.json({ ok: true });
+});
+
 // GET /technician-locations — admin: latest live location per currently checked-in technician
 router.get("/technician-locations", requireAdmin, async (req, res) => {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  // All attendance records for today that are still checked-in
+  // Active attendance records for today (checked in, not yet checked out)
   const activeRows = await db
     .select({
       id: attendance.id,
@@ -411,43 +450,38 @@ router.get("/technician-locations", requireAdmin, async (req, res) => {
     return;
   }
 
-  const attendanceIds = activeRows.map(r => r.id);
+  const activeTechIds = activeRows.map(r => r.technicianId);
 
-  // Latest ping per technician
-  const allPings = await db
+  // Latest location from upsert table (one row per technician)
+  const latestLocs = await db
     .select()
-    .from(locationPings)
-    .where(inArray(locationPings.attendanceId, attendanceIds))
-    .orderBy(desc(locationPings.recordedAt));
+    .from(technicianLocations)
+    .where(inArray(technicianLocations.technicianId, activeTechIds));
 
-  // Keep only most-recent ping per technician
-  const latestByTech = new Map<string, typeof allPings[number]>();
-  for (const ping of allPings) {
-    if (!latestByTech.has(ping.technicianId)) {
-      latestByTech.set(ping.technicianId, ping);
-    }
+  if (latestLocs.length === 0) {
+    res.json([]);
+    return;
   }
 
   // Fetch technician names
-  const techIds = [...latestByTech.keys()];
+  const techIds = latestLocs.map(l => l.technicianId);
   const techUsers = await db
     .select({ id: users.id, name: users.name })
     .from(users)
     .where(inArray(users.id, techIds));
   const nameById = new Map(techUsers.map(u => [u.id, u.name]));
+  const attByTech = new Map(activeRows.map(r => [r.technicianId, r]));
 
-  const attById = new Map(activeRows.map(r => [r.id, r]));
-
-  const result = [...latestByTech.values()].map(ping => {
-    const att = attById.get(ping.attendanceId);
+  const result = latestLocs.map(loc => {
+    const att = attByTech.get(loc.technicianId);
     return {
-      technicianId: ping.technicianId,
-      name: nameById.get(ping.technicianId) ?? "Unknown",
-      latitude: ping.latitude,
-      longitude: ping.longitude,
-      address: ping.address,
-      recordedAt: ping.recordedAt.toISOString(),
-      attendanceId: ping.attendanceId,
+      technicianId: loc.technicianId,
+      name: nameById.get(loc.technicianId) ?? "Unknown",
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      address: loc.address,
+      recordedAt: loc.updatedAt.toISOString(),
+      attendanceId: loc.attendanceId,
       checkInAt: att?.checkInAt.toISOString() ?? new Date().toISOString(),
       status: "checked-in",
     };

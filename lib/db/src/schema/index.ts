@@ -205,6 +205,15 @@ export const siteVisits = pgTable("site_visits", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const technicianLocations = pgTable("technician_locations", {
+  technicianId: text("technician_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  attendanceId: text("attendance_id").notNull(),
+  latitude: text("latitude").notNull(),
+  longitude: text("longitude").notNull(),
+  address: text("address"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   status: true,
