@@ -1274,7 +1274,8 @@ export const GetTechnicianLiveLocationsResponseItem = zod.object({
   "address": zod.string().nullish(),
   "recordedAt": zod.string(),
   "attendanceId": zod.string(),
-  "checkInAt": zod.string()
+  "checkInAt": zod.string(),
+  "status": zod.string().describe('Technician field status (e.g. checked-in)')
 })
 export const GetTechnicianLiveLocationsResponse = zod.array(GetTechnicianLiveLocationsResponseItem)
 

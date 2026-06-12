@@ -235,7 +235,7 @@ export default function TechnicianScreen() {
       } catch { }
     }
     doLocationPing();
-    pingIntervalRef.current = setInterval(doLocationPing, 5 * 60 * 1000);
+    pingIntervalRef.current = setInterval(doLocationPing, 30 * 1000);
     const appStateSub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "background" || nextState === "inactive") {
         if (pingIntervalRef.current) {
@@ -245,7 +245,7 @@ export default function TechnicianScreen() {
       } else if (nextState === "active") {
         if (!pingIntervalRef.current) {
           doLocationPing();
-          pingIntervalRef.current = setInterval(doLocationPing, 5 * 60 * 1000);
+          pingIntervalRef.current = setInterval(doLocationPing, 30 * 1000);
         }
       }
     });

@@ -15,4 +15,6 @@ export interface TechnicianLiveLocation {
   recordedAt: string;
   attendanceId: string;
   checkInAt: string;
+  /** Technician field status (e.g. checked-in) */
+  status: string;
 }

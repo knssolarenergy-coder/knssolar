@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { attendance, locationPings, settings, sites, users } from "@workspace/db/schema";
-import { eq, desc, and, gte, lt, inArray } from "drizzle-orm";
+import { eq, desc, and, gte, lt, inArray, isNull } from "drizzle-orm";
 import { requireAdmin } from "../middleware/auth.js";
 import { requireTechnician } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
@@ -402,7 +402,7 @@ router.get("/technician-locations", requireAdmin, async (req, res) => {
     .where(
       and(
         gte(attendance.checkInAt, todayStart),
-        eq(attendance.checkOutAt as any, null),
+        isNull(attendance.checkOutAt),
       )
     );
 
@@ -449,6 +449,7 @@ router.get("/technician-locations", requireAdmin, async (req, res) => {
       recordedAt: ping.recordedAt.toISOString(),
       attendanceId: ping.attendanceId,
       checkInAt: att?.checkInAt.toISOString() ?? new Date().toISOString(),
+      status: "checked-in",
     };
   });
 
