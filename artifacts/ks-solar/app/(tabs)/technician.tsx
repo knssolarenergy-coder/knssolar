@@ -482,48 +482,71 @@ export default function TechnicianScreen() {
           }
           renderItem={({ item }) => {
             const sc = BOOKING_STATUS_COLORS[item.status] ?? "#64748B";
-            const statusLabel = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+            const statusLabel = item.status === "in_progress" ? "In Progress" : item.status.charAt(0).toUpperCase() + item.status.slice(1);
+            const done = item.status === "completed" || item.status === "cancelled";
             return (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
                     <Feather name="droplet" size={18} color={sc} />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.city} · {item.panelCount} panels</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.preferredDate} · {item.preferredTime}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.phone}</Text>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "15", borderColor: sc + "55" }]}>
                     <View style={[styles.statusDot, { backgroundColor: sc }]} />
                     <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
                   </View>
                 </View>
+                <View style={[styles.infoChipsRow, { borderTopColor: colors.border }]}>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="map-pin" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.city}</Text>
+                  </View>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="grid" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.panelCount} panels</Text>
+                  </View>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="calendar" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.preferredDate}</Text>
+                  </View>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="clock" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.preferredTime}</Text>
+                  </View>
+                </View>
+                <View style={[styles.addressRow, { borderTopColor: colors.border }]}>
+                  <Feather name="home" size={12} color={colors.mutedForeground} />
+                  <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{item.address}</Text>
+                </View>
                 <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
-                  {item.status !== "in_progress" && item.status !== "completed" && item.status !== "cancelled" && (
+                  {!done && item.status !== "in_progress" && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#8B5CF618", borderColor: "#8B5CF644" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#8B5CF615", borderColor: "#8B5CF655" }]}
                       onPress={() => changeBookingStatus(item.id, "in_progress")}
                       activeOpacity={0.85}
                     >
-                      <Feather name="play" size={13} color="#8B5CF6" />
+                      <Feather name="play" size={14} color="#8B5CF6" />
                       <Text style={[styles.actionBtnText, { color: "#8B5CF6" }]}>Start Job</Text>
                     </TouchableOpacity>
                   )}
-                  {item.status !== "completed" && item.status !== "cancelled" && (
+                  {!done && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#10B98115", borderColor: "#10B98155" }]}
                       onPress={() => changeBookingStatus(item.id, "completed")}
                       activeOpacity={0.85}
                     >
-                      <Feather name="check-circle" size={13} color="#10B981" />
+                      <Feather name="check-circle" size={14} color="#10B981" />
                       <Text style={[styles.actionBtnText, { color: "#10B981" }]}>Mark Done</Text>
                     </TouchableOpacity>
                   )}
-                  {(item.status === "completed" || item.status === "cancelled") && (
-                    <View style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}>
-                      <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>{statusLabel}</Text>
+                  {done && (
+                    <View style={[styles.doneBadge, { backgroundColor: sc + "15" }]}>
+                      <Feather name={item.status === "completed" ? "check-circle" : "x-circle"} size={14} color={sc} />
+                      <Text style={[styles.actionBtnText, { color: sc }]}>{statusLabel}</Text>
                     </View>
                   )}
                 </View>
@@ -552,21 +575,40 @@ export default function TechnicianScreen() {
             const statusLabel = SITE_STATUS_LABELS[item.status] ?? item.status;
             return (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
                     <Feather name="map-pin" size={18} color={sc} />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.name}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.clientName} · {item.clientPhone}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}, {item.city}</Text>
-                    {item.notes ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.notes}</Text> : null}
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.clientName}</Text>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "15", borderColor: sc + "55" }]}>
                     <View style={[styles.statusDot, { backgroundColor: sc }]} />
                     <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
                   </View>
                 </View>
+                <View style={[styles.infoChipsRow, { borderTopColor: colors.border }]}>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="phone" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.clientPhone}</Text>
+                  </View>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="map-pin" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.city}</Text>
+                  </View>
+                </View>
+                <View style={[styles.addressRow, { borderTopColor: colors.border }]}>
+                  <Feather name="home" size={12} color={colors.mutedForeground} />
+                  <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{item.address}</Text>
+                </View>
+                {item.notes ? (
+                  <View style={[styles.notesRow, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
+                    <Feather name="file-text" size={12} color={colors.mutedForeground} />
+                    <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={2}>{item.notes}</Text>
+                  </View>
+                ) : null}
               </View>
             );
           }}
@@ -592,48 +634,70 @@ export default function TechnicianScreen() {
             const VISIT_LABELS: Record<string, string> = { pending: "Pending", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" };
             const sc = VISIT_COLORS[item.status] ?? "#64748B";
             const statusLabel = VISIT_LABELS[item.status] ?? item.status;
+            const done = item.status === "completed" || item.status === "cancelled";
             return (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
                     <Feather name="navigation" size={18} color={sc} />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.customerName}</Text>
                     <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.phone}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}{item.city ? `, ${item.city}` : ""}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>Purpose: {item.purpose}</Text>
-                    {item.scheduledDate ? <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.scheduledDate}{item.scheduledTime ? ` · ${item.scheduledTime}` : ""}</Text> : null}
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "15", borderColor: sc + "55" }]}>
                     <View style={[styles.statusDot, { backgroundColor: sc }]} />
                     <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
                   </View>
                 </View>
+                <View style={[styles.infoChipsRow, { borderTopColor: colors.border }]}>
+                  <View style={[styles.infoChip, { backgroundColor: "#7C3AED15" }]}>
+                    <Feather name="tag" size={11} color="#7C3AED" />
+                    <Text style={[styles.infoChipText, { color: "#7C3AED" }]}>{item.purpose}</Text>
+                  </View>
+                  {item.city ? (
+                    <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                      <Feather name="map-pin" size={11} color={colors.mutedForeground} />
+                      <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.city}</Text>
+                    </View>
+                  ) : null}
+                  {item.scheduledDate ? (
+                    <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                      <Feather name="calendar" size={11} color={colors.mutedForeground} />
+                      <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{item.scheduledDate}{item.scheduledTime ? ` · ${item.scheduledTime}` : ""}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={[styles.addressRow, { borderTopColor: colors.border }]}>
+                  <Feather name="home" size={12} color={colors.mutedForeground} />
+                  <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{item.address}</Text>
+                </View>
                 <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
-                  {item.status !== "in_progress" && item.status !== "completed" && item.status !== "cancelled" && (
+                  {!done && item.status !== "in_progress" && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#8B5CF618", borderColor: "#8B5CF644" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#8B5CF615", borderColor: "#8B5CF655" }]}
                       onPress={async () => { try { await updateSiteVisitAsync({ id: item.id, data: { status: "in_progress" } }); hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); } catch (err: any) { Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not update"); } }}
                       activeOpacity={0.85}
                     >
-                      <Feather name="play" size={13} color="#8B5CF6" />
+                      <Feather name="play" size={14} color="#8B5CF6" />
                       <Text style={[styles.actionBtnText, { color: "#8B5CF6" }]}>Start Visit</Text>
                     </TouchableOpacity>
                   )}
-                  {item.status !== "completed" && item.status !== "cancelled" && (
+                  {!done && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#10B98115", borderColor: "#10B98155" }]}
                       onPress={async () => { try { await updateSiteVisitAsync({ id: item.id, data: { status: "completed" } }); hapticNotify(Haptics.NotificationFeedbackType.Success); refetchSiteVisits(); } catch (err: any) { Alert.alert("Error", err?.data?.error ?? err?.message ?? "Could not update"); } }}
                       activeOpacity={0.85}
                     >
-                      <Feather name="check-circle" size={13} color="#10B981" />
+                      <Feather name="check-circle" size={14} color="#10B981" />
                       <Text style={[styles.actionBtnText, { color: "#10B981" }]}>Mark Done</Text>
                     </TouchableOpacity>
                   )}
-                  {(item.status === "completed" || item.status === "cancelled") && (
-                    <View style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}>
-                      <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>{statusLabel}</Text>
+                  {done && (
+                    <View style={[styles.doneBadge, { backgroundColor: sc + "15" }]}>
+                      <Feather name={item.status === "completed" ? "check-circle" : "x-circle"} size={14} color={sc} />
+                      <Text style={[styles.actionBtnText, { color: sc }]}>{statusLabel}</Text>
                     </View>
                   )}
                 </View>
@@ -660,49 +724,63 @@ export default function TechnicianScreen() {
           renderItem={({ item }) => {
             const sc = COMPLAINT_STATUS_COLORS[item.status] ?? "#64748B";
             const statusLabel = item.status === "in_progress" ? "In Progress" : item.status.charAt(0).toUpperCase() + item.status.slice(1);
+            const done = item.status === "resolved" || item.status === "closed";
             return (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
                     <Feather name="alert-circle" size={18} color={sc} />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.subject}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.customerName} · {formatDate(item.createdAt)}</Text>
-                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.address}</Text>
+                    <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>{item.customerName}</Text>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: sc + "18", borderColor: sc + "44" }]}>
+                  <View style={[styles.statusBadge, { backgroundColor: sc + "15", borderColor: sc + "55" }]}>
                     <View style={[styles.statusDot, { backgroundColor: sc }]} />
                     <Text style={[styles.statusBadgeText, { color: sc }]}>{statusLabel}</Text>
                   </View>
                 </View>
-                <ScrollView style={{ maxHeight: 80, paddingHorizontal: 14 }} scrollEnabled={false}>
+                <View style={[styles.infoChipsRow, { borderTopColor: colors.border }]}>
+                  <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                    <Feather name="calendar" size={11} color={colors.mutedForeground} />
+                    <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{formatDate(item.createdAt)}</Text>
+                  </View>
+                  {item.address ? (
+                    <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                      <Feather name="map-pin" size={11} color={colors.mutedForeground} />
+                      <Text style={[styles.infoChipText, { color: colors.mutedForeground }]} numberOfLines={1}>{item.address}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={[styles.messageBox, { borderTopColor: colors.border, backgroundColor: colors.muted }]}>
                   <Text style={[styles.messageText, { color: colors.mutedForeground }]} numberOfLines={3}>{item.message}</Text>
-                </ScrollView>
+                </View>
                 <View style={[styles.actionRow, { borderTopColor: colors.border }]}>
-                  {item.status !== "in_progress" && item.status !== "resolved" && item.status !== "closed" && (
+                  {!done && item.status !== "in_progress" && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#F59E0B18", borderColor: "#F59E0B44" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#F59E0B15", borderColor: "#F59E0B55" }]}
                       onPress={() => changeComplaintStatus(item.id, "in_progress")}
                       activeOpacity={0.85}
                     >
-                      <Feather name="play" size={13} color="#F59E0B" />
+                      <Feather name="play" size={14} color="#F59E0B" />
                       <Text style={[styles.actionBtnText, { color: "#F59E0B" }]}>Start Work</Text>
                     </TouchableOpacity>
                   )}
-                  {item.status !== "resolved" && item.status !== "closed" && (
+                  {!done && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: "#10B98118", borderColor: "#10B98144" }]}
+                      style={[styles.actionBtn, { backgroundColor: "#10B98115", borderColor: "#10B98155" }]}
                       onPress={() => changeComplaintStatus(item.id, "resolved")}
                       activeOpacity={0.85}
                     >
-                      <Feather name="check-circle" size={13} color="#10B981" />
+                      <Feather name="check-circle" size={14} color="#10B981" />
                       <Text style={[styles.actionBtnText, { color: "#10B981" }]}>Mark Resolved</Text>
                     </TouchableOpacity>
                   )}
-                  {(item.status === "resolved" || item.status === "closed") && (
-                    <View style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}>
-                      <Text style={[styles.actionBtnText, { color: colors.mutedForeground }]}>{statusLabel}</Text>
+                  {done && (
+                    <View style={[styles.doneBadge, { backgroundColor: sc + "15" }]}>
+                      <Feather name="check-circle" size={14} color={sc} />
+                      <Text style={[styles.actionBtnText, { color: sc }]}>{statusLabel}</Text>
                     </View>
                   )}
                 </View>
@@ -917,33 +995,45 @@ export default function TechnicianScreen() {
                 const lateLabel = rec.isLate ? "Late" : "On Time";
                 return (
                   <View key={rec.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 10 }]}>
+                    <View style={{ height: 4, backgroundColor: lateColor, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                     <View style={styles.cardTop}>
                       <View style={[styles.iconWrap, { backgroundColor: lateColor + "18" }]}>
                         <Feather name="clock" size={18} color={lateColor} />
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, gap: 2 }}>
                         <Text style={[styles.cardTitle, { color: colors.foreground }]}>{formatDate(rec.checkInAt)}</Text>
                         <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
                           In: {formatTime(rec.checkInAt)}
                           {rec.checkOutAt ? `  ·  Out: ${formatTime(rec.checkOutAt)}` : "  ·  Not checked out"}
                         </Text>
-                        {rec.totalHours != null ? (
-                          <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
-                            {rec.totalHours.toFixed(1)} hrs
-                            {rec.overtimeHours && rec.overtimeHours > 0 ? `  ·  OT: ${rec.overtimeHours.toFixed(1)} hrs` : ""}
-                          </Text>
-                        ) : null}
-                        {rec.locationAddress ? (
-                          <Text style={[styles.cardSub, { color: colors.mutedForeground }]} numberOfLines={1}>📍 {rec.locationAddress}</Text>
-                        ) : null}
                       </View>
-                      <View style={[styles.statusBadge, { backgroundColor: lateColor + "18", borderColor: lateColor + "44" }]}>
+                      <View style={[styles.statusBadge, { backgroundColor: lateColor + "15", borderColor: lateColor + "55" }]}>
                         <View style={[styles.statusDot, { backgroundColor: lateColor }]} />
                         <Text style={[styles.statusBadgeText, { color: lateColor }]}>{lateLabel}</Text>
                       </View>
                     </View>
+                    <View style={[styles.infoChipsRow, { borderTopColor: colors.border }]}>
+                      {rec.totalHours != null && (
+                        <View style={[styles.infoChip, { backgroundColor: colors.muted }]}>
+                          <Feather name="clock" size={11} color={colors.mutedForeground} />
+                          <Text style={[styles.infoChipText, { color: colors.mutedForeground }]}>{rec.totalHours.toFixed(1)} hrs</Text>
+                        </View>
+                      )}
+                      {rec.overtimeHours != null && rec.overtimeHours > 0 && (
+                        <View style={[styles.infoChip, { backgroundColor: "#F59E0B15" }]}>
+                          <Feather name="zap" size={11} color="#F59E0B" />
+                          <Text style={[styles.infoChipText, { color: "#F59E0B" }]}>OT {rec.overtimeHours.toFixed(1)} hrs</Text>
+                        </View>
+                      )}
+                    </View>
+                    {rec.locationAddress ? (
+                      <View style={[styles.addressRow, { borderTopColor: colors.border }]}>
+                        <Feather name="map-pin" size={12} color={colors.mutedForeground} />
+                        <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{rec.locationAddress}</Text>
+                      </View>
+                    ) : null}
                     {(rec.selfieUrl || rec.sitePhotoUrl) && (
-                      <View style={attStyles.photosRow}>
+                      <View style={[attStyles.photosRow, { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }]}>
                         {rec.selfieUrl ? (
                           <View style={attStyles.photoWrap}>
                             <Image source={{ uri: photoUrl(rec.selfieUrl) ?? undefined }} style={attStyles.photo} />
@@ -1039,10 +1129,35 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: "row", gap: 8, padding: 10, borderTopWidth: 1 },
   actionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 6, paddingVertical: 8, borderRadius: 10, borderWidth: 1,
+    gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1,
   },
-  actionBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  messageText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19, paddingBottom: 10 },
+  actionBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  doneBadge: {
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 6, paddingVertical: 10, borderRadius: 10,
+  },
+  infoChipsRow: {
+    flexDirection: "row", flexWrap: "wrap", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1,
+  },
+  infoChip: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20,
+  },
+  infoChipText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  addressRow: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: 1,
+  },
+  addressText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular" },
+  notesRow: {
+    flexDirection: "row", alignItems: "flex-start", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1,
+  },
+  messageBox: {
+    paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1,
+  },
+  messageText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
   empty: { alignItems: "center", paddingTop: 60, gap: 10 },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });
