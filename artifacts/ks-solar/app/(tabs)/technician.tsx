@@ -22,7 +22,6 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
-  FlatList,
   Image,
   Platform,
   RefreshControl,
@@ -403,10 +402,25 @@ export default function TechnicianScreen() {
     });
   }
 
+  const currentRefreshing =
+    jobTab === "bookings" ? refetchingBookings :
+    jobTab === "complaints" ? refetchingComplaints :
+    jobTab === "sites" ? refetchingSites :
+    jobTab === "siteVisits" ? refetchingSiteVisits :
+    refetchingToday || refetchingMyAttendance;
+
+  const doRefetch = () => {
+    if (jobTab === "bookings") refetchBookings();
+    else if (jobTab === "complaints") refetchComplaints();
+    else if (jobTab === "sites") refetchSites();
+    else if (jobTab === "siteVisits") refetchSiteVisits();
+    else { refetchToday(); refetchMyAttendance(); }
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 10, backgroundColor: colors.secondary }]}>
+      {/* Hero Header */}
+      <View style={[styles.header, { paddingTop: topPad + 12, paddingBottom: 20, backgroundColor: colors.primary }]}>
         <View style={styles.headerRow}>
           <View>
             <Text style={styles.headerTitle}>My Jobs</Text>
@@ -417,75 +431,123 @@ export default function TechnicianScreen() {
             <Text style={styles.badgeText}>TECH</Text>
           </View>
         </View>
-        <View style={styles.statsRow}>
-          <View style={[styles.statPill, { backgroundColor: "#FFFFFF18" }]}>
-            <Text style={styles.statNum}>{bookings?.length ?? 0}</Text>
-            <Text style={styles.statLabel}>Bookings</Text>
-          </View>
-          <View style={[styles.statPill, { backgroundColor: "#FFFFFF18" }]}>
-            <Text style={styles.statNum}>{complaints?.length ?? 0}</Text>
-            <Text style={styles.statLabel}>Complaints</Text>
-          </View>
-          <View style={[styles.statPill, { backgroundColor: "#10B98133" }]}>
-            <Text style={styles.statNum}>{(sites ?? []).filter(s => s.status === "active").length}</Text>
-            <Text style={styles.statLabel}>Sites</Text>
-          </View>
-          <View style={[styles.statPill, { backgroundColor: "#7C3AED33" }]}>
-            <Text style={styles.statNum}>{techSiteVisits?.length ?? 0}</Text>
-            <Text style={styles.statLabel}>Visits</Text>
-          </View>
-          <View style={[styles.statPill, { backgroundColor: todayRecord ? "#10B98133" : "#FFFFFF18" }]}>
-            <Feather name="clock" size={12} color={todayRecord ? "#10B981" : "#FFFFFFBB"} />
-            <Text style={[styles.statLabel, { color: todayRecord ? "#10B981" : "#FFFFFFBB" }]}>
-              {todayRecord ? (todayRecord.checkOutAt ? "Done" : "In") : "Out"}
-            </Text>
-          </View>
-        </View>
       </View>
 
-      {/* Tab switcher */}
-      <View style={[styles.tabRow, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        {([
-          { id: "bookings" as const, icon: "droplet" as const, label: `Bookings (${bookings?.length ?? 0})` },
-          { id: "complaints" as const, icon: "alert-circle" as const, label: `Complaints (${complaints?.length ?? 0})` },
-          { id: "sites" as const, icon: "map-pin" as const, label: `Sites (${sites?.length ?? 0})` },
-          { id: "siteVisits" as const, icon: "navigation" as const, label: `Visits (${techSiteVisits?.length ?? 0})` },
-          { id: "attendance" as const, icon: "clock" as const, label: "Attendance" },
-        ]).map(t => {
-          const active = jobTab === t.id;
-          return (
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: bottomPad + 100 }}
+        refreshControl={
+          <RefreshControl refreshing={currentRefreshing} onRefresh={doRefetch} tintColor={colors.secondary} />
+        }
+      >
+        {/* ── Service Cards Grid ── */}
+        <View style={{ padding: 16, paddingBottom: 8, gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
             <TouchableOpacity
-              key={t.id}
-              style={[styles.tabBtn, active && { borderBottomColor: colors.secondary }]}
-              onPress={() => { hapticSelection(); setJobTab(t.id); }}
+              style={[styles.svcCard, {
+                backgroundColor: jobTab === "bookings" ? "#EFF6FF" : colors.card,
+                borderColor: jobTab === "bookings" ? "#3B82F6" : colors.border,
+              }]}
+              onPress={() => { hapticSelection(); setJobTab("bookings"); }}
+              activeOpacity={0.82}
             >
-              <Feather name={t.icon} size={15} color={active ? colors.secondary : colors.mutedForeground} />
-              <Text style={[styles.tabBtnText, { color: active ? colors.secondary : colors.mutedForeground }]}>{t.label}</Text>
+              <View style={[styles.svcIconWrap, { backgroundColor: "#DBEAFE" }]}>
+                <Feather name="droplet" size={22} color="#3B82F6" />
+              </View>
+              <Text style={[styles.svcTitle, { color: colors.foreground }]}>Bookings</Text>
+              <Text style={[styles.svcCount, { color: "#3B82F6" }]}>{bookings?.length ?? 0} assigned</Text>
             </TouchableOpacity>
-          );
-        })}
-      </View>
 
-      {/* Booking jobs */}
-      {jobTab === "bookings" && (
-        <FlatList
-          data={bookings ?? []}
-          keyExtractor={item => item.id}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refetchingBookings} onRefresh={refetchBookings} tintColor={colors.secondary} />}
-          ListEmptyComponent={
+            <TouchableOpacity
+              style={[styles.svcCard, {
+                backgroundColor: jobTab === "complaints" ? "#FFF1F2" : colors.card,
+                borderColor: jobTab === "complaints" ? "#EF4444" : colors.border,
+              }]}
+              onPress={() => { hapticSelection(); setJobTab("complaints"); }}
+              activeOpacity={0.82}
+            >
+              <View style={[styles.svcIconWrap, { backgroundColor: "#FFE4E6" }]}>
+                <Feather name="alert-circle" size={22} color="#EF4444" />
+              </View>
+              <Text style={[styles.svcTitle, { color: colors.foreground }]}>Complaints</Text>
+              <Text style={[styles.svcCount, { color: "#EF4444" }]}>{complaints?.length ?? 0} assigned</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <TouchableOpacity
+              style={[styles.svcCard, {
+                backgroundColor: jobTab === "sites" ? "#ECFDF5" : colors.card,
+                borderColor: jobTab === "sites" ? "#10B981" : colors.border,
+              }]}
+              onPress={() => { hapticSelection(); setJobTab("sites"); }}
+              activeOpacity={0.82}
+            >
+              <View style={[styles.svcIconWrap, { backgroundColor: "#D1FAE5" }]}>
+                <Feather name="map-pin" size={22} color="#10B981" />
+              </View>
+              <Text style={[styles.svcTitle, { color: colors.foreground }]}>Sites</Text>
+              <Text style={[styles.svcCount, { color: "#10B981" }]}>{sites?.length ?? 0} assigned</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.svcCard, {
+                backgroundColor: jobTab === "siteVisits" ? "#F5F3FF" : colors.card,
+                borderColor: jobTab === "siteVisits" ? "#7C3AED" : colors.border,
+              }]}
+              onPress={() => { hapticSelection(); setJobTab("siteVisits"); }}
+              activeOpacity={0.82}
+            >
+              <View style={[styles.svcIconWrap, { backgroundColor: "#EDE9FE" }]}>
+                <Feather name="navigation" size={22} color="#7C3AED" />
+              </View>
+              <Text style={[styles.svcTitle, { color: colors.foreground }]}>Site Visits</Text>
+              <Text style={[styles.svcCount, { color: "#7C3AED" }]}>{techSiteVisits?.length ?? 0} assigned</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Attendance — full width */}
+          <TouchableOpacity
+            style={[styles.svcCardWide, {
+              backgroundColor: jobTab === "attendance" ? (todayRecord ? "#ECFDF5" : colors.muted) : colors.card,
+              borderColor: jobTab === "attendance" ? (todayRecord ? "#10B981" : colors.secondary) : colors.border,
+            }]}
+            onPress={() => { hapticSelection(); setJobTab("attendance"); }}
+            activeOpacity={0.82}
+          >
+            <View style={[styles.svcIconWrap, { backgroundColor: todayRecord ? "#D1FAE5" : "#E2E8F0" }]}>
+              <Feather name="clock" size={22} color={todayRecord ? "#10B981" : colors.secondary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.svcTitle, { color: colors.foreground }]}>Attendance</Text>
+              <Text style={[styles.svcCount, { color: todayRecord ? "#10B981" : colors.mutedForeground }]}>
+                {todayRecord
+                  ? todayRecord.checkOutAt
+                    ? `Checked out · ${formatTime(todayRecord.checkOutAt)}`
+                    : `Checked in · ${formatTime(todayRecord.checkInAt)}`
+                  : "Not checked in today"}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Content ── */}
+        <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 12 }}>
+
+          {/* Bookings */}
+          {jobTab === "bookings" && (bookings ?? []).length === 0 && (
             <View style={styles.empty}>
               <Feather name="inbox" size={40} color={colors.mutedForeground} />
               <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned bookings yet</Text>
             </View>
-          }
-          renderItem={({ item }) => {
+          )}
+          {jobTab === "bookings" && (bookings ?? []).map(item => {
             const sc = BOOKING_STATUS_COLORS[item.status] ?? "#64748B";
             const statusLabel = item.status === "in_progress" ? "In Progress" : item.status.charAt(0).toUpperCase() + item.status.slice(1);
             const done = item.status === "completed" || item.status === "cancelled";
             return (
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
@@ -552,29 +614,20 @@ export default function TechnicianScreen() {
                 </View>
               </View>
             );
-          }}
-        />
-      )}
+          })}
 
-      {/* Sites */}
-      {jobTab === "sites" && (
-        <FlatList
-          data={sites ?? []}
-          keyExtractor={item => item.id}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refetchingSites} onRefresh={refetchSites} tintColor={colors.secondary} />}
-          ListEmptyComponent={
+          {/* Sites */}
+          {jobTab === "sites" && (sites ?? []).length === 0 && (
             <View style={styles.empty}>
               <Feather name="map-pin" size={40} color={colors.mutedForeground} />
               <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned sites yet</Text>
             </View>
-          }
-          renderItem={({ item }) => {
+          )}
+          {jobTab === "sites" && (sites ?? []).map(item => {
             const sc = SITE_STATUS_COLORS[item.status] ?? "#64748B";
             const statusLabel = SITE_STATUS_LABELS[item.status] ?? item.status;
             return (
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
@@ -611,32 +664,23 @@ export default function TechnicianScreen() {
                 ) : null}
               </View>
             );
-          }}
-        />
-      )}
+          })}
 
-      {/* Site Visit jobs */}
-      {jobTab === "siteVisits" && (
-        <FlatList
-          data={techSiteVisits ?? []}
-          keyExtractor={item => item.id}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refetchingSiteVisits} onRefresh={refetchSiteVisits} tintColor="#7C3AED" />}
-          ListEmptyComponent={
+          {/* Site Visits */}
+          {jobTab === "siteVisits" && (techSiteVisits ?? []).length === 0 && (
             <View style={styles.empty}>
               <Feather name="navigation" size={40} color={colors.mutedForeground} />
               <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned site visits yet</Text>
             </View>
-          }
-          renderItem={({ item }) => {
+          )}
+          {jobTab === "siteVisits" && (techSiteVisits ?? []).map(item => {
             const VISIT_COLORS: Record<string, string> = { pending: "#F59E0B", in_progress: "#8B5CF6", completed: "#10B981", cancelled: "#EF4444" };
             const VISIT_LABELS: Record<string, string> = { pending: "Pending", in_progress: "In Progress", completed: "Completed", cancelled: "Cancelled" };
             const sc = VISIT_COLORS[item.status] ?? "#64748B";
             const statusLabel = VISIT_LABELS[item.status] ?? item.status;
             const done = item.status === "completed" || item.status === "cancelled";
             return (
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
@@ -703,30 +747,21 @@ export default function TechnicianScreen() {
                 </View>
               </View>
             );
-          }}
-        />
-      )}
+          })}
 
-      {/* Complaint jobs */}
-      {jobTab === "complaints" && (
-        <FlatList
-          data={complaints ?? []}
-          keyExtractor={item => item.id}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refetchingComplaints} onRefresh={refetchComplaints} tintColor={colors.secondary} />}
-          ListEmptyComponent={
+          {/* Complaints */}
+          {jobTab === "complaints" && (complaints ?? []).length === 0 && (
             <View style={styles.empty}>
               <Feather name="inbox" size={40} color={colors.mutedForeground} />
               <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No assigned complaints yet</Text>
             </View>
-          }
-          renderItem={({ item }) => {
+          )}
+          {jobTab === "complaints" && (complaints ?? []).map(item => {
             const sc = COMPLAINT_STATUS_COLORS[item.status] ?? "#64748B";
             const statusLabel = item.status === "in_progress" ? "In Progress" : item.status.charAt(0).toUpperCase() + item.status.slice(1);
             const done = item.status === "resolved" || item.status === "closed";
             return (
-              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={item.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <View style={{ height: 4, backgroundColor: sc, borderTopLeftRadius: 15, borderTopRightRadius: 15 }} />
                 <View style={styles.cardTop}>
                   <View style={[styles.iconWrap, { backgroundColor: sc + "18" }]}>
@@ -786,23 +821,11 @@ export default function TechnicianScreen() {
                 </View>
               </View>
             );
-          }}
-        />
-      )}
+          })}
 
-      {/* Attendance tab */}
-      {jobTab === "attendance" && (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refetchingToday || refetchingMyAttendance}
-              onRefresh={() => { refetchToday(); refetchMyAttendance(); }}
-              tintColor={colors.secondary}
-            />
-          }
-        >
+          {/* Attendance */}
+          {jobTab === "attendance" && (
+          <>
           {/* Today status card */}
           {todayRecord ? (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -1060,8 +1083,11 @@ export default function TechnicianScreen() {
               <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No attendance records yet</Text>
             </View>
           )}
-        </ScrollView>
-      )}
+          </>
+          )}
+
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -1160,4 +1186,21 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
   empty: { alignItems: "center", paddingTop: 60, gap: 10 },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  svcCard: {
+    flex: 1, borderRadius: 16, borderWidth: 1.5, padding: 14, gap: 6,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
+  },
+  svcCardWide: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderRadius: 16, borderWidth: 1.5, padding: 14,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
+  },
+  svcIconWrap: {
+    width: 44, height: 44, borderRadius: 12,
+    alignItems: "center", justifyContent: "center",
+  },
+  svcTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  svcCount: { fontSize: 12, fontFamily: "Inter_500Medium" },
 });
