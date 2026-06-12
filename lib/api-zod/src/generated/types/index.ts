@@ -73,6 +73,7 @@ export * from './siteVisit';
 export * from './siteVisitStatus';
 export * from './successResponse';
 export * from './technician';
+export * from './technicianLiveLocation';
 export * from './technicianReport';
 export * from './technicianStatus';
 export * from './updateComplaintRequest';

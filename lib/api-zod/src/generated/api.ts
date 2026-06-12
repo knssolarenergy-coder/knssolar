@@ -1264,6 +1264,22 @@ export const GetAbsentTodayResponse = zod.array(GetAbsentTodayResponseItem)
 
 
 /**
+ * @summary Get latest live location for all currently checked-in technicians (admin)
+ */
+export const GetTechnicianLiveLocationsResponseItem = zod.object({
+  "technicianId": zod.string(),
+  "name": zod.string(),
+  "latitude": zod.string(),
+  "longitude": zod.string(),
+  "address": zod.string().nullish(),
+  "recordedAt": zod.string(),
+  "attendanceId": zod.string(),
+  "checkInAt": zod.string()
+})
+export const GetTechnicianLiveLocationsResponse = zod.array(GetTechnicianLiveLocationsResponseItem)
+
+
+/**
  * @summary Get GPS location trail for an attendance session (admin)
  */
 export const GetLocationTrailParams = zod.object({

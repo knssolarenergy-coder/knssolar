@@ -386,6 +386,75 @@ router.post("/attendance/manual", requireAdmin, async (req, res) => {
   res.status(201).json(await formatRecord(row, attSettings));
 });
 
+// GET /technician-locations — admin: latest live location per currently checked-in technician
+router.get("/technician-locations", requireAdmin, async (req, res) => {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  // All attendance records for today that are still checked-in
+  const activeRows = await db
+    .select({
+      id: attendance.id,
+      technicianId: attendance.technicianId,
+      checkInAt: attendance.checkInAt,
+    })
+    .from(attendance)
+    .where(
+      and(
+        gte(attendance.checkInAt, todayStart),
+        eq(attendance.checkOutAt as any, null),
+      )
+    );
+
+  if (activeRows.length === 0) {
+    res.json([]);
+    return;
+  }
+
+  const attendanceIds = activeRows.map(r => r.id);
+
+  // Latest ping per technician
+  const allPings = await db
+    .select()
+    .from(locationPings)
+    .where(inArray(locationPings.attendanceId, attendanceIds))
+    .orderBy(desc(locationPings.recordedAt));
+
+  // Keep only most-recent ping per technician
+  const latestByTech = new Map<string, typeof allPings[number]>();
+  for (const ping of allPings) {
+    if (!latestByTech.has(ping.technicianId)) {
+      latestByTech.set(ping.technicianId, ping);
+    }
+  }
+
+  // Fetch technician names
+  const techIds = [...latestByTech.keys()];
+  const techUsers = await db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(inArray(users.id, techIds));
+  const nameById = new Map(techUsers.map(u => [u.id, u.name]));
+
+  const attById = new Map(activeRows.map(r => [r.id, r]));
+
+  const result = [...latestByTech.values()].map(ping => {
+    const att = attById.get(ping.attendanceId);
+    return {
+      technicianId: ping.technicianId,
+      name: nameById.get(ping.technicianId) ?? "Unknown",
+      latitude: ping.latitude,
+      longitude: ping.longitude,
+      address: ping.address,
+      recordedAt: ping.recordedAt.toISOString(),
+      attendanceId: ping.attendanceId,
+      checkInAt: att?.checkInAt.toISOString() ?? new Date().toISOString(),
+    };
+  });
+
+  res.json(result);
+});
+
 // GET /attendance/:id/location-trail — admin gets ordered ping list for a session
 router.get("/attendance/:id/location-trail", requireAdmin, async (req, res) => {
   const id = req.params.id as string;

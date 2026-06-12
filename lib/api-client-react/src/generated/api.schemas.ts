@@ -708,6 +708,17 @@ export interface LocationPing {
   recordedAt: string;
 }
 
+export interface TechnicianLiveLocation {
+  technicianId: string;
+  name: string;
+  latitude: string;
+  longitude: string;
+  address?: string | null;
+  recordedAt: string;
+  attendanceId: string;
+  checkInAt: string;
+}
+
 export interface DailyAttendanceStat {
   date: string;
   checkInAt: string;

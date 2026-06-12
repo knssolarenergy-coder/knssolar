@@ -61,6 +61,7 @@
     "expo-device": "~8.0.10",
     "expo-notifications": "~0.32.17",
     "expo-secure-store": "^55.0.14",
+    "react-native-maps": "1.20.1",
     "react-native-webview": "^13.16.1"
   }
 }

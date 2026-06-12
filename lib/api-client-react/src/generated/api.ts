@@ -69,6 +69,7 @@ import type {
   SiteVisit,
   SuccessResponse,
   Technician,
+  TechnicianLiveLocation,
   TechnicianReport,
   UpdateComplaintRequest,
   UpdatePaymentRequest400,
@@ -4688,6 +4689,83 @@ export function useGetAbsentToday<TData = Awaited<ReturnType<typeof getAbsentTod
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAbsentTodayQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetTechnicianLiveLocationsUrl = () => {
+
+
+
+
+  return `/api/technician-locations`
+}
+
+/**
+ * @summary Get latest live location for all currently checked-in technicians (admin)
+ */
+export const getTechnicianLiveLocations = async ( options?: RequestInit): Promise<TechnicianLiveLocation[]> => {
+
+  return customFetch<TechnicianLiveLocation[]>(getGetTechnicianLiveLocationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTechnicianLiveLocationsQueryKey = () => {
+    return [
+    `/api/technician-locations`
+    ] as const;
+    }
+
+
+export const getGetTechnicianLiveLocationsQueryOptions = <TData = Awaited<ReturnType<typeof getTechnicianLiveLocations>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianLiveLocations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTechnicianLiveLocationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTechnicianLiveLocations>>> = ({ signal }) => getTechnicianLiveLocations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTechnicianLiveLocations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTechnicianLiveLocationsQueryResult = NonNullable<Awaited<ReturnType<typeof getTechnicianLiveLocations>>>
+export type GetTechnicianLiveLocationsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get latest live location for all currently checked-in technicians (admin)
+ */
+
+export function useGetTechnicianLiveLocations<TData = Awaited<ReturnType<typeof getTechnicianLiveLocations>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTechnicianLiveLocations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTechnicianLiveLocationsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

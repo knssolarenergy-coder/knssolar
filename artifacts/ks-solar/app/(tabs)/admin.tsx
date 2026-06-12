@@ -42,6 +42,7 @@ import {
 } from "@workspace/api-client-react";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
+import { LiveMapModal } from "@/components/LiveMapModal";
 import {
   ActivityIndicator,
   Alert,
@@ -622,6 +623,8 @@ function AdminContent() {
   // Payment requests state
   const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
   const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
+
+  const [showLiveMap, setShowLiveMap] = useState(false);
 
   // Attendance filter state
   const [attendanceDateFilter, setAttendanceDateFilter] = useState("");
@@ -2602,6 +2605,22 @@ function AdminContent() {
         <View style={{ flex: 1 }}>
           {/* Filters */}
           <View style={[{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border, padding: 12, gap: 8 }]}>
+            {/* Live Map button */}
+            <TouchableOpacity
+              style={[{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: "#0891B2", backgroundColor: "#0891B210" }]}
+              onPress={() => setShowLiveMap(true)}
+              activeOpacity={0.85}
+            >
+              <View style={[{ width: 34, height: 34, borderRadius: 10, backgroundColor: "#0891B220", alignItems: "center", justifyContent: "center" }]}>
+                <Feather name="map-pin" size={16} color="#0891B2" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[{ fontSize: 14, fontFamily: "Inter_700Bold", color: "#0891B2" }]}>Live Technician Map</Text>
+                <Text style={[{ fontSize: 11, fontFamily: "Inter_400Regular", color: "#0891B2BB" }]}>See all checked-in technicians on map</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color="#0891B2" />
+            </TouchableOpacity>
+
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={[{ flex: 1, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.muted, paddingHorizontal: 10, paddingVertical: 8 }]}>
                 <Text style={[styles.formLabel, { color: colors.mutedForeground, marginBottom: 0 }]}>Date (YYYY-MM-DD)</Text>
@@ -3605,6 +3624,8 @@ function AdminContent() {
           </View>
         </ScrollView>
       )}
+
+      <LiveMapModal visible={showLiveMap} onClose={() => setShowLiveMap(false)} />
     </View>
   );
 }
