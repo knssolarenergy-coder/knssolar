@@ -73,9 +73,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#0891B2",
-          "sounds": [],
-          "mode": "production"
+          "color": "#0891B2"
         }
       ],
       [
