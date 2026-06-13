@@ -80,6 +80,17 @@ _Populate as you build — explicit user instructions worth remembering across s
 - Never use `Link asChild` with style arrays — crashes on web. Use `router.push()` instead.
 - All Haptics calls must be guarded with `if (Platform.OS !== "web")` — Haptics API doesn't exist on web.
 
+## EAS Android build (standalone APK)
+
+The standalone Android build (`eas build --profile preview --platform android`) is sensitive to native config. Requirements that, if missing, cause **Gradle "build failed"** or **immediate crash on launch**:
+
+- **`google-services.json` MUST exist** at `artifacts/ks-solar/google-services.json` with a client matching package `com.kssolar.app`. `expo-notifications` enables the Google Services Gradle plugin, which fails the build if the file is absent. It is a placeholder (real Firebase/FCM project needed for push delivery, but the structure is enough to build). Do NOT gitignore it.
+- **`newArchEnabled: false`** in app.json — New Architecture is unstable for this dependency set; keep it off.
+- **No `babel-plugin-react-compiler` in babel.config.js and no `reactCompiler: true`** in app.json experiments — the beta React Compiler crashes Metro during the Gradle JS bundle step.
+- **Only declare native plugins for modules actually imported in source.** Every plugin/dependency that ships native code is autolinked and compiled, adding build surface. `expo-camera` was removed because nothing imports it (`expo-image-picker`'s `launchCameraAsync` covers camera capture and only needs the `CAMERA` permission).
+- **Pin exact native package versions for the Expo SDK** (use `expo install`) — version drift causes Gradle resolution failures.
+- Verify config before building: `pnpm exec expo config --type prebuild --json` must exit 0 and show `android.googleServicesFile` set.
+
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details

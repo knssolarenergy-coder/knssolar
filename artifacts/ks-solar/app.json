@@ -58,12 +58,6 @@
       "expo-web-browser",
       "expo-secure-store",
       [
-        "expo-camera",
-        {
-          "cameraPermission": "K&S Solar uses the camera to take check-in selfies and site photos."
-        }
-      ],
-      [
         "expo-image-picker",
         {
           "photosPermission": "K&S Solar accesses your photos for site documentation.",

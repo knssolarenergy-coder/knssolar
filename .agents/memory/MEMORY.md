@@ -1,3 +1,4 @@
 - [Drizzle push vs migrate](drizzle-push-vs-migrate.md) — dev DB uses drizzle push only; __drizzle_migrations never initialized; always run push after schema changes
 - [React Query enabled option](react-query-enabled.md) — must include queryKey alongside enabled flag in query options, or TS errors occur
 - [Drizzle generate with __dirname](drizzle-generate-dirname.md) — use relative `out: "./drizzle"` not `path.join(__dirname, "./drizzle")` to avoid drizzle-kit path bug; push-only DBs need idempotent migrations
+- [EAS Android build reliability](eas-android-build-reliability.md) — what keeps the standalone Android APK from failing Gradle or crashing on launch
