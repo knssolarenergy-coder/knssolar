@@ -8,6 +8,9 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "solar-service-hub--yousafkhan8368.replit.app"
       }
     },
     "preview": {
@@ -17,11 +20,17 @@
       },
       "ios": {
         "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "solar-service-hub--yousafkhan8368.replit.app"
       }
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "solar-service-hub--yousafkhan8368.replit.app"
       }
     }
   },
