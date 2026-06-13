@@ -18,6 +18,8 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConfirmProvider } from "@/components/ConfirmModal";
 import { registerForPushNotificationsAsync } from "@/hooks/usePushNotifications";
+// Register background location task at app startup (native only, no-op on web)
+import "@/backgroundLocationTask";
 
 if (Platform.OS === "web") {
   if (typeof window !== "undefined") {

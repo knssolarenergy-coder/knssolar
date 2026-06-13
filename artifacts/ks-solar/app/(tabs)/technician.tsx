@@ -17,6 +17,7 @@ import {
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
+import { startBackgroundLocation, stopBackgroundLocation } from "@/backgroundLocationTask";
 import React, { useState, useRef, useEffect } from "react";
 import {
   ActivityIndicator,
@@ -250,6 +251,16 @@ export default function TechnicianScreen() {
       }
       appStateSub.remove();
     };
+  }, [todayRecord?.id, todayRecord?.checkOutAt]);
+
+  // Background location tracking — keeps sending location even when app is closed
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    if (todayRecord && !todayRecord.checkOutAt) {
+      startBackgroundLocation(todayRecord.id);
+    } else {
+      stopBackgroundLocation();
+    }
   }, [todayRecord?.id, todayRecord?.checkOutAt]);
 
   function changeBookingStatus(id: string, status: string) {
