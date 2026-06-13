@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "ks-solar",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
@@ -17,6 +17,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.kssolar.app",
       "infoPlist": {
+        "NSCameraUsageDescription": "K&S Solar uses the camera to take check-in selfies and site photos.",
+        "NSPhotoLibraryUsageDescription": "K&S Solar reads photos from your library for site documentation.",
         "NSLocationWhenInUseUsageDescription": "K&S Solar tracks your location to show your work position on the live map.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "K&S Solar uses background location to share your position with the office even when the app is closed.",
         "UIBackgroundModes": ["location", "fetch"]
@@ -36,7 +38,9 @@
         "FOREGROUND_SERVICE_LOCATION",
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
+        "WRITE_EXTERNAL_STORAGE",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
       ]
     },
     "web": {
@@ -51,6 +55,29 @@
       ],
       "expo-font",
       "expo-web-browser",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "K&S Solar uses the camera to take check-in selfies and site photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "K&S Solar accesses your photos for site documentation.",
+          "cameraPermission": "K&S Solar uses the camera for site photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#0891B2",
+          "sounds": [],
+          "mode": "production"
+        }
+      ],
       [
         "expo-location",
         {
@@ -64,6 +91,11 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "extra": {}
+    "extra": {
+      "eas": {
+        "projectId": "af417dcd-c80c-48df-b640-e2332911d08e"
+      }
+    },
+    "owner": "yousaf43"
   }
 }

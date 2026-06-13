@@ -18,8 +18,16 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ConfirmProvider } from "@/components/ConfirmModal";
 import { registerForPushNotificationsAsync } from "@/hooks/usePushNotifications";
-// Register background location task at app startup (native only, no-op on web)
-import "@/backgroundLocationTask";
+// Register background location task at app startup — wrapped in try/catch so any
+// task-manager init failure never crashes the whole app.
+if (Platform.OS !== "web") {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@/backgroundLocationTask");
+  } catch {
+    // Silently skip — background tracking unavailable (e.g. Expo Go)
+  }
+}
 
 if (Platform.OS === "web") {
   if (typeof window !== "undefined") {

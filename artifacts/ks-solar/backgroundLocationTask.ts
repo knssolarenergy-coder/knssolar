@@ -10,32 +10,36 @@ const ATTENDANCE_KEY = "ks_solar_active_attendance";
 // Task must be defined at module top-level (Expo requirement).
 // Platform guard ensures expo-task-manager is only required on native.
 if (Platform.OS !== "web") {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const TaskManager = require("expo-task-manager") as typeof import("expo-task-manager");
-  TaskManager.defineTask(LOCATION_TASK_NAME, async ({ data, error }: { data: unknown; error: { message: string } | null }) => {
-    if (error) return;
-    const { locations } = data as { locations: Location.LocationObject[] };
-    const loc = locations[0];
-    if (!loc) return;
-    try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
-      const attendanceId = await SecureStore.getItemAsync(ATTENDANCE_KEY);
-      if (!token || !attendanceId) return;
-      const apiBase = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
-      await fetch(`${apiBase}/technician-locations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          attendanceId,
-          latitude: loc.coords.latitude.toString(),
-          longitude: loc.coords.longitude.toString(),
-          address: null,
-        }),
-      });
-    } catch {
-      // Silent fail — background tasks should never throw
-    }
-  });
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const TaskManager = require("expo-task-manager") as typeof import("expo-task-manager");
+    TaskManager.defineTask(LOCATION_TASK_NAME, async ({ data, error }: { data: unknown; error: { message: string } | null }) => {
+      if (error) return;
+      const { locations } = data as { locations: Location.LocationObject[] };
+      const loc = locations[0];
+      if (!loc) return;
+      try {
+        const token = await SecureStore.getItemAsync(TOKEN_KEY);
+        const attendanceId = await SecureStore.getItemAsync(ATTENDANCE_KEY);
+        if (!token || !attendanceId) return;
+        const apiBase = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
+        await fetch(`${apiBase}/technician-locations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            attendanceId,
+            latitude: loc.coords.latitude.toString(),
+            longitude: loc.coords.longitude.toString(),
+            address: null,
+          }),
+        });
+      } catch {
+        // Silent fail — background tasks should never throw
+      }
+    });
+  } catch {
+    // expo-task-manager not available (e.g. Expo Go) — background tracking disabled
+  }
 }
 
 /** Call after technician checks in. Requests "always" permission and starts background tracking. */
