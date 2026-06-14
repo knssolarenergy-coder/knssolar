@@ -27,6 +27,7 @@
     "android": {
       "package": "com.kssolar.app",
       "googleServicesFile": "./google-services.json",
+      "foregroundServiceTypes": ["location"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
