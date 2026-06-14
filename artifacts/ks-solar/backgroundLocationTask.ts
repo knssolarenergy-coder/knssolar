@@ -52,12 +52,12 @@ export async function startBackgroundLocation(attendanceId: string): Promise<voi
     const already = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
     if (!already) {
       await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
-        accuracy: Location.Accuracy.Balanced,
-        timeInterval: 30_000,
-        distanceInterval: 30,
+        accuracy: Location.Accuracy.High,
+        timeInterval: 10_000,
+        distanceInterval: 10,
         foregroundService: {
           notificationTitle: "K&S Solar — Tracking Active",
-          notificationBody: "Your location is being shared with the office.",
+          notificationBody: "Sharing your location every 10 s. Keep this notification visible.",
           notificationColor: "#0891B2",
         },
         pausesUpdatesAutomatically: false,

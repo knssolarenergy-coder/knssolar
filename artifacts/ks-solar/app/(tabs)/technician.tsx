@@ -17,6 +17,7 @@ import {
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
+import * as SecureStore from "expo-secure-store";
 import { startBackgroundLocation, stopBackgroundLocation } from "@/backgroundLocationTask";
 import React, { useState, useRef, useEffect } from "react";
 import {
@@ -24,6 +25,7 @@ import {
   Alert,
   AppState,
   Image,
+  Linking,
   Platform,
   RefreshControl,
   ScrollView,
@@ -160,6 +162,8 @@ export default function TechnicianScreen() {
 
   const { mutateAsync: updateSiteVisitAsync } = useUpdateSiteVisit();
 
+  const BATTERY_PROMPT_KEY = "ks_solar_battery_prompt_shown";
+
   const { mutate: doCheckIn } = useCheckIn({
     mutation: {
       onSuccess: () => {
@@ -171,6 +175,21 @@ export default function TechnicianScreen() {
         setGpsCoords(null);
         refetchToday();
         refetchMyAttendance();
+        if (Platform.OS === "android") {
+          SecureStore.getItemAsync(BATTERY_PROMPT_KEY).then(shown => {
+            if (!shown) {
+              SecureStore.setItemAsync(BATTERY_PROMPT_KEY, "1").catch(() => {});
+              Alert.alert(
+                "Keep Tracking Active",
+                "Apke phone ki battery optimization tracking rok sakti hai jab screen off ho.\n\nIs app ko battery restriction se bacha ne ke liye:\nSettings → Apps → K&S Solar → Battery → Unrestricted",
+                [
+                  { text: "Open Settings", onPress: () => Linking.openSettings() },
+                  { text: "OK", style: "cancel" },
+                ]
+              );
+            }
+          }).catch(() => {});
+        }
       },
       onError: (err: any) => {
         setCheckInLoading(false);
@@ -222,7 +241,7 @@ export default function TechnicianScreen() {
             });
           }
         } else {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
           let address: string | null = null;
           try {
             const geo = await Location.reverseGeocodeAsync({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
@@ -236,7 +255,7 @@ export default function TechnicianScreen() {
       } catch { }
     }
     doLocationPing();
-    pingIntervalRef.current = setInterval(doLocationPing, 30 * 1000);
+    pingIntervalRef.current = setInterval(doLocationPing, 10 * 1000);
     // Resume an immediate ping when app comes back to foreground;
     // interval continues running in background (not paused).
     const appStateSub = AppState.addEventListener("change", (nextState) => {

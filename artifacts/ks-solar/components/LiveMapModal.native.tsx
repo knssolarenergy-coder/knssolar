@@ -160,7 +160,7 @@ export function LiveMapModal({ visible, onClose }: Props) {
       return;
     }
     refetch();
-    refreshIntervalRef.current = setInterval(() => { refetch(); }, 30 * 1000);
+    refreshIntervalRef.current = setInterval(() => { refetch(); }, 10 * 1000);
     return () => {
       if (refreshIntervalRef.current) { clearInterval(refreshIntervalRef.current); refreshIntervalRef.current = null; }
     };
@@ -200,7 +200,7 @@ export function LiveMapModal({ visible, onClose }: Props) {
           <View style={{ flex: 1 }}>
             <Text style={[s.headerTitle, { color: colors.foreground }]}>Live Technician Map</Text>
             <Text style={[s.headerSub, { color: colors.mutedForeground }]}>
-              {locs.length === 0 ? "No technicians checked in" : `${locs.length} active · refreshes every 30s`}
+              {locs.length === 0 ? "No technicians checked in" : `${locs.length} active · refreshes every 10s`}
             </Text>
           </View>
           {isRefetching && <ActivityIndicator size="small" color="#0891B2" style={{ marginRight: 8 }} />}

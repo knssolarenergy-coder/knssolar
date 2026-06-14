@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -13,6 +14,7 @@ export default function TabLayout() {
   const colors = useColors();
   const { user, isLoading } = useAuth();
   const isWeb = Platform.OS === "web";
+  const insets = useSafeAreaInsets();
 
   if (isLoading) {
     return (
@@ -34,7 +36,7 @@ export default function TabLayout() {
           borderTopColor: colors.border,
           elevation: 0,
           shadowOpacity: 0,
-          height: isWeb ? 84 : undefined,
+          ...(isWeb ? { height: 84 } : { paddingBottom: Math.max(insets.bottom, 8) }),
         },
       }}
     >
