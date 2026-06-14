@@ -28,7 +28,18 @@ distinct native-config root cause; fixing one revealed the next. The durable rul
   `reactCompiler: true` from app.json experiments. The beta compiler crashes Metro during
   the Gradle JS-bundle step. Double-wiring (both places) is especially fatal.
 
-- **`newArchEnabled: false`.** New Architecture is unstable for this dependency set.
+- **`newArchEnabled: true` is MANDATORY, not optional.** react-native-reanimated v4
+  (`~4.1`, + `react-native-worklets`) dropped the old architecture entirely. Its
+  `assertNewArchitectureEnabledTask` fails the Gradle build **deterministically** with
+  "[Reanimated] Reanimated requires new architecture to be enabled" whenever
+  `newArchEnabled` is false. New Arch is also the Expo SDK 54 default and is stable for
+  this module set. Set it in app.json AND in the `withGradleProperties` plugin (belt &
+  suspenders, independent of config-merge order). Verify it landed:
+  `gradle.properties` must contain `newArchEnabled=true` after `expo prebuild`.
+  **Why:** "New Arch is unstable, keep it off" is a tempting but wrong assumption for
+  this stack — reanimated v4 leaves no choice, so never disable New Arch while it (or any
+  v4-era worklets dep) is installed. If you ever truly need old arch, you must downgrade
+  reanimated to v3 (fights SDK 54 pins) — prefer staying on New Arch.
 
 - **No `react-native-maps`.** Replaced with WebView + Leaflet (`LiveMapModal.native.tsx`);
   react-native-maps without a Google Maps API key crashed on launch.
