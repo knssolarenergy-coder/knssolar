@@ -78,7 +78,8 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
-      ]
+      ],
+      "./plugins/withAndroidBuildReliability"
     ],
     "experiments": {
       "typedRoutes": true

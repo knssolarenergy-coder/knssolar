@@ -89,7 +89,9 @@ The standalone Android build (`eas build --profile preview --platform android`) 
 - **No `babel-plugin-react-compiler` in babel.config.js and no `reactCompiler: true`** in app.json experiments — the beta React Compiler crashes Metro during the Gradle JS bundle step.
 - **Only declare native plugins for modules actually imported in source.** Every plugin/dependency that ships native code is autolinked and compiled, adding build surface. `expo-camera` was removed because nothing imports it (`expo-image-picker`'s `launchCameraAsync` covers camera capture and only needs the `CAMERA` permission).
 - **Pin exact native package versions for the Expo SDK** (use `expo install`) — version drift causes Gradle resolution failures.
+- **Intermittent "Gradle build failed with unknown error" is most likely out-of-memory.** The Expo default builds 4 ABIs (`armeabi-v7a,arm64-v8a,x86,x86_64`) at 2 GB heap, so reanimated/worklets C++ compiles 4× and the EAS worker can OOM unpredictably. Mitigated by the local config plugin `plugins/withAndroidBuildReliability.js`, which sets `reactNativeArchitectures=armeabi-v7a,arm64-v8a` (drops emulator-only x86/x86_64) and raises `org.gradle.jvmargs` to `-Xmx4096m`. Halves native build work; safe for all real ARM phones, but the resulting APK will NOT run on x86/x86_64 Android emulators or rare x86 devices. If logs later show memory pressure, back heap down to `-Xmx3072m`.
 - Verify config before building: `pnpm exec expo config --type prebuild --json` must exit 0 and show `android.googleServicesFile` set.
+- To pinpoint a Gradle failure, the **"Run gradlew" phase log** on the EAS build page is the only definitive source — the local `expo prebuild --platform android` only catches config-plugin errors, not compile/OOM errors (no Android SDK locally).
 
 ## Pointers
 

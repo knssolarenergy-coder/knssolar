@@ -35,6 +35,23 @@ distinct native-config root cause; fixing one revealed the next. The durable rul
 
 - **Pin exact native versions to the Expo SDK** via `expo install`; drift breaks Gradle.
 
+- **Intermittent "Gradle build failed with unknown error" is most likely OOM,
+  not a deterministic config bug** (deterministic config bugs fail every time).
+  The Expo template default compiles 4 ABIs at a low JVM heap, so the heavy C++
+  modules (reanimated, worklets) build 4× and can exhaust the EAS worker's memory
+  unpredictably ("kabhi build hota hai kabhi nahi"). Mitigation: a local config
+  plugin using `withGradleProperties` that trims `reactNativeArchitectures` to
+  ARM-only (drop emulator x86/x86_64) and raises `org.gradle.jvmargs`. Trimming
+  ABIs is the bigger lever (halves native compile); JVM heap mainly helps
+  Gradle/Kotlin, not the external C++ compiler. Safe for real ARM phones, but the
+  APK then won't run on x86 emulators/devices. If logs show memory pressure after,
+  lower the heap rather than raising it. **Why a custom plugin:**
+  expo-build-properties has no field for ABI list or jvmargs in SDK 54, and the
+  managed/CNG workflow regenerates gradle.properties on every prebuild, so the
+  value must be injected via a config plugin — never edit android/ directly.
+  **Confirm root cause before further changes** by reading the EAS "Run gradlew"
+  log; local prebuild cannot surface compile/OOM errors (no Android SDK locally).
+
 ## How to verify BEFORE burning an EAS build
 - `pnpm exec expo config --type prebuild --json` must exit 0 and show
   `android.googleServicesFile` populated — this evaluates every config plugin and surfaces
