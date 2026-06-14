@@ -28,6 +28,11 @@
       "package": "com.kssolar.app",
       "googleServicesFile": "./google-services.json",
       "foregroundServiceTypes": ["location"],
+      "config": {
+        "googleMaps": {
+          "apiKey": ""
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"

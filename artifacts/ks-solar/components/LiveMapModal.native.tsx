@@ -13,8 +13,7 @@ import {
 import MapView, {
   Callout,
   Marker,
-  PROVIDER_DEFAULT,
-  type MapViewProps,
+  PROVIDER_GOOGLE,
 } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
@@ -118,6 +117,8 @@ export function LiveMapModal({ visible, onClose }: Props) {
     return !isNaN(lat) && !isNaN(lng);
   });
 
+  const coordsKey = locs.map(l => `${l.latitude},${l.longitude}`).join("|");
+
   useEffect(() => {
     if (!mapRef.current || locs.length === 0) return;
     const coords = locs.map(l => ({
@@ -130,7 +131,7 @@ export function LiveMapModal({ visible, onClose }: Props) {
         animated: true,
       });
     }, 300);
-  }, [locs.length]);
+  }, [coordsKey]);
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -161,7 +162,7 @@ export function LiveMapModal({ visible, onClose }: Props) {
           ) : (
             <MapView
               ref={mapRef}
-              provider={PROVIDER_DEFAULT}
+              provider={PROVIDER_GOOGLE}
               style={s.map}
               initialRegion={PAKISTAN_CENTER}
               showsUserLocation={false}
